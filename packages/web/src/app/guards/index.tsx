@@ -24,6 +24,7 @@ import { lazyWithRetry } from '@/lib/lazy-with-retry';
 import { routeLocation } from '@/lib/route-location';
 import { ALL_FLOWS_ROUTE, ALL_TABLES_ROUTE } from '@/lib/route-utils';
 import { shellHandles } from '@/lib/shell-handle';
+import { pluginRoutes } from '@/mit';
 
 import { AppShellRoute } from '../components/app-shell';
 import { AppToaster } from '../components/app-toaster';
@@ -164,6 +165,7 @@ const shellRoutes = [
   ...projectRoutes,
   ...platformRoutes,
   ...templateRoutes,
+  ...pluginRoutes,
   {
     path: '/projects/:projectId',
     handle: shellHandles.projectRedirect,

@@ -5,6 +5,8 @@
         "packages/mit",
         "tools/mit-fork",
         ".github/workflows/librepieces-sync.yml",
+        "packages/web/src/mit",
+        ".github/workflows/librepieces-sdk.yml",
         "UPSTREAM"
     ],
     "forbidden": [

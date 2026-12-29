@@ -114,6 +114,14 @@ const EDITS = [
         "    if (isNil(platformId)) {\n        return\n    }\n    const enabled = await platformConfigurationService(log).isProductTelemetryEnabled({ platformId })\n    if (!enabled) {\n        log.debug('Product analytics is disabled, skipping template telemetry event')\n        return\n    }\n",
         t => t.includes('    if (isNil(platformId)) {\n        return\n    }\n    const enabled')],
     ['packages/server/api/src/app/platform/platform.service.ts', 'cloud OAuth2 apps off for new platforms', '            cloudAuthEnabled: true,\n            pinnedPieces: [],', '            cloudAuthEnabled: false,\n            pinnedPieces: [],', t => t.includes('            cloudAuthEnabled: false,\n            pinnedPieces: [],')],
+    ['packages/server/api/src/main.ts', 'plugin host import', "import { setupServer } from './app/server'\n", "import { librePieces } from './app/mit/plugin-host'\nimport { setupServer } from './app/server'\n", t => t.includes("import { librePieces } from './app/mit/plugin-host'")],
+    ['packages/server/api/src/main.ts', 'plugin host wraps database init', 'fn: async () => initializeDatabase({ runMigrations: true }),', 'fn: async () => librePieces.withPlugins(() => initializeDatabase({ runMigrations: true })),', t => t.includes('librePieces.withPlugins(')],
+    ['packages/web/src/app/guards/index.tsx', 'plugin routes import', "import { shellHandles } from '@/lib/shell-handle';\n", "import { shellHandles } from '@/lib/shell-handle';\nimport { pluginRoutes } from '@/mit';\n", t => t.includes("import { pluginRoutes } from '@/mit';")],
+    ['packages/web/src/app/guards/index.tsx', 'plugin routes in the shell', '  ...templateRoutes,\n  {', '  ...templateRoutes,\n  ...pluginRoutes,\n  {', t => t.includes('  ...pluginRoutes,\n')],
+    ['packages/web/src/app/components/sidebar/app-nav.tsx', 'plugin menu import', "import { cn } from '@/lib/utils';\n", "import { cn } from '@/lib/utils';\nimport { PluginNavItems } from '@/mit';\n", t => t.includes("import { PluginNavItems } from '@/mit';")],
+    ['packages/web/src/app/components/sidebar/app-nav.tsx', 'plugin menu items', '          <AllItemsNavItems />\n', '          <AllItemsNavItems />\n          <PluginNavItems />\n', t => t.includes('<PluginNavItems />')],
+    ['packages/web/src/styles.css', 'tailwind scans plugin bundles', "@import 'tailwindcss';\n", "@import 'tailwindcss';\n@source '../../mit/plugins/installed';\n", t => t.includes("@source '../../mit/plugins/installed';")],
+    ['packages/web/vite.config.mts', 'plugin bundles share the host React', "      dedupe: [\n        '@codemirror/state',", "      dedupe: [\n        'react',\n        'react-dom',\n        '@codemirror/state',", t => t.includes("      dedupe: [\n        'react',\n")],
 ]
 
 for (const [rel, desc, find, replace, applied] of EDITS) {

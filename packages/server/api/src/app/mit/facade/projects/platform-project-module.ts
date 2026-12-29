@@ -6,7 +6,7 @@ import { platformService } from '../../../platform/platform.service'
 import { projectService } from '../../../project/project-service'
 import { projectWorkerController } from '../../../project/project-worker-controller'
 import { userService } from '../../../user/user-service'
-import { mitPlugins } from '../../plugin'
+import { librePieces } from '../../plugin-host'
 import { platformProjectController } from './platform-project-controller'
 import { platformProjectService } from './platform-project-service'
 
@@ -14,7 +14,7 @@ export const platformProjectModule: FastifyPluginAsyncZod = async (app) => {
     await app.register(platformProjectController, { prefix: '/v1/projects' })
     await app.register(platformListController, { prefix: '/v1/platforms' })
     await app.register(projectWorkerController, { prefix: '/v1/worker/project' })
-    for (const routes of mitPlugins.routes()) {
+    for (const routes of librePieces.routes()) {
         await app.register(routes)
     }
 }

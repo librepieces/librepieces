@@ -1,0 +1,47 @@
+name: LibrePieces plugin SDK release
+
+on:
+  push:
+    tags:
+      - 'sdk-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Check the tag matches the package version
+        run: |
+          VERSION="$(node -p "require('./packages/mit/plugin-sdk/package.json').version")"
+          if [ "sdk-v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build and pack
+        run: node packages/mit/plugin-sdk/build.mjs --pack
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages/mit/plugin-sdk
+          TGZ="librepieces-plugin-sdk-$VERSION.tgz"
+          sha256sum "$TGZ" | cut -d' ' -f1 > "$TGZ.sha256"
+          gh release create "$GITHUB_REF_NAME" "$TGZ" "$TGZ.sha256" \
+            --title "Plugin SDK $VERSION" \
+            --notes "Install in a plugin with: \`npm install https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$TGZ\`"

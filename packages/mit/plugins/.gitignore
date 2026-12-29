@@ -1,0 +1,4 @@
+installed/*
+!installed/.gitkeep
+.cache/
+plugins.local.json
