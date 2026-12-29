@@ -141,8 +141,8 @@ jobs:
           git switch -c "$SYNC_BRANCH"
           git add -A
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          git commit -q -m "$TITLE" -m "Upstream ${PREV:0:7} -> $REF ($SHA), $COUNT upstream commit(s), consolidated by tools/mit-fork/sync-upstream.mjs."
-          git push -f origin "$SYNC_BRANCH"
+          HUSKY=0 git commit -q -m "$TITLE" -m "Upstream ${PREV:0:7} -> $REF (${SHA:0:12})." -m "$COUNT upstream commit(s), consolidated by tools/mit-fork/sync-upstream.mjs."
+          HUSKY=0 git push -f origin "$SYNC_BRANCH"
           {
             echo "Rebuilt from upstream \`$REF\` by \`tools/mit-fork/sync-upstream.mjs\`: Enterprise paths removed, imports rewritten to the MIT layer, every import of the layer resolves. Let CI run before merging."
             echo
