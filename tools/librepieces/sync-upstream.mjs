@@ -36,6 +36,7 @@ const MAX_CHANGELOG_LINES = 400
 const ENTITY_INPUTS = [
     'packages/server/api/src/app/database/migration',
     'packages/server/api/src/app/database/postgres-connection.ts',
+    'packages/server/api/librepieces-tools/schema-tool.ts',
     'tools/librepieces/generate-entities.mjs',
     'tools/librepieces/entity-tables.json',
     'tools/librepieces/entity-types.json',

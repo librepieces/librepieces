@@ -131,6 +131,11 @@ const EDITS = [
     ['packages/web/vite.config.mts', 'LibrePieces page title', "const AP_TITLE = 'Activepieces';", "const AP_TITLE = 'LibrePieces';", t => t.includes("const AP_TITLE = 'LibrePieces';")],
     ['packages/web/vite.config.mts', 'favicon served by the web app', "const AP_FAVICON = 'https://activepieces.com/favicon.ico';", "const AP_FAVICON = '/favicon.ico';", t => t.includes("const AP_FAVICON = '/favicon.ico';")],
     ['packages/web/src/components/custom/full-logo.tsx', 'LibrePieces wordmark', "import { ActivepiecesWordmark } from './activepieces-wordmark';", "import { LibrePiecesWordmark as ActivepiecesWordmark } from '../../librepieces/brand';", t => t.includes("from '../../librepieces/brand';")],
+    ['.github/workflows/ci.yml', 'tool-search job runs as CE', '    env:\n      AP_DB_TYPE: POSTGRES\n', '    env:\n      AP_EDITION: ce\n      AP_DB_TYPE: POSTGRES\n', t => t.includes('      AP_EDITION: ce\n      AP_DB_TYPE: POSTGRES\n')],
+    ['packages/server/api/src/app/knowledge-base/knowledge-base-chunk.entity.ts', 'declare the hnsw index so the drift check leaves it alone',
+        "            columns: ['projectId', 'knowledgeBaseFileId'],\n        },\n    ],",
+        "            columns: ['projectId', 'knowledgeBaseFileId'],\n        },\n        {\n            name: 'idx_kb_chunk_embedding',\n            columns: ['embedding'],\n            synchronize: false,\n        },\n    ],",
+        t => t.includes("name: 'idx_kb_chunk_embedding'")],
 ]
 
 for (const [rel, desc, find, replace, applied] of EDITS) {

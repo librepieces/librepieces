@@ -55,6 +55,11 @@ export const KnowledgeBaseChunkEntity = new EntitySchema<KnowledgeBaseChunkSchem
             name: 'idx_kb_chunk_project_file',
             columns: ['projectId', 'knowledgeBaseFileId'],
         },
+        {
+            name: 'idx_kb_chunk_embedding',
+            columns: ['embedding'],
+            synchronize: false,
+        },
     ],
     relations: {
         knowledgeBaseFile: {
