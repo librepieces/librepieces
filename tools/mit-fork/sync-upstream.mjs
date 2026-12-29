@@ -104,13 +104,14 @@ function watchLicense({ upstream, commit, previous }) {
     }
     if (!previous || !licenseGuard.hasCommit({ upstream, ref: previous })) {
         step('license: previous snapshot not available, change scan skipped')
-        return { accepted: !check.ok, findings: null, changelog: null }
+        return { accepted: !check.ok, findings: null, changelog: null, dropped: null }
     }
     const findings = licenseGuard.scanChanges({ upstream, from: previous, to: commit, forbidden: config.forbidden })
     const history = path.resolve(args.history ?? args.upstream)
     const changelog = licenseGuard.changelog({ history, from: previous, to: commit })
-    step(`license: ${findings.length} finding(s) to review; changelog: ${changelog ? `${changelog.length} upstream commit(s)` : 'history not available'}`)
-    return { accepted: !check.ok, findings, changelog }
+    const dropped = licenseGuard.changelog({ history, from: commit, to: previous })
+    step(`license: ${findings.length} finding(s) to review; changelog: ${changelog ? `${changelog.length} upstream commit(s) added, ${dropped?.length ?? "?"} in the base but not in ${args.ref}` : 'history not available'}`)
+    return { accepted: !check.ok, findings, changelog, dropped }
 }
 
 function writeReport({ commit, previous, license, changed }) {
@@ -118,7 +119,7 @@ function writeReport({ commit, previous, license, changed }) {
     const dir = path.resolve(args['report-dir'])
     fs.mkdirSync(dir, { recursive: true })
     const review = license.accepted || (license.findings?.length ?? 0) > 0
-    const json = { ref: args.ref, commit, previous, changedPaths: changed, licenseReview: review, licenseAccepted: license.accepted, findings: license.findings, changelogCount: license.changelog?.length ?? null }
+    const json = { ref: args.ref, commit, previous, changedPaths: changed, licenseReview: review, licenseAccepted: license.accepted, findings: license.findings, changelogCount: license.changelog?.length ?? null, droppedCount: license.dropped?.length ?? null }
     fs.writeFileSync(path.join(dir, 'sync-report.json'), JSON.stringify(json, null, 2) + '\n')
     fs.writeFileSync(path.join(dir, 'sync-report.md'), reportMarkdown({ commit, previous, license, changed }))
 }
@@ -145,6 +146,11 @@ function reportMarkdown({ commit, previous, license, changed }) {
         lines.push(`${license.changelog.length} commit(s), newest first.`, '')
         for (const c of license.changelog.slice(0, MAX_CHANGELOG_LINES)) lines.push(`- ${c.date} ${c.subject} (${link(c.sha)})`)
         if (license.changelog.length > MAX_CHANGELOG_LINES) lines.push(`- … ${license.changelog.length - MAX_CHANGELOG_LINES} more`)
+    }
+    if (license.dropped && license.dropped.length > 0) {
+        lines.push('', '### Upstream commits this version does not have', `${license.dropped.length} commit(s) in the current base are not in \`${args.ref}\`, newest first. Between releases this is the previous release's own version-pin commit; many more means \`${args.ref}\` is older than the base.`, '')
+        for (const c of license.dropped.slice(0, MAX_CHANGELOG_LINES)) lines.push(`- ${c.date} ${c.subject} (${link(c.sha)})`)
+        if (license.dropped.length > MAX_CHANGELOG_LINES) lines.push(`- … ${license.dropped.length - MAX_CHANGELOG_LINES} more`)
     }
     return lines.join('\n') + '\n'
 }

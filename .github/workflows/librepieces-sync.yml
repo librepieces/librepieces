@@ -136,6 +136,11 @@ jobs:
           TITLE="chore(sync): upstream $REF (${SHA:0:7})"
           REVIEW=$(node -e 'console.log(require(process.argv[1]).licenseReview)' "$REPORT_DIR/sync-report.json")
           COUNT=$(node -e 'console.log(require(process.argv[1]).changelogCount ?? "unknown")' "$REPORT_DIR/sync-report.json")
+          BEHIND=$(node -e 'const r = require(process.argv[1]); console.log(r.droppedCount !== null && r.changelogCount !== null && r.droppedCount > r.changelogCount)' "$REPORT_DIR/sync-report.json")
+          if [ "$BEHIND" = true ]; then
+            echo "::notice::$REF is older than the current base (it lacks more upstream commits than it adds). No pull request; the next release will move the base forward."
+            exit 0
+          fi
           git config user.name "librepieces-sync[bot]"
           git config user.email "librepieces-sync@users.noreply.github.com"
           git switch -c "$SYNC_BRANCH"
@@ -177,7 +182,7 @@ jobs:
           fi
 
       - name: Report a failed sync
-        if: failure() && steps.sync.outcome == 'failure'
+        if: failure() && steps.upstream.outcome == 'success'
         run: |
           SHA="${{ steps.upstream.outputs.sha }}"
           CODE="${{ steps.sync.outputs.code }}"
@@ -189,7 +194,7 @@ jobs:
             INTRO="Weekly canary: upstream main does not sync cleanly yet. The next release will need this fixed in the thin layer or the scripts."
           else
             LABEL=upstream-sync-failed; TITLE="Upstream release sync failed"
-            INTRO="The sync of the upstream release stopped. The thin layer or a script needs updating."
+            INTRO="The sync of the upstream release stopped, in the rebuild or while opening the pull request. See the run for the failed step."
           fi
           {
             echo "$INTRO"
@@ -197,7 +202,7 @@ jobs:
             echo "Upstream \`${{ steps.upstream.outputs.ref }}\` at [\`${SHA:0:7}\`]($UPSTREAM_WEB/commit/$SHA)."
             echo
             echo '```'
-            tail -c 50000 "$RUNNER_TEMP/sync.log"
+            tail -c 50000 "$RUNNER_TEMP/sync.log" 2>/dev/null || echo "No sync log: a step before the rebuild failed."
             echo '```'
             echo
             echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
