@@ -1,6 +1,6 @@
 import { PrincipalType } from '@activepieces/shared'
 import { FastifyPluginAsync, FastifyRequest } from 'fastify'
-import { securityAccess } from '../../core/security/authorization/fastify-security'
+import { FastifyRouteSecurity, securityAccess } from '../../core/security/authorization/fastify-security'
 import { PluginPrincipal, PluginRequest, PluginRoute, RouteAccess } from '../sdk/server'
 
 export const pluginHttp = {
@@ -23,7 +23,7 @@ export const pluginHttp = {
     },
 }
 
-function security({ access }: { access: RouteAccess }) {
+function security({ access }: { access: RouteAccess }): FastifyRouteSecurity {
     switch (access) {
         case 'platform-admin':
             return securityAccess.platformAdminOnly([PrincipalType.USER])

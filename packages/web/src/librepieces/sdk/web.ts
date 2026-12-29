@@ -69,6 +69,13 @@ export type UiButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   loading?: boolean;
 };
 
+export type UiInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'size'>;
+
+export type UiTextareaProps = Omit<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'style'
+>;
+
 export type UiSwitchProps = {
   id?: string;
   checked: boolean;
@@ -78,8 +85,8 @@ export type UiSwitchProps = {
 
 export type UiKit = {
   Button: ComponentType<UiButtonProps>;
-  Input: ComponentType<InputHTMLAttributes<HTMLInputElement>>;
-  Textarea: ComponentType<TextareaHTMLAttributes<HTMLTextAreaElement>>;
+  Input: ComponentType<UiInputProps>;
+  Textarea: ComponentType<UiTextareaProps>;
   Label: ComponentType<LabelHTMLAttributes<HTMLLabelElement>>;
   Switch: ComponentType<UiSwitchProps>;
   Card: ComponentType<HTMLAttributes<HTMLDivElement>>;

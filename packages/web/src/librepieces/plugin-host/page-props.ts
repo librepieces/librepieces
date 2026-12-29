@@ -29,13 +29,7 @@ export const pagePropsFactory = {
       t: pluginTranslate({ pluginId }),
     };
   },
-  translate({
-    pluginId,
-    key,
-  }: {
-    pluginId: string;
-    key: string;
-  }): string {
+  translate({ pluginId, key }: { pluginId: string; key: string }): string {
     return pluginTranslate({ pluginId })(key);
   },
 };

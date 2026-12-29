@@ -7,8 +7,8 @@ import { MailMessage, PluginMailer } from '../sdk/server'
 export const pluginMail = {
     provide({ pluginId, mailer }: { pluginId: string, mailer: PluginMailer }): void {
         mailerPort.provide(() => ({
-            isConfigured: () => mailer.isConfigured(),
-            send: async (message) => mailer.send(toPluginMessage(message)),
+            isConfigured: (): boolean => mailer.isConfigured(),
+            send: async (message): Promise<void> => mailer.send(toPluginMessage(message)),
         }), pluginId)
     },
 }

@@ -9,11 +9,13 @@ import { pluginRegistry } from './registry';
 export function PluginNavItems() {
   useTranslation();
   const hasAccess = usePluginAccess();
-  const items = pluginRegistry.list().flatMap((plugin) =>
-    (plugin.menu ?? [])
-      .filter((item) => hasAccess(item.access))
-      .map((item) => ({ pluginId: plugin.id, item })),
-  );
+  const items = pluginRegistry
+    .list()
+    .flatMap((plugin) =>
+      (plugin.menu ?? [])
+        .filter((item) => hasAccess(item.access))
+        .map((item) => ({ pluginId: plugin.id, item })),
+    );
   return (
     <>
       {items.map(({ pluginId, item }) => (

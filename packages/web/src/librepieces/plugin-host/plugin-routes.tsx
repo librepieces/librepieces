@@ -29,19 +29,19 @@ function PluginPageElement({
   pluginId: string;
   page: PluginPage;
 }) {
-  const { i18n } = useTranslation();
+  useTranslation();
   const hasAccess = usePluginAccess();
-  const props = useMemo(
+  const pageProps = useMemo(
     () => pagePropsFactory.create({ pluginId }),
-    [pluginId, i18n.language],
+    [pluginId],
   );
   if (!hasAccess(page.access)) {
     return <Navigate to="/" replace />;
   }
   const Page = page.component;
   return (
-    <PageTitle title={props.t(page.title)}>
-      <Page {...props} />
+    <PageTitle title={pageProps.t(page.title)}>
+      <Page {...pageProps} />
     </PageTitle>
   );
 }
