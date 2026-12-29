@@ -29,7 +29,7 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
 } from '@/components/ui/sidebar-shadcn';
-import { PLATFORM_FEATURES } from '@/features/billing';
+import { billingQueries, PLATFORM_FEATURES } from '@/features/billing';
 import { workerGroupsLock } from '@/features/platform-admin';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
@@ -39,6 +39,10 @@ import { ApSidebarItem, SidebarItemType } from '../ap-sidebar-item';
 export function PlatformNav() {
   const { platform } = platformHooks.useCurrentPlatform();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+  const { isSuccess: usageServed } = billingQueries.usePlatformSubscription(
+    platform.id,
+    edition === ApEdition.COMMUNITY,
+  );
 
   const groups: { label: string; items: PlatformNavItem[] }[] = [
     {
@@ -116,18 +120,15 @@ export function PlatformNav() {
           icon: SparklesIcon,
           locked: !platform.plan.aiProvidersEnabled,
           featureKey: PLATFORM_FEATURES.aiProviders.featureKey,
-          subItems:
-            edition === ApEdition.COMMUNITY
-              ? undefined
-              : [
-                  { to: '/platform/ai', label: t('Providers'), end: true },
-                  { to: '/platform/ai/tiers', label: t('Tiers') },
-                  {
-                    to: '/platform/ai/capabilities',
-                    label: t('Capabilities'),
-                  },
-                  { to: '/platform/ai/usage', label: t('Usage') },
-                ],
+          subItems: [
+            { to: '/platform/ai', label: t('Providers'), end: true },
+            { to: '/platform/ai/tiers', label: t('Tiers') },
+            {
+              to: '/platform/ai/capabilities',
+              label: t('Capabilities'),
+            },
+            { to: '/platform/ai/usage', label: t('Usage') },
+          ],
         },
       ],
     },
@@ -255,17 +256,20 @@ export function PlatformNav() {
           label: t('General'),
           icon: SettingsIcon,
         },
-        {
-          to: '/platform/billing',
-          label: t('Billing & subscription'),
-          icon: ReceiptIcon,
-          locked: edition === ApEdition.COMMUNITY,
-        },
+        ...(edition === ApEdition.COMMUNITY
+          ? []
+          : [
+              {
+                to: '/platform/billing',
+                label: t('Billing & subscription'),
+                icon: ReceiptIcon,
+              },
+            ]),
         {
           to: '/platform/usage',
           label: t('Usage'),
           icon: GaugeIcon,
-          locked: edition === ApEdition.COMMUNITY,
+          locked: edition === ApEdition.COMMUNITY && !usageServed,
         },
         ...(edition === ApEdition.CLOUD
           ? []

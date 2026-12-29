@@ -1,6 +1,6 @@
 import { PlatformConfigurationSettings } from '@activepieces/shared';
 import { t } from 'i18next';
-import { Activity, Server } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { Control } from 'react-hook-form';
 
 import { SettingsPanel, SettingsRow } from '@/app/components/admin';
@@ -40,30 +40,6 @@ export const TelemetrySection = ({
             <FormItem>
               <Switch
                 aria-label={t('Product analytics')}
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                disabled={disabled}
-              />
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </SettingsRow>
-      <SettingsRow
-        icon={<Server />}
-        title={t('Deployment setup')}
-        description={t(
-          'Sends a snapshot of your Workers and Health pages, without IPs or hostnames, so we can answer your support questions faster.',
-        )}
-      >
-        <FormField
-          control={control}
-          name="isInfraSetupTelemetryEnabled"
-          render={({ field }) => (
-            <FormItem>
-              <Switch
-                aria-label={t('Deployment setup')}
-                data-testid="configurations-deployment-setup"
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 disabled={disabled}

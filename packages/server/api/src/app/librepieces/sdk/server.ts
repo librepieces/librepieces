@@ -51,6 +51,9 @@ export type ServerContext = {
     readonly files: PluginFiles
     readonly projects: PluginProjects
     readonly agents: AgentsExtensionPoint
+    readonly connections: PluginConnections
+    readonly usage: UsageExtensionPoint
+    readonly localAuthn: LocalAuthnExtensionPoint
     onReady(handler: () => Promise<void>): void
 }
 
@@ -147,6 +150,7 @@ export type PluginRoute = {
     principals?: PrincipalKind[]
     bodyContentTypes?: string[]
     rateLimit?: { max: number, timeWindowMs: number }
+    unauthenticated?: PluginResponse
     handler(request: PluginRequest): Promise<PluginResponse>
 }
 
@@ -221,7 +225,18 @@ export type PluginJob = {
 
 export type PluginEvents = {
     on<E extends keyof HostEvents>(event: E, handler: (payload: HostEvents[E]) => Promise<void>): void
+    emitApplicationEvent(event: PluginApplicationEvent): void
 }
+
+export type PluginApplicationEvent = {
+    action: string
+    data: Record<string, unknown>
+    actor: ApplicationEventActor
+}
+
+export type ApplicationEventActor =
+    | { request: PluginRequest }
+    | { platformId: string, userId?: string | null, projectId?: string | null, request?: PluginRequest }
 
 export type HostEvents = {
     'flow-run.failed': {
@@ -301,7 +316,12 @@ export type MailMessage =
     | { kind: 'platform-deleted', platformId: string, to: MailRecipient, purgeDate: string }
     | { kind: 'flow-run-failed', platformId: string, to: MailRecipient, projectName: string, flowName: string, stepName: string, errorMessage: string | null, runLink: string }
     | { kind: 'flow-failures-digest', platformId: string, to: MailRecipient, projectName: string, day: string, items: { flowName: string, failures: number, link: string }[] }
-    | { kind: 'custom', platformId: string | null, to: MailRecipient, subject: string, text: string, html: string | null }
+    | { kind: 'custom', platformId: string | null, to: MailRecipient, subject: string, text: string, html: string | null, replyTo?: MailReplyTo | null }
+
+export type MailReplyTo = {
+    email: string
+    name: string | null
+}
 
 export type PlanExtensionPoint = {
     grant(params: { features: PlanFeature[] }): void
@@ -328,6 +348,7 @@ export type PlanFeature =
     | 'analyticsEnabled'
     | 'chatEnabled'
     | 'agentsEnabled'
+    | 'workerGroupsEnabled'
 
 export type PlanLimit = 'billedTeamProjectsLimit' | 'usersLimit' | 'activeFlowsLimit' | 'projectsLimit'
 
@@ -342,6 +363,7 @@ export type FlagValueResolver = (params: { platformId: string | null, current: u
 export type AccessExtensionPoint = {
     assertProjectPermission(params: { principal: PluginPrincipal, projectId: string, permission: string }): Promise<void>
     getRole(params: { userId: string, projectId: string }): Promise<ProjectRoleRecord | null>
+    listPermissions(): string[]
     extend(extension: AccessExtension): void
 }
 
@@ -387,6 +409,37 @@ export type GeneratedApiKey = {
     value: string
     hashedValue: string
     truncatedValue: string
+}
+
+export type LocalAuthnExtensionPoint = {
+    assertCaptcha(params: { token: string | null, request: PluginRequest }): Promise<void>
+    findIdentity(params: { identityId: string }): Promise<LocalIdentity | null>
+    redeemCode(params: { identityId: string, purpose: LocalAuthnCodePurpose, code: string }): Promise<boolean>
+    isValidPassword(params: { password: string }): boolean
+    setPassword(params: { identityId: string, newPassword: string }): Promise<LocalIdentity>
+    markEmailVerified(params: { identityId: string }): Promise<LocalIdentity>
+}
+
+export type LocalAuthnCodePurpose = 'password-reset' | 'email-verification'
+
+export type LocalIdentity = {
+    id: string
+    created: string
+    updated: string
+    email: string
+    firstName: string
+    lastName: string
+    verified: boolean
+    provider: string
+    trackEvents: boolean
+    newsLetter: boolean
+    imageUrl: string | null
+    users: LocalIdentityUser[]
+}
+
+export type LocalIdentityUser = {
+    userId: string
+    platformId: string
 }
 
 export type AuthExtensionPoint = {
@@ -575,7 +628,32 @@ export type PluginProjects = {
     provideApprovalGate(gate: PublishApprovalGate): void
     publishVersion(params: PublishVersionParams): Promise<void>
     unlockVersion(params: { projectId: string, flowId: string, flowVersionId: string }): Promise<void>
+    tryExclusive<T>(params: { projectId: string, name: string, fn: () => Promise<T> }): Promise<ExclusiveResult<T>>
+    readonly pieces: ProjectPieces
 }
+
+export type ExclusiveResult<T> = { acquired: true, value: T } | { acquired: false }
+
+export type ProjectPieces = {
+    currentRelease(): string
+    availability(params: { platformId: string, pieces: PieceRef[] }): Promise<PieceAvailability[]>
+    install(params: { platformId: string, name: string, version: string }): Promise<PieceInstallResult>
+}
+
+export type PieceRef = {
+    name: string
+    version: string
+}
+
+export type PieceAvailability = {
+    name: string
+    version: string
+    resolvedVersion: string | null
+    installedVersions: string[]
+    installableVersion: string | null
+}
+
+export type PieceInstallResult = { ok: true, name: string, version: string } | { ok: false, message: string }
 
 export type PublishApprovalGate = {
     needsApproval(params: { platformId: string, projectId: string, flowId: string, userId: string | null }): Promise<boolean>
@@ -667,6 +745,84 @@ export type ProjectContentError = {
     message: string
 }
 
+export type PluginConnections = {
+    listGlobal(params: ListGlobalConnectionsParams): Promise<GlobalConnectionPage>
+    upsertGlobal(params: { principal: PluginPrincipal, ip: string, input: GlobalConnectionInput }): Promise<GlobalConnectionRecord>
+    updateGlobal(params: { principal: PluginPrincipal, id: string, update: GlobalConnectionUpdate }): Promise<GlobalConnectionRecord>
+    deleteGlobal(params: { principal: PluginPrincipal, ip: string, id: string }): Promise<void>
+}
+
+export type ListGlobalConnectionsParams = {
+    platformId: string
+    cursor: string | null
+    limit: number
+    pieceNames?: string[]
+    displayName?: string
+    statuses?: string[]
+}
+
+export type GlobalConnectionInput = {
+    displayName: string
+    pieceName: string
+    pieceVersion?: string
+    externalId?: string
+    type: string
+    value: Record<string, unknown>
+    projectIds: string[]
+    metadata?: Record<string, unknown>
+    preSelectForNewProjects?: boolean
+}
+
+export type GlobalConnectionUpdate = {
+    displayName: string
+    projectIds?: string[]
+    metadata?: Record<string, unknown>
+    preSelectForNewProjects?: boolean
+}
+
+export type GlobalConnectionPage = {
+    data: GlobalConnectionRecord[]
+    next: string | null
+    previous: string | null
+}
+
+export type GlobalConnectionRecord = {
+    id: string
+    created: string
+    updated: string
+    externalId: string
+    displayName: string
+    type: string
+    pieceName: string
+    pieceVersion: string
+    projectIds: string[]
+    platformId: string | null
+    scope: string
+    status: string
+    ownerId: string | null
+    owner: Record<string, unknown> | null
+    metadata: Record<string, unknown> | null
+    flowIds: string[] | null
+    preSelectForNewProjects: boolean
+    usingSecretManager: boolean
+}
+
+export type UsageExtensionPoint = {
+    onCredits(handler: (event: CreditUsageEvent) => Promise<void>): void
+    platformPlan(params: { platformId: string }): Promise<Record<string, unknown>>
+}
+
+export type CreditUsageSource = 'flow_run' | 'ai' | 'chat' | 'agent_draft' | 'mcp' | 'ai_usage'
+
+export type CreditUsageEvent = {
+    platformId: string
+    projectId: string | null
+    source: CreditUsageSource
+    credits: number
+    idempotencyKey: string
+    occurredAt: string
+}
+
 export type AgentsExtensionPoint = {
     provide(handlers: AgentHandlers): void
     enqueueRun(params: { job: AgentRunJob }): Promise<void>
@@ -685,6 +841,22 @@ export type AgentsExtensionPoint = {
     resolveFlowTools(params: { projectId: string, tools: AgentFlowToolRef[] }): Promise<AgentResolvedFlowTool[]>
     runFlowTool(params: { projectId: string, flowId: string, toolInput: Record<string, unknown> }): Promise<AgentToolResult>
     searchKnowledgeBase(params: { platformId: string, projectId: string, knowledgeBaseFileId: string, query: string }): Promise<AgentToolResult>
+    runCode(params: AgentCodeRun): Promise<AgentCodeRunResult>
+    revalidateConnection(params: { platformId: string, projectId: string, connectionId: string }): Promise<{ status: string }>
+}
+
+export type AgentCodeRun = {
+    projectId: string
+    code: string
+    packageJson?: string
+    input: Record<string, unknown>
+}
+
+export type AgentCodeRunResult = {
+    status: 'succeeded' | 'failed' | 'timeout' | 'internal_error'
+    runId?: string
+    output?: unknown
+    errorMessage?: string
 }
 
 export type AgentHandlers = {
@@ -748,6 +920,8 @@ export type AgentRunJob = {
     flowTools?: AgentResolvedFlowTool[]
     structuredOutput?: unknown[]
     promptOverride?: Record<string, unknown>
+    dryRun?: boolean
+    discoveryOnly?: boolean
 }
 
 export type AgentToolResult = {

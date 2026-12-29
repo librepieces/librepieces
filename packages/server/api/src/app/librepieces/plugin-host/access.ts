@@ -22,6 +22,7 @@ export const pluginAccess = {
                 const role = await accessPort.get(log).getRole({ userId, projectId })
                 return isNil(role) ? null : toRoleRecord({ role })
             },
+            listPermissions: () => Object.values(Permission),
             extend: (extension) => {
                 const members = ACCESS_MEMBERS.filter((member) => extension[member] !== undefined)
                 for (const member of members) {

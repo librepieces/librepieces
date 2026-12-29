@@ -1,6 +1,6 @@
 import { Permission } from '@activepieces/core-utils';
 import React, { Suspense } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useParams } from 'react-router-dom';
 
 import { PageTitle } from '@/app/components/page-title';
 import { RouteLoadingBar } from '@/components/custom/route-loading-bar';
@@ -65,11 +65,18 @@ const ApTableEditorPage = lazyWithRetry(
 
 const SettingsRerouter = () => {
   const { hash } = useLocation();
+  const { projectId } = useParams<{ projectId: string }>();
   const fragmentWithoutHash = hash.slice(1).toLowerCase();
-  return fragmentWithoutHash ? (
-    <Navigate to={`/settings/${fragmentWithoutHash}`} replace />
-  ) : (
-    <Navigate to="/settings/team" replace />
+  const tab =
+    fragmentWithoutHash === 'team'
+      ? 'members'
+      : fragmentWithoutHash || 'general';
+  const automations = `/projects/${projectId}${routesThatRequireProjectId.automations}`;
+  return (
+    <Navigate
+      to={`${automations}?settings=${encodeURIComponent(tab)}`}
+      replace
+    />
   );
 };
 

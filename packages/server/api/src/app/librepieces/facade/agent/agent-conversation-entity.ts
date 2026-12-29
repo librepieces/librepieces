@@ -63,6 +63,7 @@ export const AgentConversationEntity = new EntitySchema<AgentConversationSchema>
         { name: 'idx_agent_conversation_agent_runs_created_id', columns: ['projectId', 'agentId', 'created', 'id'], where: '(((source)::text = \'FLOW_STEP\'::text) AND ("agentId" IS NOT NULL))' },
         { name: 'idx_agent_conversation_agent_user_created_id', columns: ['agentId', 'userId', 'created', 'id'], where: '("agentId" IS NOT NULL)' },
         { name: 'idx_agent_conversation_flow_step_created', columns: ['created', 'projectId'], where: '((source)::text = \'FLOW_STEP\'::text)' },
+        { name: 'idx_agent_conversation_platform_provider_config', columns: ['platformId', 'providerConfigId'], where: '("providerConfigId" IS NOT NULL)' },
         { name: 'idx_agent_conversation_platform_user_created_id', columns: ['platformId', 'userId', 'created', 'id'] },
         { name: 'idx_agent_conversation_streaming_updated', columns: ['updated'], where: '((status)::text = \'STREAMING\'::text)' },
     ],

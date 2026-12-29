@@ -64,6 +64,9 @@ const SignInForm = ({
   });
 
   const { data: edition } = flagsHooks.useFlag(ApFlagId.EDITION);
+  const { data: smtpConfigured } = flagsHooks.useFlag<boolean>(
+    ApFlagId.SMTP_CONFIGURED,
+  );
 
   const redirectAfterLogin = useRedirectAfterLogin();
   const [searchParams] = useSearchParams();
@@ -216,7 +219,8 @@ const SignInForm = ({
               <FormItem className="grid space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">{t('Password')}</Label>
-                  {edition !== ApEdition.COMMUNITY &&
+                  {(edition !== ApEdition.COMMUNITY ||
+                    smtpConfigured === true) &&
                     // Inside the auth card the reset flow is another step, not
                     // another page — the caller hands us a handler for it.
                     (onForgotPassword ? (

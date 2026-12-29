@@ -91,7 +91,7 @@ describe('aiToolServices with SearXNG', () => {
 
         await aiToolServices.testConnection({ tool: { provider: AiToolProvider.SEARXNG, config: { baseUrl: 'http://10.0.0.5:8080/' } } })
 
-        expect(get).toHaveBeenCalledWith('http://10.0.0.5:8080/search', expect.objectContaining({ params: { q: 'activepieces', format: 'json' } }))
+        expect(get).toHaveBeenCalledWith('http://10.0.0.5:8080/search', expect.objectContaining({ params: { q: 'test', format: 'json' } }))
     })
 
     it('says to turn on JSON when SearXNG answers with HTML', async () => {

@@ -1,12 +1,13 @@
-import { ApplicationEvent, isNil } from '@activepieces/shared'
+import { apId, ApplicationEvent, isNil } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
-import { applicationEvents } from '../../helper/application-events'
+import { applicationEvents, MetaInformation } from '../../helper/application-events'
 import { system } from '../../helper/system/system'
+import { AppSystemProp } from '../../helper/system/system-props'
 import { projectHooks } from '../../project/project-hooks'
 import { projectService } from '../../project/project-service'
 import { projectEnterpriseHooks } from '../facade/projects/ee-project-hooks'
 import { lifecyclePort } from '../ports/lifecycle.port'
-import { ApplicationEventRecord, HostEvents, PluginEvents } from '../sdk/server'
+import { ApplicationEventActor, ApplicationEventRecord, HostEvents, PluginApplicationEvent, PluginEvents, PluginRequest } from '../sdk/server'
 
 const handlers: HandlerRegistry = {
     'flow-run.failed': [],
@@ -23,6 +24,7 @@ export const pluginEvents = {
                 const current: HandlerRegistry[typeof event] = handlers[event]
                 current.push({ pluginId, handler })
             },
+            emitApplicationEvent: (event) => emitApplicationEvent({ pluginId, event }),
         }
     },
 
@@ -84,6 +86,52 @@ export const pluginEvents = {
             },
         }))
     },
+}
+
+function emitApplicationEvent({ pluginId, event }: { pluginId: string, event: PluginApplicationEvent }): void {
+    const log = system.globalLogger()
+    const meta = metaOf({ actor: event.actor })
+    if (isNil(meta)) {
+        log.warn({ plugin: { id: pluginId, action: event.action } }, '[pluginHost] Application event without a principal was dropped')
+        return
+    }
+    const now = new Date().toISOString()
+    const parsed = ApplicationEvent.safeParse({ id: apId(), created: now, updated: now, platformId: meta.platformId, action: event.action, data: event.data })
+    if (!parsed.success) {
+        log.error({ plugin: { id: pluginId, action: event.action }, issues: parsed.error.issues }, '[pluginHost] Application event does not match its schema')
+        return
+    }
+    const { action, data } = parsed.data
+    applicationEvents(log).sendUserEvent(meta, { action, data })
+}
+
+function metaOf({ actor }: { actor: ApplicationEventActor }): MetaInformation | null {
+    if ('platformId' in actor) {
+        return {
+            platformId: actor.platformId,
+            userId: actor.userId ?? null,
+            ...(isNil(actor.projectId) ? {} : { projectId: actor.projectId }),
+            ...(isNil(actor.request) ? {} : { ip: clientIp({ request: actor.request }) }),
+        }
+    }
+    const principal = actor.request.principal
+    if (isNil(principal)) {
+        return null
+    }
+    return {
+        platformId: principal.platformId,
+        userId: principal.userId,
+        ...(isNil(principal.projectId) ? {} : { projectId: principal.projectId }),
+        ip: clientIp({ request: actor.request }),
+    }
+}
+
+function clientIp({ request }: { request: PluginRequest }): string {
+    const header = system.get(AppSystemProp.CLIENT_REAL_IP_HEADER)
+    if (isNil(header)) {
+        return request.ip
+    }
+    return request.headers[header.toLowerCase()] ?? request.ip
 }
 
 function runDetached<E extends keyof HostEvents>({ event, payload, log }: DispatchParams<E>): void {

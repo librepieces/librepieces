@@ -65,7 +65,7 @@ export function BillingPlanTab() {
 
 export function BillingUsageTab() {
   return (
-    <BillingPageShell lockTitle={t('Unlock Billing & Usage')}>
+    <BillingPageShell lockTitle={t('Unlock Billing & Usage')} unlockWhenServed>
       {({ platform, info }) => <UsageTab platform={platform} info={info} />}
     </BillingPageShell>
   );

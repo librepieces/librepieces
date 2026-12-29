@@ -22,7 +22,7 @@ export const aiToolConfigQueries = {
     return useQuery({
       queryKey: aiToolConfigKeys.all,
       queryFn: () => aiToolConfigApi.list(),
-      enabled: edition !== ApEdition.COMMUNITY,
+      enabled: edition !== undefined,
     });
   },
 };

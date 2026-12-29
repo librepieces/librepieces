@@ -176,7 +176,7 @@ const ConfigurationsSkeleton = () => {
           )}
           flush
         >
-          {[0, 1].map((row) => (
+          {[0].map((row) => (
             <SettingsRow
               key={row}
               icon={<Skeleton className="size-4" />}

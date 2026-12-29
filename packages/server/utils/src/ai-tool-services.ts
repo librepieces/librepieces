@@ -144,7 +144,7 @@ const SEARXNG_HEADERS = {
     Accept: 'application/json, text/html;q=0.9',
     'Accept-Encoding': 'gzip, deflate',
     'Accept-Language': 'en-US,en;q=0.9',
-    'User-Agent': 'Mozilla/5.0 (compatible; Activepieces/1.0)',
+    'User-Agent': 'Mozilla/5.0 (compatible; LibrePieces/1.0)',
 }
 
 const RUNNERS: Record<AiToolService, ServiceRunner> = {
@@ -155,7 +155,7 @@ const RUNNERS: Record<AiToolService, ServiceRunner> = {
     searxng: {
         search: searchSearxng,
         testConnection: async ({ tool }) => {
-            await searchSearxng({ tool, query: 'activepieces', maxResults: 1, timeoutMs: TEST_TIMEOUT_MS })
+            await searchSearxng({ tool, query: 'test', maxResults: 1, timeoutMs: TEST_TIMEOUT_MS })
         },
     },
 }

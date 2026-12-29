@@ -4,6 +4,7 @@ import { networkUtils } from '../../helper/network-utils'
 import { resumePageHooks } from '../../waitpoints/resume-page-hooks'
 import { embedSubdomainService } from '../facade/embed-subdomain/embed-subdomain.service'
 import { appearanceHelper } from '../facade/helper/appearance-helper'
+import { brandLogos } from '../facade/helper/brand-logos'
 import { MailBrand } from '../sdk/server'
 
 export const pluginBrand = {
@@ -19,8 +20,8 @@ export const pluginBrand = {
         return {
             name: theme.websiteName,
             primaryColor: theme.colors.primary.default,
-            logoUrl: absolute({ url: theme.logos.fullLogoUrl }),
-            iconUrl: absolute({ url: theme.logos.logoIconUrl }),
+            logoUrl: brandLogos.isDefault({ kind: 'fullLogoUrl', url: theme.logos.fullLogoUrl }) ? null : absolute({ url: theme.logos.fullLogoUrl }),
+            iconUrl: absolute({ url: brandLogos.isDefault({ kind: 'logoIconUrl', url: theme.logos.logoIconUrl }) ? DEFAULT_MAIL_ICON_PATH : theme.logos.logoIconUrl }),
         }
     },
 }
@@ -31,3 +32,5 @@ function absolute({ url }: { url: string }): string {
     }
     return networkUtils.combineUrl(domainHelper.getConfiguredPublicUrl(), url)
 }
+
+const DEFAULT_MAIL_ICON_PATH = '/logo-192.png'

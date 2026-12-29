@@ -55,6 +55,12 @@ export const communityAccess = (log: FastifyBaseLogger): AccessPort => ({
         if (principal.type === PrincipalType.WORKER) {
             return
         }
+        if (typeof projectId !== 'string' || projectId.length === 0) {
+            throw new ActivepiecesError({
+                code: ErrorCode.AUTHORIZATION,
+                params: { message: 'Invalid project id' },
+            })
+        }
         const platformId = platformIdOf(principal)
         if (isNil(platformId)) {
             deny('Principal has no platform', projectId)

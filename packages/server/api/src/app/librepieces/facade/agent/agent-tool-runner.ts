@@ -1,22 +1,31 @@
 import { ActivepiecesError, ErrorCode, isNil, spreadIfDefined, tryCatch } from '@activepieces/core-utils'
 import { aiUtils } from '@activepieces/server-utils'
-import { McpToolResult, ResolvedAgentFlowTool } from '@activepieces/shared'
+import { McpToolResult, ResolvedAgentFlowTool, WorkerJobType } from '@activepieces/shared'
 import { JSONSchema7 } from '@ai-sdk/provider'
 import { generateText, jsonSchema, tool } from 'ai'
 import { FastifyBaseLogger } from 'fastify'
 import { z } from 'zod'
 import { aiProviderService } from '../../../ai/ai-provider-service'
 import { aiRpcHandlers } from '../../../ai/ai-rpc-handlers'
+import { appConnectionService } from '../../../app-connection/app-connection-service/app-connection-service'
 import { flowRepo } from '../../../flows/flow/flow.repo'
 import { flowService } from '../../../flows/flow/flow.service'
 import { knowledgeBaseService } from '../../../knowledge-base/knowledge-base.service'
 import { extractMcpTriggerInput, resolveRunnableFlow, runFlowAsTool } from '../../../mcp/mcp-server-builder'
 import { mcpToolInput } from '../../../mcp/mcp-tool-input'
-import { executePieceActionRun } from '../../../mcp/tools/flow-run-utils'
+import { CodeActionRunResult, executeCodeActionRun, executePieceActionRun } from '../../../mcp/tools/flow-run-utils'
 import { mcpUtils } from '../../../mcp/tools/mcp-utils'
+import { projectService } from '../../../project/project-service'
+import { QueueName } from '../../../workers/job'
+import { jobQueue } from '../../../workers/job-queue/job-queue'
+import { workerCapacity } from '../../../workers/machine/worker-capacity'
+import { workerGroupRouting } from '../../../workers/worker-groups/worker-group-routing'
 
 export const agentToolRunner = (log: FastifyBaseLogger) => ({
     async runPieceAction({ projectId, pieceName, pieceVersion, actionName, input, connectionExternalId }: RunPieceActionParams): Promise<McpToolResult> {
+        if (await noWorkerSlotFree({ projectId, log })) {
+            return NO_FREE_WORKER_SLOT_RESULT
+        }
         return executePieceActionRun({
             projectId,
             pieceName,
@@ -37,6 +46,9 @@ export const agentToolRunner = (log: FastifyBaseLogger) => ({
         const open = Object.entries(action.props).filter(([name, prop]) => name !== 'auth' && !(name in pinnedInput) && String(prop.type) !== 'MARKDOWN')
         const filled = open.length === 0 ? {} : await fillInput({ platformId, projectId, instruction, actionDisplayName: action.displayName, actionDescription: action.description, props: open.map(([name, prop]) => ({ name, displayName: prop.displayName, description: prop.description ?? '', required: prop.required, type: prop.type })), model, log })
         const resolvedInput = { ...filled, ...pinnedInput }
+        if (await noWorkerSlotFree({ projectId, platformId, log })) {
+            return { result: NO_FREE_WORKER_SLOT_RESULT, resolvedInput, actionDisplayName: action.displayName }
+        }
         const result = await executePieceActionRun({
             projectId,
             pieceName,
@@ -76,6 +88,9 @@ export const agentToolRunner = (log: FastifyBaseLogger) => ({
         }
         const flow = await resolveRunnableFlow({ flow: found, projectId, log })
         const trigger = extractMcpTriggerInput(flow)
+        if (trigger.returnsResponse && await noWorkerSlotFree({ projectId, log })) {
+            return NO_FREE_WORKER_SLOT_RESULT
+        }
         return runFlowAsTool({ flow, properties: trigger.mcpInputs, payload: toolInput, returnsResponse: trigger.returnsResponse, log })
     },
 
@@ -100,7 +115,65 @@ export const agentToolRunner = (log: FastifyBaseLogger) => ({
     async resumeFlowStep({ projectId, flowRunId, waitpointId, output }: { projectId: string, flowRunId: string, waitpointId: string, output: unknown }): Promise<void> {
         await aiRpcHandlers(log).resumeAiStep({ projectId, flowRunId, waitpointId, output })
     },
+
+    async runCode({ projectId, code, packageJson, input }: { projectId: string, code: string, packageJson?: string, input: Record<string, unknown> }): Promise<CodeActionRunResult> {
+        if (await noWorkerSlotFree({ projectId, log })) {
+            return { status: 'internal_error', errorMessage: NO_FREE_WORKER_SLOT_MESSAGE }
+        }
+        return executeCodeActionRun({ projectId, code, ...spreadIfDefined('packageJson', packageJson), input, log })
+    },
+
+    async revalidateConnection({ platformId, projectId, connectionId }: { platformId: string, projectId: string, connectionId: string }): Promise<{ status: string }> {
+        if (await noWorkerSlotFree({ projectId, platformId, log })) {
+            throw new ActivepiecesError({ code: ErrorCode.VALIDATION, params: { message: NO_FREE_WORKER_SLOT_MESSAGE } }, NO_FREE_WORKER_SLOT_MESSAGE)
+        }
+        const connection = await appConnectionService(log).revalidate({ id: connectionId, projectId, platformId })
+        return { status: connection.status }
+    },
 })
+
+async function noWorkerSlotFree({ projectId, platformId, log }: { projectId: string, platformId?: string, log: FastifyBaseLogger }): Promise<boolean> {
+    const deadline = Date.now() + NESTED_RUN_SLOT_WAIT_MS
+    const routed = await tryCatch(async () => workerGroupRouting.resolveQueueForJob({
+        platformId: platformId ?? await projectService(log).getPlatformId(projectId),
+        projectId,
+        jobType: WorkerJobType.EXECUTE_ACTION,
+        log,
+    }))
+    if (routed.error !== null || routed.data !== QueueName.WORKER_JOBS) {
+        return false
+    }
+    while (await everySlotHoldsAnAgentRun({ queueName: routed.data, log })) {
+        if (Date.now() >= deadline) {
+            log.warn({ project: { id: projectId } }, '[agentToolRunner] Every worker slot holds an agent run, the tool cannot start')
+            return true
+        }
+        await new Promise((resolve) => setTimeout(resolve, NESTED_RUN_SLOT_POLL_MS))
+    }
+    return false
+}
+
+async function everySlotHoldsAnAgentRun({ queueName, log }: { queueName: string, log: FastifyBaseLogger }): Promise<boolean> {
+    const checked = await tryCatch(async () => {
+        const { shared } = await workerCapacity.get()
+        if (shared.slots === 0) {
+            return false
+        }
+        const queue = await jobQueue(log).getOrCreateQueue({ queueName })
+        const active = await queue.getActive()
+        const agentRuns = active.filter((job) => isAgentRunJobData(job.data)).length
+        return agentRuns >= shared.slots
+    })
+    if (checked.error !== null) {
+        log.warn({ error: checked.error }, '[agentToolRunner] Could not read the worker slots, running the tool anyway')
+        return false
+    }
+    return checked.data
+}
+
+function isAgentRunJobData(data: unknown): boolean {
+    return isRecord(data) && data['jobType'] === WorkerJobType.EXECUTE_AGENT_RUN
+}
 
 async function loadRunnableFlow({ projectId, externalFlowId, log }: { projectId: string, externalFlowId: string, log: FastifyBaseLogger }) {
     const row = await flowRepo().findOne({ select: ['id'], where: { projectId, externalId: externalFlowId } })
@@ -141,6 +214,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 const KNOWLEDGE_BASE_RESULTS = 5
+const NESTED_RUN_SLOT_WAIT_MS = 20_000
+const NESTED_RUN_SLOT_POLL_MS = 1_000
+const NO_FREE_WORKER_SLOT_MESSAGE = 'No worker slot is free to run this tool: every worker slot is busy with an AI agent run, including this one. Ask the server admin to raise AP_WORKER_CONCURRENCY above the number of agent runs at the same time (or add a worker), then try again.'
+const NO_FREE_WORKER_SLOT_RESULT: McpToolResult = { content: [{ type: 'text', text: `❌ ${NO_FREE_WORKER_SLOT_MESSAGE}` }], isError: true }
 
 type RunPieceActionParams = {
     projectId: string

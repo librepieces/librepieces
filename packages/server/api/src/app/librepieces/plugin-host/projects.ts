@@ -1,5 +1,6 @@
 import { isNil, tryCatch } from '@activepieces/core-utils'
 import {
+    apId,
     AppConnectionScope,
     AppConnectionStatus,
     AppConnectionType,
@@ -14,7 +15,7 @@ import {
 } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { appConnectionService } from '../../app-connection/app-connection-service/app-connection-service'
-import { distributedLock } from '../../database/redis-connections'
+import { distributedLock, distributedStore } from '../../database/redis-connections'
 import { publishHooksFactory } from '../../flows/flow/flow-publish-hooks'
 import { flowService } from '../../flows/flow/flow.service'
 import { flowVersionRepo, flowVersionService } from '../../flows/flow-version/flow-version.service'
@@ -25,16 +26,18 @@ import { tableService } from '../../tables/table/table.service'
 import { projectStateService } from '../facade/projects/project-release/project-state/project-state.service'
 import {
     ConnectionSnapshot,
+    ExclusiveResult,
     FlowSnapshot,
     FolderSnapshot,
     PluginProjects,
     ProjectContentError,
-    PublishApprovalGate,
-    PublishVersionParams,
     ProjectContentOperation,
     ProjectStateSnapshot,
+    PublishApprovalGate,
+    PublishVersionParams,
     TableSnapshot,
 } from '../sdk/server'
+import { pluginPieceInstall } from './piece-install'
 
 export const pluginProjects = {
     forPlugin({ pluginId, log }: { pluginId: string, log: FastifyBaseLogger }): PluginProjects {
@@ -51,8 +54,33 @@ export const pluginProjects = {
                     fn: async () => applyAll({ target: { projectId, platformId, userId, log }, operations }),
                 })
             },
+            tryExclusive: async <T>(params: { projectId: string, name: string, fn: () => Promise<T> }) => tryExclusive({ ...params, log }),
+            pieces: pluginPieceInstall.forPlugin({ log }),
         }
     },
+}
+
+async function tryExclusive<T>({ projectId, name, fn, log }: { projectId: string, name: string, fn: () => Promise<T>, log: FastifyBaseLogger }): Promise<ExclusiveResult<T>> {
+    const key = `librepieces:project-exclusive:${name}:${projectId}`
+    const token = apId()
+    const acquired = await distributedStore.putIfAbsent(key, token, EXCLUSIVE_TTL_SECONDS)
+    if (!acquired) {
+        return { acquired: false }
+    }
+    const result = await tryCatch(fn)
+    const released = await tryCatch(async () => {
+        const holder = await distributedStore.get<string>(key)
+        if (holder === token) {
+            await distributedStore.delete(key)
+        }
+    })
+    if (released.error !== null) {
+        log.warn({ project: { id: projectId }, lock: name, error: released.error }, '[pluginHost] Could not release a project exclusive lock, it expires on its own')
+    }
+    if (result.error !== null) {
+        throw result.error
+    }
+    return { acquired: true, value: result.data }
 }
 
 function installApprovalGate({ pluginId, gate, log }: { pluginId: string, gate: PublishApprovalGate, log: FastifyBaseLogger }): void {
@@ -137,7 +165,9 @@ async function exportState({ projectId, log }: { projectId: string, log: Fastify
 
 function toFlowSnapshot({ flow, folderExternalId }: { flow: PopulatedFlow, folderExternalId: string | null }): FlowSnapshot {
     return {
-        ...flow,
+        id: flow.id,
+        externalId: flow.externalId,
+        status: flow.status,
         folderId: flow.folderId ?? null,
         publishedVersionId: flow.publishedVersionId ?? null,
         folderExternalId,
@@ -376,6 +406,7 @@ function externalIdOf({ operation }: { operation: ProjectContentOperation }): st
 let approvalGateOwner: string | null = null
 
 const APPLY_LOCK_TIMEOUT_SECONDS = 600
+const EXCLUSIVE_TTL_SECONDS = 1800
 const TABLE_PAGE_SIZE = 100
 
 type ApplyTarget = {

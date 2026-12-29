@@ -4,6 +4,7 @@ import { defaultTheme, generateTheme } from '../../../flags/theme'
 import { platformService } from '../../../platform/platform.service'
 import { ResumePageTheme } from '../../../waitpoints/resume-page-hooks'
 import { planPort } from '../../ports'
+import { brandLogos } from './brand-logos'
 
 export const appearanceHelper = {
     async getTheme({ platformId, log }: { platformId: string | null, log: FastifyBaseLogger }): Promise<ResumePageTheme> {
@@ -19,9 +20,9 @@ export const appearanceHelper = {
         }
         return generateTheme({
             primaryColor: platform.primaryColor,
-            fullLogoUrl: platform.fullLogoUrl,
-            favIconUrl: platform.favIconUrl,
-            logoIconUrl: platform.logoIconUrl,
+            fullLogoUrl: brandLogos.normalize({ kind: 'fullLogoUrl', url: platform.fullLogoUrl }),
+            favIconUrl: brandLogos.normalize({ kind: 'favIconUrl', url: platform.favIconUrl }),
+            logoIconUrl: brandLogos.normalize({ kind: 'logoIconUrl', url: platform.logoIconUrl }),
             websiteName: platform.name,
             themeColors: platform.themeColors ?? undefined,
         })

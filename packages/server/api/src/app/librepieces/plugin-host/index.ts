@@ -8,8 +8,10 @@ import { PluginLogger, PluginRoute, SDK_VERSION, ServerContext, SqlMigration } f
 import { pluginAccess } from './access'
 import { pluginAgents } from './agents'
 import { pluginAuth } from './auth'
+import { pluginLocalAuthn } from './authn'
 import { pluginBrand } from './brand'
 import { pluginCache } from './cache'
+import { pluginConnections } from './connections'
 import { pluginCredentials } from './credentials'
 import { pluginDatabase } from './database'
 import { pluginDirectory } from './directory'
@@ -28,6 +30,7 @@ import { pluginPlan } from './plan'
 import { pluginProjects } from './projects'
 import { sdkRange } from './sdk-range'
 import { pluginTemplates } from './templates'
+import { pluginUsage } from './usage'
 
 const loaded: LoadedPlugin[] = []
 
@@ -120,6 +123,9 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
         files: pluginFiles.forPlugin({ pluginId, log }),
         projects: pluginProjects.forPlugin({ pluginId, log }),
         agents: pluginAgents.forPlugin({ pluginId, log }),
+        connections: pluginConnections.forPlugin({ pluginId, log }),
+        usage: pluginUsage.forPlugin({ pluginId, log }),
+        localAuthn: pluginLocalAuthn.forPlugin({ log }),
         onReady: (handler) => readyHandlers.push(handler),
     }
     await server.register(ctx)

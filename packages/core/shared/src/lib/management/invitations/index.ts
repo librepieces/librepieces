@@ -53,13 +53,13 @@ export type RemoveProjectFromInvitationResponse = z.infer<typeof RemoveProjectFr
 export const SendUserInvitationRequest = z.union([
     z.object({
         type: z.literal(InvitationType.PROJECT),
-        email: z.string(),
+        email: z.email(),
         projectId: z.string(),
         projectRole: z.string(),
     }),
     z.object({
         type: z.literal(InvitationType.PLATFORM),
-        email: z.string(),
+        email: z.email(),
         platformRole: z.nativeEnum(PlatformRole),
         projectId: z.string().optional(),
         projectRole: z.string().optional(),

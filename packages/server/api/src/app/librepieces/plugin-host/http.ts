@@ -1,9 +1,9 @@
 import { Permission } from '@activepieces/core-utils'
 import { isNil, Principal, PrincipalType } from '@activepieces/shared'
-import { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import { errorCodes, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { EntitySchema } from 'typeorm'
-import { FastifyRouteSecurity, securityAccess } from '../../core/security/authorization/fastify-security'
 import { EntitySourceType, ProjectResource, ProjectResourceType } from '../../core/security/authorization/common'
+import { FastifyRouteSecurity, securityAccess } from '../../core/security/authorization/fastify-security'
 import { databaseConnection } from '../../database/database-connection'
 import { isPluginError, PluginPrincipal, PluginRequest, PluginResponse, PluginRoute, PrincipalKind, ProjectIdSource, RouteAccess } from '../sdk/server'
 
@@ -35,6 +35,7 @@ export const pluginHttp = {
 }
 
 const rawBodies = new WeakMap<FastifyRequest, string>()
+const MAX_PARAM_LENGTH = 256
 
 function registerAll({ scope, pluginId, routes }: { scope: Parameters<FastifyPluginAsync>[0], pluginId: string, routes: PluginRoute[] }): void {
     const contentTypes = new Set(routes.flatMap((route) => route.bodyContentTypes ?? []))
@@ -57,6 +58,8 @@ function registerAll({ scope, pluginId, routes }: { scope: Parameters<FastifyPlu
                 security: security({ pluginId, route }),
                 ...(isNil(route.rateLimit) ? {} : { rateLimit: { max: route.rateLimit.max, timeWindow: route.rateLimit.timeWindowMs, hook: 'preHandler' } }),
             },
+            onRequest: async (request, reply) => rejectMissingCredentials({ route, request, reply }),
+            preValidation: async (request, reply) => rejectMalformedInput({ route, request, reply }),
             handler: async (request, reply) => handle({ route, request, reply }),
         })
     }
@@ -75,9 +78,82 @@ function parseBody({ contentType, text }: { contentType: string, text: string })
     try {
         return { data: JSON.parse(text), error: null }
     }
-    catch (error) {
-        return { data: undefined, error: error instanceof Error ? error : new Error(String(error)) }
+    catch {
+        return { data: undefined, error: new errorCodes.FST_ERR_CTP_INVALID_JSON_BODY() }
     }
+}
+
+async function rejectMissingCredentials({ route, request, reply }: { route: PluginRoute, request: FastifyRequest, reply: FastifyReply }): Promise<FastifyReply | undefined> {
+    const response = route.unauthenticated
+    if (isNil(response) || route.access === 'public' || request.headers.authorization?.startsWith('Bearer ')) {
+        return undefined
+    }
+    return send({ reply, response: { ...response, status: response.status ?? 401 } })
+}
+
+async function rejectMalformedInput({ route, request, reply }: { route: PluginRoute, request: FastifyRequest, reply: FastifyReply }): Promise<FastifyReply | undefined> {
+    const message = malformedInput({ route, request })
+    if (isNil(message)) {
+        return undefined
+    }
+    return reply.status(400).send({ code: 'VALIDATION', params: { message } })
+}
+
+function malformedInput({ route, request }: { route: PluginRoute, request: FastifyRequest }): string | null {
+    const params = typeof request.params === 'object' && request.params !== null ? Object.entries(request.params) : []
+    for (const [key, value] of params) {
+        if (typeof value !== 'string' || !isSafeIdentifier({ value })) {
+            return `Invalid path parameter ${key}`
+        }
+    }
+    const query = typeof request.query === 'object' && request.query !== null ? Object.entries(request.query) : []
+    for (const [key, value] of query) {
+        const values: unknown[] = Array.isArray(value) ? value : [value]
+        if (values.some((item) => typeof item === 'string' && !isStorableText({ value: item }))) {
+            return `Invalid query parameter ${key}`
+        }
+    }
+    const projectId = projectIdInput({ route, request })
+    if (projectId.present && (typeof projectId.value !== 'string' || !isSafeIdentifier({ value: projectId.value }))) {
+        return 'Invalid project id'
+    }
+    return null
+}
+
+function projectIdInput({ route, request }: { route: PluginRoute, request: FastifyRequest }): { present: boolean, value: unknown } {
+    const access = route.access
+    if (typeof access === 'string') {
+        return { present: false, value: undefined }
+    }
+    const source = access.project.from
+    if ('query' in source) {
+        return fieldOf({ container: request.query, key: source.query })
+    }
+    if ('body' in source) {
+        return fieldOf({ container: request.body, key: source.body })
+    }
+    return { present: false, value: undefined }
+}
+
+function fieldOf({ container, key }: { container: unknown, key: string }): { present: boolean, value: unknown } {
+    if (typeof container !== 'object' || container === null || !(key in container)) {
+        return { present: false, value: undefined }
+    }
+    return { present: true, value: Object.entries(container).find(([name]) => name === key)?.[1] }
+}
+
+function isSafeIdentifier({ value }: { value: string }): boolean {
+    return value.length <= MAX_PARAM_LENGTH && isStorableText({ value }) && Array.from(value).every((char) => {
+        const code = char.codePointAt(0) ?? 0
+        return code > 0x1F && code !== 0x7F && code !== 0xFFFD
+    })
+}
+
+function isStorableText({ value }: { value: string }): boolean {
+    return !value.includes(String.fromCharCode(0)) && Array.from(value).every((char) => {
+        const code = char.codePointAt(0) ?? 0
+        return code < 0xD800 || code > 0xDFFF
+    })
 }
 
 async function handle({ route, request, reply }: { route: PluginRoute, request: FastifyRequest, reply: FastifyReply }): Promise<FastifyReply> {

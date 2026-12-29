@@ -4,7 +4,7 @@ import { ApEdition, WorkerGroupScope } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { distributedStore } from '../../database/redis-connections'
 import { system } from '../../helper/system/system'
-import { platformPlanRepo } from '../../librepieces/facade/platform/platform-plan/platform-plan.service'
+import { platformPlanRepo, platformPlanService } from '../../librepieces/facade/platform/platform-plan/platform-plan.service'
 import { QueueName } from '../job'
 import { platformQueueMigrationService } from './queue-migration.service'
 import { workerGroupQueues } from './worker-group-queues'
@@ -18,11 +18,8 @@ export const platformWorkerGroupService = (log: FastifyBaseLogger) => ({
         if (!isNil(cached)) {
             return cached === 'true'
         }
-        const plan = await platformPlanRepo().findOne({
-            select: ['workerGroupsEnabled'],
-            where: { platformId },
-        })
-        const enabled = plan?.workerGroupsEnabled ?? false
+        const plan = await platformPlanService(log).getOrCreateForPlatform(platformId)
+        const enabled = plan.workerGroupsEnabled
         await distributedStore.put(getWorkerGroupsEnabledCacheKey(platformId), enabled ? 'true' : 'false', CACHE_TTL_SECONDS)
         return enabled
     },

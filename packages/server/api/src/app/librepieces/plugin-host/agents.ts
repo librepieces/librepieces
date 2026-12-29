@@ -49,7 +49,7 @@ export const pluginAgents = {
                     type: CHAT_FILE_TYPE,
                     ...spreadIfDefined('fileName', fileName ?? undefined),
                     compression: FileCompression.NONE,
-                    metadata: { mimeType: mediaType, conversationId },
+                    metadata: { mimeType: mediaType, mimetype: mediaType, conversationId, source: CHAT_FILE_SOURCE },
                 })
                 return { fileId: file.id, url: await readUrl({ platformId, fileId: file.id }) }
             },
@@ -73,6 +73,7 @@ export const pluginAgents = {
                     .where('"platformId" = :platformId', { platformId })
                     .andWhere('"type" = :type', { type: CHAT_FILE_TYPE })
                     .andWhere('"metadata"->>\'conversationId\' = :conversationId', { conversationId })
+                    .andWhere('"metadata"->>\'source\' = :source', { source: CHAT_FILE_SOURCE })
                     .execute()
             },
             resumeFlowStep: async (params) => (await toolRunner({ log })).resumeFlowStep(params),
@@ -81,6 +82,8 @@ export const pluginAgents = {
             resolveFlowTools: async (params) => (await toolRunner({ log })).resolveFlowTools(params),
             runFlowTool: async (params) => (await toolRunner({ log })).runFlowTool(params),
             searchKnowledgeBase: async (params) => (await toolRunner({ log })).searchKnowledgeBase(params),
+            runCode: async (params) => (await toolRunner({ log })).runCode(params),
+            revalidateConnection: async (params) => (await toolRunner({ log })).revalidateConnection(params),
         }
     },
 
@@ -250,7 +253,7 @@ async function agentConfigResponse({ config, platformId, userId, log }: { config
         projects: config.projects,
         guides: config.guides,
         ...spreadIfDefined('taskSystemPrompt', config.taskSystemPrompt),
-        aiTools: {},
+        aiTools: await enabledAiTools({ platformId, log }),
         emailEnabled: config.emailEnabled,
         agentsAvailable: config.agentsAvailable,
         userEmail: config.userEmail,
@@ -267,6 +270,16 @@ async function chatMcpCredentials({ platformId, userId, log }: { platformId: str
         return null
     }
     return { mcpServerUrl: domainHelper.getMcpUrl({ path: '/mcp/platform' }), mcpToken: issued.data }
+}
+
+async function enabledAiTools({ platformId, log }: { platformId: string, log: FastifyBaseLogger }): Promise<AgentConfigResponse['aiTools']> {
+    const { aiToolConfigService } = await import('../../ai/ai-tool-config-service')
+    const enabled = await tryCatch(() => aiToolConfigService(log).getEnabledTools({ platformId }))
+    if (enabled.error !== null) {
+        log.warn({ error: enabled.error }, '[pluginHost] Could not read the AI capabilities, the run has no web search, scraping or image tools')
+        return {}
+    }
+    return enabled.data
 }
 
 function toRunSource({ value }: { value: string }): AgentRunSource {
@@ -337,7 +350,8 @@ function toCandidate({ config, modelId, status, thinkingBudget }: { config: GetP
 }
 
 const DEFAULT_THINKING_BUDGET = 10_000
-const CHAT_FILE_TYPE = FileType.UNKNOWN
+const CHAT_FILE_TYPE = FileType.KNOWLEDGE_BASE
+const CHAT_FILE_SOURCE = 'agent-conversation'
 const lazy = {
     jobQueue: () => import('../../workers/job-queue/job-queue'),
     websockets: () => import('../../core/websockets.service'),

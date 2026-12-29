@@ -15,11 +15,14 @@ import { gitSyncApi } from '../api/git-sync-api';
 
 export const gitSyncHooks = {
   useGitSync: (projectId: string, enabled: boolean) => {
+    const canReadReleases = useAuthorization().checkAccess(
+      Permission.READ_PROJECT_RELEASE,
+    );
     const query = useQuery({
       queryKey: ['git-sync', projectId],
       queryFn: () => gitSyncApi.get(projectId),
       staleTime: Infinity,
-      enabled: enabled,
+      enabled: enabled && canReadReleases,
     });
     return {
       gitSync: query.data,

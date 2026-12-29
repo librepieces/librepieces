@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
 // LibrePieces tooling (not part of the server build).
 //
-//   dump   <tables.json> <out.json>  Runs every MIT migration on an empty in-memory
+//   dump   <tables.json> <out.json>  Runs every MIT migration, blocking then background (as
+//                                    src/migrate.ts does), on an empty in-memory
 //                                    PGlite database (Community edition) and writes
 //                                    the schema of the listed tables.
 //   verify <tables.json>             ("*" = every table) Same database, then asks TypeORM which schema
@@ -18,7 +19,7 @@ import { vector } from '@electric-sql/pglite/vector'
 import { DataSource } from 'typeorm'
 import { PGliteDriver } from 'typeorm-pglite'
 import { commonProperties } from '../src/app/database/database-connection'
-import { getMigrations } from '../src/app/database/postgres-connection'
+import { getBackgroundMigrations, getMigrations } from '../src/app/database/postgres-connection'
 
 async function migratedDataSource(): Promise<DataSource> {
     const ds = new DataSource({
@@ -36,6 +37,15 @@ async function migratedDataSource(): Promise<DataSource> {
     })
     await ds.initialize()
     await ds.runMigrations({ transaction: 'each' })
+    for (const BackgroundMigrationClass of getBackgroundMigrations()) {
+        const queryRunner = ds.createQueryRunner()
+        try {
+            await new BackgroundMigrationClass().up(queryRunner)
+        }
+        finally {
+            await queryRunner.release()
+        }
+    }
     return ds
 }
 

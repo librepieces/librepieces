@@ -80,7 +80,6 @@ export const STATIC_PAGES: StaticPage[] = [
     href: '/platform/ai/tiers',
     icon: BotIcon,
     requiresPlatformAdmin: true,
-    hiddenOnEdition: ApEdition.COMMUNITY,
   },
   {
     id: 'page-platform-ai-capabilities',
@@ -95,7 +94,6 @@ export const STATIC_PAGES: StaticPage[] = [
     href: '/platform/ai/usage',
     icon: BotIcon,
     requiresPlatformAdmin: true,
-    hiddenOnEdition: ApEdition.COMMUNITY,
   },
   {
     id: 'page-platform-mcp',
@@ -159,6 +157,7 @@ export const STATIC_PAGES: StaticPage[] = [
     href: '/platform/billing',
     icon: ReceiptIcon,
     requiresPlatformAdmin: true,
+    hiddenOnEdition: ApEdition.COMMUNITY,
   },
   {
     id: 'page-platform-embedding',

@@ -98,7 +98,7 @@ export default function PlatformConnectionsPage() {
   const { platform } = platformHooks.useCurrentPlatform();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
   const isCommunity = edition === ApEdition.COMMUNITY;
-  const globalEnabled = platform.plan.globalConnectionsEnabled && !isCommunity;
+  const globalEnabled = platform.plan.globalConnectionsEnabled;
   const { checkAccess } = useAuthorization();
   const canWrite = checkAccess(Permission.WRITE_APP_CONNECTION);
   const [searchParams, setSearchParams] = useSearchParams();

@@ -43,7 +43,7 @@ export const flowRunHooks = (log: FastifyBaseLogger) => ({
                 })
             }
         }
-        if (!paidEditions) {
+        if (!paidEditions && system.getEdition() !== ApEdition.COMMUNITY) {
             return
         }
         if (flowRun.environment === RunEnvironment.PRODUCTION && flowRun.status !== FlowRunStatus.QUOTA_EXCEEDED) {

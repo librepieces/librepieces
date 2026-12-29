@@ -7,7 +7,7 @@ export const entitiesMustBeOwnedByCurrentProject: preSerializationHookHandler<Pa
         { payload, principal: request.principal, route: request.routeOptions.config },
         'entitiesMustBeOwnedByCurrentProject',
     )
-    const principalProjectId = request.principal.type === PrincipalType.ENGINE ? request.principal.projectId : (request.projectId ?? undefined)
+    const principalProjectId = request.principal?.type === PrincipalType.ENGINE ? request.principal.projectId : (request.projectId ?? undefined)
 
     if (isObject(payload) && !isNil(principalProjectId)) {
         let verdict: AuthzVerdict = 'ALLOW'
