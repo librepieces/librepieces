@@ -122,6 +122,15 @@ const EDITS = [
     ['packages/web/src/app/components/sidebar/app-nav.tsx', 'plugin menu items', '          <AllItemsNavItems />\n', '          <AllItemsNavItems />\n          <PluginNavItems />\n', t => t.includes('<PluginNavItems />')],
     ['packages/web/src/styles.css', 'tailwind scans plugin bundles', "@import 'tailwindcss';\n", "@import 'tailwindcss';\n@source '../../librepieces/plugins/installed';\n", t => t.includes("@source '../../librepieces/plugins/installed';")],
     ['packages/web/vite.config.mts', 'plugin bundles share the host React', "      dedupe: [\n        '@codemirror/state',", "      dedupe: [\n        'react',\n        'react-dom',\n        '@codemirror/state',", t => t.includes("      dedupe: [\n        'react',\n")],
+    // Branding: the fork does not show the Activepieces name or logo, and loads no image from their servers.
+    ['packages/core/shared/src/lib/core/common/brand-logos.ts', 'LibrePieces logos served by the web app',
+        "    fullLogoUrl: 'https://cdn.activepieces.com/brand/full-logo.png',\n    favIconUrl: 'https://cdn.activepieces.com/brand/logo.svg',\n    logoIconUrl: 'https://cdn.activepieces.com/brand/logo.svg',",
+        "    fullLogoUrl: '/full-logo.svg',\n    favIconUrl: '/logo.svg',\n    logoIconUrl: '/logo.svg',",
+        t => t.includes("fullLogoUrl: '/full-logo.svg',")],
+    ['packages/server/api/src/app/flags/theme.ts', 'LibrePieces site name', "    websiteName: 'Activepieces',", "    websiteName: 'LibrePieces',", t => t.includes("websiteName: 'LibrePieces',")],
+    ['packages/web/vite.config.mts', 'LibrePieces page title', "const AP_TITLE = 'Activepieces';", "const AP_TITLE = 'LibrePieces';", t => t.includes("const AP_TITLE = 'LibrePieces';")],
+    ['packages/web/vite.config.mts', 'favicon served by the web app', "const AP_FAVICON = 'https://activepieces.com/favicon.ico';", "const AP_FAVICON = '/favicon.ico';", t => t.includes("const AP_FAVICON = '/favicon.ico';")],
+    ['packages/web/src/components/custom/full-logo.tsx', 'LibrePieces wordmark', "import { ActivepiecesWordmark } from './activepieces-wordmark';", "import { LibrePiecesWordmark as ActivepiecesWordmark } from '../../librepieces/brand';", t => t.includes("from '../../librepieces/brand';")],
 ]
 
 for (const [rel, desc, find, replace, applied] of EDITS) {

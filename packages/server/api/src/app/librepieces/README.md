@@ -111,6 +111,10 @@ needs to change that, the change goes into `strip-ee.mjs`, never by hand.
 Agents are off: the `agent/*` facade returns empty results or
 `FeatureNotAvailableError`.
 
+## Branding
+
+The fork does not present itself with the Activepieces name or logo. `strip-ee.mjs` sets the default theme's name to LibrePieces, points the default logos at files the web app serves (`/logo.svg`, `/full-logo.svg`) instead of `cdn.activepieces.com`, sets the page title and favicon, and swaps the default wordmark for `LibrePiecesWordmark` (`packages/web/src/librepieces/brand.tsx`). The images in `packages/web/public` come from `tools/librepieces/overlay`. Product names inside UI texts and translations are still upstream's; they are a separate task. Code identifiers (`@activepieces/*`) and the Activepieces Inc. copyright notice stay.
+
 ## Privacy
 
 By default the fork sends nothing to Activepieces services. The changes are
@@ -120,6 +124,7 @@ applied by `strip-ee.mjs`, so they come back on every update:
 |---|---|---|
 | Product telemetry (PostHog: backend, frontend, `/ingest` proxy) | no token, nothing is sent | `AP_POSTHOG_PROJECT_TOKEN=<token>` and `AP_TELEMETRY_ENABLED=true` |
 | Template telemetry | off (follows the same option; without a platform it sends nothing) | `AP_TELEMETRY_ENABLED=true` |
+| Brand images (`cdn.activepieces.com/brand`, `activepieces.com/favicon.ico`) | served by the web app | not applicable |
 | "Cloud" OAuth2 apps (`secrets.activepieces.com`) | `cloudAuthEnabled=false` on new platforms | column `platform.cloudAuthEnabled` |
 
 These stay on because the product depends on them; each one says how to turn it off:
