@@ -18,7 +18,7 @@ export const findTasksAction = createAction({
   },
   props: {
     search: flowluSharedProps.search(
-      'Matches names and other text fields. Empty lists all.'
+      'Text to look for in task names and other text fields. Leave empty to list all.'
     ),
     status: Property.StaticDropdown({
       displayName: 'Status',
@@ -36,34 +36,19 @@ export const findTasksAction = createAction({
     }),
     responsible_id: Property.ShortText({
       displayName: 'Assignee User ID',
-      description: 'Numeric user ID, from List Users.',
+      description:
+        'Only tasks assigned to this user. Numeric user ID from List Users.',
       required: false,
     }),
     project_id: Property.ShortText({
       displayName: 'Project ID',
-      description: 'Numeric project ID, from Find Projects.',
+      description: 'Only tasks in this project. Numeric ID from Find Projects.',
       required: false,
     }),
     order: flowluSharedProps.order(),
     page: flowluSharedProps.page(),
     limit: flowluSharedProps.limit(),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['search', 'status', 'responsible_id', 'project_id'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['limit'],
-    },
-  ],
   outputSchema: taskListOutputSchema,
   async run(context) {
     const props = context.propsValue;

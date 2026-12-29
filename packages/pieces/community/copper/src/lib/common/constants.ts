@@ -13,7 +13,7 @@ export const CopperAuth = PieceAuth.CustomAuth({
       description: 'Email Address of the Token Owner',
       required: true,
     }),
-    apiKey: PieceAuth.SecretText({
+    apiKey: Property.ShortText({
       displayName: 'API Key',
       description: 'Your API Key in settings > integrations',
       required: true,

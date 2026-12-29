@@ -9,7 +9,7 @@ export const billRegistrationFolder = createAction({
   classification: 'WRITE',
   displayName: 'Facturer le dossier de formation',
   description:
-    'Associe le dossier à un n° de facture et transmet la facturation au financeur (EDOF par exemple).',
+    'Associe le dossier de formation à un n° de facture et transmets les informations de facturation au financeur (EDOF par exemple)',
   audience: 'both',
   aiMetadata: {
     description:
@@ -20,25 +20,21 @@ export const billRegistrationFolder = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de formation',
       required: true,
     }),
     billNumber: Property.ShortText({
       displayName: 'N° de facture',
+      description: 'N° de la facture à associer',
       required: true,
-      width: 'half',
     }),
     vatRate: Property.Number({
-      displayName: 'Taux de TVA',
-      description: 'En %. Vide : calculé à partir du dossier.',
+      displayName: 'TVA',
+      description:
+        'Permet de forcer un Taux de TVA en %. Par défaut la TVA est calculée à partir des données du dossier de formation',
       required: false,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'invoice', display: 'section', label: 'Facture', icon: 'file', props: ['billNumber', 'vatRate'] },
-  ],
   async run(context) {
     const message = {
       billNumber: context.propsValue.billNumber,

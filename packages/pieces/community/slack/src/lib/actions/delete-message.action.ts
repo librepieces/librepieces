@@ -1,6 +1,8 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
 import { slackAuth } from '../auth';
-import { deleteMessage } from '../common/delete-message';
+import { WebClient } from '@slack/web-api';
+import { processMessageTimestamp } from '../common/utils';
+import { requireUserToken, SlackAuthValue } from '../common/auth-helpers';
 
 export const slackDeleteMessageAiAction = createAction({
   auth: slackAuth,
@@ -29,10 +31,29 @@ export const slackDeleteMessageAiAction = createAction({
     }),
   },
   async run({ auth, propsValue }) {
-    return deleteMessage({
-      auth,
+    const messageTimestamp = processMessageTimestamp(propsValue.ts);
+    if (!messageTimestamp) {
+      throw new Error('Invalid Timestamp Value.');
+    }
+
+    const userAccessToken = requireUserToken(auth as SlackAuthValue);
+    const client = new WebClient(userAccessToken);
+
+    const historyResponse = await client.conversations.history({
       channel: propsValue.channel,
-      ts: propsValue.ts,
+      oldest: messageTimestamp,
+      limit: 1,
+      inclusive: true,
+    });
+
+    const message = historyResponse.messages?.[0];
+    if (!message) {
+      throw new Error('No message found for the provided timestamp.');
+    }
+
+    return client.chat.delete({
+      channel: propsValue.channel,
+      ts: messageTimestamp,
     });
   },
 });

@@ -1,12 +1,13 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
 
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionUtils } from '../common/utils';
-import { notionProps } from '../common/props';
+import { getNotionToken, notionCommon } from '../common';
+import { markdownToBlocks } from '@tryfabric/martian';
+import { BlockObjectRequest } from '@notionhq/client/build/src/api-endpoints';
 import { appendToPageActionOutputSchema } from '../output-schemas';
 
-export const appendToPageAction = createAction({
+export const appendToPage = createAction({
   auth: notionAuth,
   name: 'append_to_page',
   classification: 'WRITE',
@@ -35,7 +36,7 @@ export const appendToPageAction = createAction({
     },
   ],
   props: {
-    pageId: notionProps.pageId({ required: true }),
+    pageId: notionCommon.page,
     content: Property.LongText({
       displayName: 'Content',
       description: 'Markdown is rendered into Notion blocks.',
@@ -46,11 +47,14 @@ export const appendToPageAction = createAction({
   async run(context) {
     const { pageId, content } = context.propsValue;
 
-    const client = notionClient.create({ auth: context.auth });
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
 
-    return await client.blocks.children.append({
-      block_id: pageId,
-      children: notionUtils.toMarkdownBlocks({ content }),
+    return await notion.blocks.children.append({
+      block_id: pageId as string,
+      children: markdownToBlocks(content) as unknown as BlockObjectRequest[],
     });
   },
 });

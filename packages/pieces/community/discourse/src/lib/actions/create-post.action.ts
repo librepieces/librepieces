@@ -8,7 +8,7 @@ export const createPost = createAction({
   auth: discourseAuth,
   name: 'create_post',
   classification: 'WRITE',
-  description: 'Reply to an existing topic.',
+  description: 'Create a new post in discourse',
   audience: 'human',
   aiMetadata: {
     description:
@@ -17,12 +17,12 @@ export const createPost = createAction({
   },
   displayName: 'Create Post',
   props: {
-    topic_id: discourseProps.topicDropdown(),
     raw: Property.LongText({
-      description: 'Markdown, at least 20 characters on a default forum.',
+      description: 'Content of the post (Markdown)',
       displayName: 'Post Content',
       required: true,
     }),
+    topic_id: discourseProps.topicDropdown(),
   },
   outputSchema: discourseSchemas.createdPost,
   async run({ auth, propsValue }) {

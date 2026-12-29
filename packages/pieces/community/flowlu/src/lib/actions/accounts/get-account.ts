@@ -20,8 +20,7 @@ export const getAccountAction = createAction({
     account_id: Property.ShortText({
       displayName: 'Account ID',
       description:
-        'Numeric ID of the contact or organization, from Find CRM Accounts.',
-      placeholder: '42',
+        'Numeric ID of the contact or organization, such as "42". Map it from an earlier step or from Find CRM Accounts.',
       required: true,
     }),
   },

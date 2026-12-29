@@ -1,5 +1,5 @@
 import { intercomAuth } from '../auth';
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
 import { intercomRequest } from '../common';
 import { findCompanyBy } from '../common/lookups';
@@ -18,33 +18,19 @@ export const findOrCreateCompanyAction = createAction({
 		idempotent: false,
 	},
 	props: {
-		lookupInfo: Property.MarkDown({
-			value: 'A name only finds companies that have a contact.',
-			variant: MarkdownVariant.INFO,
-		}),
 		companyId: Property.ShortText({
 			displayName: 'Company ID',
-			description: 'Your own ID for the company. Checked first.',
+			description: 'The company ID you have defined for the company. Used to look up and create.',
 			required: false,
 		}),
 		name: Property.ShortText({
 			displayName: 'Name',
-			description: 'Looked up when no Company ID is given. Also saved on a new company.',
+			description: 'Used to look up by name when no Company ID is given, and when creating.',
 			required: false,
-		}),
-		info: Property.MarkDown({
-			value: 'Used only when no company is found.',
-			variant: MarkdownVariant.INFO,
 		}),
 		plan: Property.ShortText({
 			displayName: 'Plan',
 			required: false,
-			width: 'half',
-		}),
-		industry: Property.ShortText({
-			displayName: 'Industry',
-			required: false,
-			width: 'half',
 		}),
 		size: Property.Number({
 			displayName: 'Size',
@@ -54,27 +40,15 @@ export const findOrCreateCompanyAction = createAction({
 			displayName: 'Website',
 			required: false,
 		}),
+		industry: Property.ShortText({
+			displayName: 'Industry',
+			required: false,
+		}),
 		customAttributes: Property.Object({
 			displayName: 'Custom Attributes',
 			required: false,
 		}),
 	},
-	propertyGroups: [
-		{
-			key: 'lookUp',
-			display: 'section',
-			label: 'Look Up',
-			icon: 'filter',
-			props: ['lookupInfo', 'companyId', 'name'],
-		},
-		{
-			key: 'ifCreated',
-			display: 'section',
-			label: 'If Created',
-			icon: 'sliders',
-			props: ['info', 'plan', 'industry', 'size', 'website', 'customAttributes'],
-		},
-	],
 	outputSchema: findOrCreateCompanyOutputSchema,
 	async run(context) {
 		const { companyId, name, plan, size, website, industry, customAttributes } =

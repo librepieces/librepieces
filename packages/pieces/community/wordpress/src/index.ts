@@ -1,7 +1,6 @@
 import {
   AuthenticationType,
   HttpMethod,
-  HttpError,
   HttpRequest,
   createCustomApiCallAction,
   httpClient,
@@ -12,10 +11,10 @@ import {
   createPiece,
 } from '@activepieces/pieces-framework';
 import { PieceCategory } from '@activepieces/pieces-framework';
-import { wordpressApi } from './lib/common/client';
 import { createWordPressPage } from './lib/actions/create-page.action';
 import { createWordPressPost } from './lib/actions/create-post.action';
 import { getWordPressPost } from './lib/actions/get-post.action';
+import { wordpressCommon } from './lib/common';
 import { wordpressNewPost } from './lib/trigger/new-post.trigger';
 import { updateWordPressPost } from './lib/actions/update-post.action';
 import { listPostsAction } from './lib/actions/list-posts.action';
@@ -77,8 +76,7 @@ export const wordpressAuth = PieceAuth.CustomAuth({
     website_url: Property.ShortText({
       displayName: 'Website URL',
       required: true,
-      description:
-        'Final https address of your WordPress site as it loads in the browser after any redirects. Include the folder for a site in a subfolder, for example https://example.com/blog. Do not include ? or #.',
+      description: 'Address of your WordPress site.',
       placeholder: 'https://example.com',
     }),
   },
@@ -90,92 +88,41 @@ export const wordpressAuth = PieceAuth.CustomAuth({
         error: 'Please fill in the username, password and website URL.',
       };
     }
-    const siteUrl = website_url.trim().replace(/\/+$/, '');
-    if (!hasNoQueryOrFragment(siteUrl)) {
+    if (!wordpressCommon.isBaseUrl(website_url.trim())) {
       return {
         valid: false,
         error:
-          'Please ensure that the website URL is valid and does not contain ? or #, for example, https://example-website.com or https://example-website.com/blog.',
+          'Please ensure that the website is valid and does not contain any paths, for example, https://example-website.com.',
       };
     }
-    if (!isHttps(siteUrl)) {
+    const apiEnabled = await wordpressCommon.urlExists(
+      website_url.trim() + '/wp-json'
+    );
+    if (!apiEnabled) {
       return {
         valid: false,
-        error:
-          'The Website URL must start with https://. Your password is sent with every request, so plain http:// would expose it.',
+        error: `REST API is not reachable at ${website_url.trim()}/wp-json. In Settings → Permalinks pick any option other than "Plain", and disable security plugins that block the REST API.`,
       };
     }
     try {
       const request: HttpRequest = {
         method: HttpMethod.GET,
-        url: `${siteUrl}/wp-json/wp/v2/categories`,
-        queryParams: { per_page: '1' },
-        followRedirects: false,
+        url: `${website_url.trim()}/wp-json/wp/v2/categories`,
         authentication: {
           type: AuthenticationType.BASIC,
           username: username,
           password: password,
         },
       };
-      const response = await httpClient.sendRequest<unknown>(request);
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers?.['location'];
-        const target = Array.isArray(location) ? location[0] : location;
-        return {
-          valid: false,
-          error: `The Website URL redirects to ${target ?? 'another address'}. Use the final https address of your site, without redirects.`,
-        };
-      }
-      if (typeof response.body === 'string' || response.body === undefined) {
-        return {
-          valid: false,
-          error: `REST API is not reachable at ${siteUrl}/wp-json. In Settings → Permalinks pick any option other than "Plain", and disable security plugins that block the REST API.`,
-        };
-      }
+      await httpClient.sendRequest(request);
       return {
         valid: true,
       };
     } catch (e) {
-      if (e instanceof HttpError) {
-        const status = e.response.status;
-        if (status === 401 || status === 403) {
-          const body = e.response.body;
-          const code =
-            typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string'
-              ? body.code
-              : undefined;
-          const vendorMessage =
-            typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string'
-              ? body.message
-              : undefined;
-          const detail = code || vendorMessage ? ` WordPress said: ${withPeriod({ text: [code, vendorMessage].filter(Boolean).join(': ') })}` : '';
-          return {
-            valid: false,
-            error: `Credentials are invalid (HTTP ${status}). Check the username and use an Application Password. A security plugin or your host may also block the REST API or strip the Authorization header.${detail}`,
-          };
-        }
-        if (status === 503) {
-          const body = e.response.body;
-          const vendorMessage =
-            typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string'
-              ? body.message
-              : typeof body === 'string'
-                ? body.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
-                : '';
-          return {
-            valid: false,
-            error: `The website is temporarily unavailable (HTTP 503), probably in maintenance mode. Try again later.${vendorMessage ? ' WordPress said: ' + vendorMessage : ''}`,
-          };
-        }
-        return {
-          valid: false,
-          error: `REST API is not reachable at ${siteUrl}/wp-json (HTTP ${status}). In Settings → Permalinks pick any option other than "Plain", and disable security plugins that block the REST API.`,
-        };
-      }
       const message = e instanceof Error ? e.message : String(e);
       return {
         valid: false,
-        error: 'Could not reach the website. ' + message,
+        error: 'Credentials are invalid. ' + message,
       };
     }
   },
@@ -235,8 +182,8 @@ export const wordpress = createPiece({
     searchSiteContentAction,
     getSiteSettingsAction,
     createCustomApiCallAction({
-      baseUrl: (auth) =>
-        auth ? `${wordpressApi.normalizeSiteUrl(auth.props.website_url)}/wp-json/wp/v2` : '',
+      baseUrl: (auth) =>auth ?
+        (auth.props.website_url).trim() + '/wp-json/wp/v2' : '',
       auth: wordpressAuth,
       authMapping: async (auth) => ({
         Authorization: `Basic ${Buffer.from(
@@ -256,30 +203,3 @@ export const wordpress = createPiece({
   ],
   triggers: [wordpressNewPost],
 });
-
-function hasNoQueryOrFragment(urlString: string): boolean {
-  try {
-    const url = new URL(urlString);
-    return (
-      url.search === '' &&
-      url.hash === '' &&
-      !urlString.includes('?') &&
-      !urlString.includes('#')
-    );
-  } catch {
-    return false;
-  }
-}
-
-function isHttps(urlString: string): boolean {
-  try {
-    return new URL(urlString).protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-function withPeriod({ text }: { text: string }): string {
-  const trimmed = text.trim();
-  return /[.!?]["')\]]*$/.test(trimmed) ? trimmed : `${trimmed}.`;
-}

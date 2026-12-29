@@ -5,7 +5,7 @@ import { wedofCommon } from './common/wedof';
 export const wedofAuth = PieceAuth.SecretText({
     displayName: 'Clé API',
     required: true,
-    description: 'Clé API fournie par Wedof.',
+    description: 'Veuillez saisir votre clé API fournie par wedof',
     validate: async ({auth}) => {
         try {
             await httpClient.sendRequest({
@@ -20,7 +20,7 @@ export const wedofAuth = PieceAuth.SecretText({
         } catch (error) {
             return {
                 valid: false,
-                error: 'Clé API invalide.',
+                error: 'Clé Api invalide',
             };
         }
     },

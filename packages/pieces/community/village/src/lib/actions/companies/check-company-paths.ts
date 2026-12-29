@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const checkCompanyPaths = createAction({
   auth: villageAuth,
@@ -14,10 +12,9 @@ export const checkCompanyPaths = createAction({
   audience: 'both',
   aiMetadata: {
     description:
-      'Read-only lightweight check of whether any introduction paths to a company exist, identified by domain, LinkedIn URL, or generic url (supply exactly one). Use as a cheap yes/no-with-score screen before calling Get Company Paths, which returns the actual reachable employees. Free. Pure query, safe to retry.',
+      'Read-only lightweight check of whether any introduction paths to a company exist, identified by domain, LinkedIn URL, or generic url (supply exactly one). Use as a cheap yes/no-with-score screen before calling Get Company Paths, which returns the actual reachable employees. Pure query, safe to retry.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.checkCompanyPaths,
   props: {
     domain: Property.ShortText({
       displayName: 'Domain',
@@ -52,14 +49,14 @@ export const checkCompanyPaths = createAction({
       ? { domain }
       : linkedin_url
         ? { linkedin_url }
-        : { url: url ?? '' };
+        : { url: url as string };
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/companies/paths/check`,
+      url: `${VILLAGE_API_BASE_URL}/v2/companies/paths/check`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body: identifier,
     });
-    return response;
+    return response.body;
   },
 });

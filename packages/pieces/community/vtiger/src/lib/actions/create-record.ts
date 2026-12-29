@@ -10,7 +10,7 @@ export const createRecord = createAction({
   classification: 'WRITE',
   auth: vtigerAuth,
   displayName: 'Create Record',
-  description: 'Create a record in a Vtiger module.',
+  description: 'Create a Record',
   audience: 'human',
   aiMetadata: {
     description:

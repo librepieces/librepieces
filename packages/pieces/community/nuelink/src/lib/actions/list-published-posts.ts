@@ -37,35 +37,28 @@ export const listPublishedPosts = createAction({
     channel: nuelinkProps.channel(),
     postId: Property.ShortText({
       displayName: 'Post ID',
-      description: 'Only results of this post (ID from List Posts).',
-      placeholder: '12345',
+      description: 'Only results of this Nuelink post (the ID from Create Post in Collection or List Posts).',
       required: false,
-      width: 'half',
     }),
     search: Property.ShortText({
       displayName: 'Search Text',
-      description: 'Text the published post contains (not case-sensitive).',
-      placeholder: 'launch',
+      description: 'Only results whose published text contains this (not case-sensitive, up to 255 characters).',
       required: false,
-      width: 'half',
     }),
     publishedFrom: Property.DateTime({
       displayName: 'Published From',
-      description: 'At or after this time (UTC if no timezone).',
+      description: 'Only results published at or after this time. A time without a timezone is read as UTC.',
       required: false,
-      width: 'half',
     }),
     publishedTo: Property.DateTime({
       displayName: 'Published To',
-      description: 'At or before this time (UTC if no timezone).',
+      description: 'Only results published at or before this time. A time without a timezone is read as UTC.',
       required: false,
-      width: 'half',
     }),
     sortBy: Property.StaticDropdown({
       displayName: 'Sort By',
       required: false,
       defaultValue: 'id',
-      width: 'half',
       options: {
         options: [
           { label: 'Newest (ID)', value: 'id' },
@@ -80,11 +73,6 @@ export const listPublishedPosts = createAction({
     page: nuelinkProps.page(),
     perPage: nuelinkProps.perPage(),
   },
-  propertyGroups: [
-    { key: 'scope', display: 'section', label: 'Results to list', icon: 'filter', props: ['brand', 'status', 'collection', 'channel', 'postId', 'search'] },
-    { key: 'published', display: 'section', label: 'Published between', icon: 'calendar', props: ['publishedFrom', 'publishedTo'] },
-    { key: 'paging', display: 'section', label: 'Sort and page', icon: 'sliders', props: ['sortBy', 'sortOrder', 'page', 'perPage'] },
-  ],
   outputSchema: nuelinkOutputSchemas.listPublishedPosts,
   async run(context) {
     const apiKey = nuelinkClient.apiKeyOf({ auth: context.auth });

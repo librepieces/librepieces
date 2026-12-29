@@ -50,10 +50,10 @@ export const togglTrack = createPiece({
   description:
     'Toggl Track is a time tracking application that allows users to track their daily activities across different platforms. Works with classic Toggl Track and Toggl 2.0 accounts.',
   auth: togglTrackAuth,
-  minimumSupportedRelease: '0.88.2',
+  minimumSupportedRelease: '0.36.1',
   logoUrl: 'https://cdn.activepieces.com/pieces/toggl-track.png',
   categories: [PieceCategory.PRODUCTIVITY],
-  authors: ["Pranith124", "onyedikachi-david", "Talaljaber"],
+  authors: ["Pranith124", "onyedikachi-david"],
   actions: [
     createClient,
     createProject,
@@ -92,13 +92,6 @@ export const togglTrack = createPiece({
     deleteGroup,
     createCustomApiCallAction({
       auth: togglTrackAuth,
-      props: {
-        url: {
-          description:
-            'Full URL, or a path relative to api.track.toggl.com/api/v9 (Classic) or focus.toggl.com/api (Toggl 2.0).',
-          placeholder: '/me/workspaces',
-        },
-      },
       baseUrl: (auth) => (auth ? togglApi.baseUrl(auth) : ''),
       authMapping: async (auth) => ({
         Authorization: togglApi.authorizationHeader(auth),

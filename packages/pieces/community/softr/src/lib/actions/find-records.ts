@@ -1,8 +1,8 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { SoftrAuth } from '../common/auth';
 import { softrClient } from '../common/client';
 import { softrRecords } from '../common/records';
-import { databaseIdHalfDropdown, tableIdHalfDropdown } from '../common/props';
+import { databaseIdDropdown, tableIdDropdown } from '../common/props';
 import { SoftrCondition, softrSearch } from '../common/search';
 import { TableField } from '../common/types';
 import { softrOutputSchemas } from '../output-schemas';
@@ -54,7 +54,7 @@ export const findRecords = createAction({
 	name: 'findRecords',
 	classification: 'SEARCH',
 	displayName: 'Find Records',
-	description: 'Finds records that match your conditions, sorted and paged.',
+	description: 'Finds records that match one or more conditions, with sorting and paging.',
 	audience: 'both',
 	aiMetadata: {
 		description:
@@ -62,21 +62,15 @@ export const findRecords = createAction({
 		idempotent: true,
 	},
 	props: {
-		databaseId: databaseIdHalfDropdown,
-		tableId: tableIdHalfDropdown,
-		conditionsInfo: Property.MarkDown({
-			value: 'Leave Conditions empty to match every record. Dates look like 2025-05-21 or PREDEFINED:TODAY.',
-			variant: MarkdownVariant.INFO,
-		}),
+		databaseId: databaseIdDropdown,
+		tableId: tableIdDropdown,
 		conditions: Property.Array({
 			displayName: 'Conditions',
-			description: 'Each condition compares one field.',
+			description: 'Each condition compares one field. Leave empty to return all records.',
 			required: false,
 			properties: {
 				field: Property.ShortText({
-					displayName: 'Field',
-					description: 'Field name or ID.',
-					placeholder: 'Status',
+					displayName: 'Field (name or ID)',
 					required: true,
 				}),
 				operator: Property.StaticDropdown({
@@ -87,7 +81,7 @@ export const findRecords = createAction({
 				}),
 				value: Property.ShortText({
 					displayName: 'Value',
-					description: 'Lower bound for between; comma-separated for the "one of" operators.',
+					description: 'Lower bound for "between". Dates: 2025-05-21 or PREDEFINED:TODAY.',
 					required: false,
 				}),
 				upperBound: Property.ShortText({
@@ -99,28 +93,24 @@ export const findRecords = createAction({
 		}),
 		matchType: Property.StaticDropdown({
 			displayName: 'Match',
+			description: 'Whether records must match all conditions or any of them.',
 			required: true,
-			display: 'cards',
 			defaultValue: 'AND',
 			options: {
 				options: [
-					{ label: 'All conditions', value: 'AND', description: 'All must match', icon: 'filter' },
-					{ label: 'Any condition', value: 'OR', description: 'One is enough', icon: 'filter' },
+					{ label: 'All conditions (AND)', value: 'AND' },
+					{ label: 'Any condition (OR)', value: 'OR' },
 				],
 			},
 		}),
 		sortField: Property.ShortText({
-			displayName: 'Sort Field',
-			description: 'Field name or ID, or created_at / updated_at.',
-			placeholder: 'created_at',
+			displayName: 'Sort By Field (name or ID)',
+			description: 'A field name or ID, or created_at / updated_at.',
 			required: false,
-			width: 'half',
 		}),
 		sortDirection: Property.StaticDropdown({
 			displayName: 'Sort Direction',
-			description: 'Used only with a Sort Field.',
 			required: false,
-			width: 'half',
 			defaultValue: 'ASC',
 			options: {
 				options: [
@@ -131,35 +121,17 @@ export const findRecords = createAction({
 		}),
 		limit: Property.Number({
 			displayName: 'Limit',
-			description: 'Records to return, 1 to 200.',
+			description: 'Maximum number of records to return (1-200).',
 			required: false,
 			defaultValue: 50,
 		}),
 		offset: Property.Number({
 			displayName: 'Offset',
-			description: 'Matching records to skip, for paging.',
+			description: 'Number of matching records to skip, for paging through results.',
 			required: false,
 			defaultValue: 0,
-			advanced: true,
 		}),
 	},
-	propertyGroups: [
-		{ key: 'table', display: 'section', label: 'Table', icon: 'inbox', props: ['databaseId', 'tableId'] },
-		{
-			key: 'conditions',
-			display: 'section',
-			label: 'Conditions',
-			icon: 'filter',
-			props: ['conditionsInfo', 'conditions', 'matchType'],
-		},
-		{
-			key: 'results',
-			display: 'section',
-			label: 'Sort and Paging',
-			icon: 'sliders',
-			props: ['sortField', 'sortDirection', 'limit'],
-		},
-	],
 	outputSchema: softrOutputSchemas.findRecords,
 	async run({ auth, propsValue }) {
 		const { databaseId, tableId } = propsValue;

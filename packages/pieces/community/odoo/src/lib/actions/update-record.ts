@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from "@activepieces/pieces-framework";
+import { createAction, Property } from "@activepieces/pieces-framework";
 import Odoo from "../../commom/index";
 import { odooAuth } from '../auth';
 import { odooRpc } from '../common/client';
@@ -9,30 +9,25 @@ export default createAction({
     classification: 'WRITE',
     auth: odooAuth,
     displayName: 'Custom Update Record',
-    description: 'Update fields on a record in any Odoo model.',
+    description: 'Update an existing record in the specified model',
     audience: 'human',
     aiMetadata: { description: 'Overwrites fields on an existing Odoo record via the XML-RPC write call, given a model name, the target record id, and a JSON object of field names to new values. Requires a known record id (look it up first if needed). Idempotent — writing the same fields to the same id repeatedly leaves the record in the same state.', idempotent: true },
     outputSchema: updateRecordOutputSchema,
     props: {
         model: Property.ShortText({
             displayName: 'Model',
-            description: 'Technical model name.',
-            placeholder: 'res.partner',
+            description: "Model name. e.g.: res.partner",
             required: true,
             defaultValue: 'res.partner',
         }),
         recordId: Property.Number({
             displayName: 'Record ID',
-            description: 'Find it in the record\'s URL in Odoo.',
+            description: 'ID of the record to update',
             required: true,
-        }),
-        update_help: Property.MarkDown({
-            value: 'Only the fields in the JSON change. An empty value clears that field.',
-            variant: MarkdownVariant.INFO,
         }),
         fields: Property.Json({
             displayName: 'Fields and Values',
-            description: 'Field names and new values as a JSON object.',
+            description: 'JSON object of field names and their corresponding values',
             required: true,
             defaultValue: {
                 "email": "updatedemail@example.com"

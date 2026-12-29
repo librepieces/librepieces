@@ -1,21 +1,18 @@
 import {
+  httpClient,
   HttpMethod,
   propsValidation,
 } from '@activepieces/pieces-common';
 import { createAction, Property } from '@activepieces/pieces-framework';
 import * as z from 'zod/mini'
 import { joggAiAuth } from '../..';
-import { joggAiClient } from '../common/client';
-import { joggAiDropdowns } from '../common/dropdowns';
-import { joggAiOutputSchemas } from '../common/output-schemas';
 
 export const createAvatarVideo = createAction({
   name: 'createAvatarVideo',
   classification: 'WRITE',
   displayName: 'Create Avatar Video',
   description: 'Creates an avatar video using JoggAI API',
-  audience: 'human',
-  outputSchema: joggAiOutputSchemas.createAvatarVideo,
+  audience: 'both',
   aiMetadata: {
     description:
       'Starts generation of a talking-avatar video on JoggAI from a chosen avatar and voice, with the speech sourced either from a typed script OR from an audio URL (exactly one is required, never both). Use to turn a script or voiceover into a narrated avatar video; the call kicks off an async job whose output is polled via Get Generated Video or received through the video-generation triggers. Not idempotent: each call queues and is billed for a new video.',
@@ -50,7 +47,51 @@ export const createAvatarVideo = createAction({
           };
         }
 
-        return joggAiDropdowns.avatars({ apiKey: auth.secret_text, isCustom: String(avatar_type) === '1' });
+        try {
+          let url = 'https://api.jogg.ai/v1/avatars';
+          if (avatar_type === 1) {
+            url = 'https://api.jogg.ai/v1/avatars/custom';
+          }
+
+          const response = await httpClient.sendRequest({
+            method: HttpMethod.GET,
+            url,
+            headers: {
+              'x-api-key': auth.secret_text,
+            },
+          });
+
+          if (response.body.code !== 0) {
+            return {
+              options: [],
+              placeholder: `Error loading avatars: ${response.body.msg}`,
+            };
+          }
+
+          const avatars = response.body.data?.avatars || [];
+          return {
+            options: avatars.map(
+              (avatar: {
+                avatar_id: number;
+                name: string;
+                status?: number;
+              }) => ({
+                label: `${avatar.name}${
+                  avatar.status !== undefined
+                    ? ` (${avatar.status === 1 ? 'Ready' : 'Processing'})`
+                    : ''
+                }`,
+                value: avatar.avatar_id,
+              })
+            ),
+          };
+        } catch (error) {
+          console.error('Failed to fetch avatars', error);
+          return {
+            options: [],
+            placeholder: 'Unable to load avatars',
+          };
+        }
       },
     }),
     avatar_type: Property.StaticDropdown({
@@ -67,7 +108,7 @@ export const createAvatarVideo = createAction({
     voice_id: Property.Dropdown({
       auth: joggAiAuth,
       displayName: 'Voice',
-      description: 'Not listed? Use a dynamic value with the voice ID.',
+      description: 'Select a voice to use',
       required: true,
       refreshers: [],
       async options({ auth }) {
@@ -79,7 +120,57 @@ export const createAvatarVideo = createAction({
           };
         }
 
-        return joggAiDropdowns.voices({ apiKey: auth.secret_text });
+        try {
+          let response;
+          try {
+            response = await httpClient.sendRequest({
+              method: HttpMethod.GET,
+              url: 'https://api.jogg.ai/v1/voices/custom',
+              headers: {
+                'x-api-key': auth.secret_text,
+              },
+            });
+          } catch {
+            response = await httpClient.sendRequest({
+              method: HttpMethod.GET,
+              url: 'https://api.jogg.ai/v1/voices',
+              headers: {
+                'x-api-key': auth.secret_text,
+              },
+            });
+          }
+
+          if (response.body.code !== 0) {
+            return {
+              options: [],
+              placeholder: `Error loading voices: ${response.body.msg}`,
+            };
+          }
+
+          const voices = response.body.data?.voices || [];
+          return {
+            options: voices.map(
+              (voice: {
+                name: string;
+                voice_id: string;
+                language?: string;
+                gender?: string;
+                age?: string;
+              }) => ({
+                label: voice.language
+                  ? `${voice.name} (${voice.language}, ${voice.gender}, ${voice.age})`
+                  : voice.name,
+                value: voice.voice_id,
+              })
+            ),
+          };
+        } catch (error) {
+          console.error('Failed to fetch voices', error);
+          return {
+            options: [],
+            placeholder: 'Unable to load voices',
+          };
+        }
       },
     }),
     script: Property.LongText({
@@ -159,7 +250,7 @@ export const createAvatarVideo = createAction({
       video_name?: string;
     } = {
       screen_style,
-      avatar_id: joggAiClient.toIntegerId({ value: avatar_id, label: 'Avatar' }),
+      avatar_id,
       avatar_type,
       voice_id,
     };
@@ -171,7 +262,7 @@ export const createAvatarVideo = createAction({
       requestBody.audio_url = audio_url;
     }
 
-    if (String(aspect_ratio ?? '') !== '') {
+    if (aspect_ratio !== undefined) {
       requestBody.aspect_ratio = aspect_ratio;
     }
     if (caption !== undefined) {
@@ -181,12 +272,31 @@ export const createAvatarVideo = createAction({
       requestBody.video_name = video_name;
     }
 
-    return joggAiClient.requestEnvelope({
-      apiKey: auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: '/v1/create_video_from_talking_avatar',
-      op: 'create avatar video',
+      url: 'https://api.jogg.ai/v1/create_video_from_talking_avatar',
+      headers: {
+        'x-api-key': auth.secret_text,
+        'Content-Type': 'application/json',
+      },
       body: requestBody,
     });
+
+    if (response.body.code !== 0) {
+      const errorMessages: Record<number, string> = {
+        10104: 'Record not found',
+        10105: 'Invalid API key',
+        18020: 'Insufficient credit',
+        18025: 'No permission to call APIs',
+        40000: 'Parameter error',
+        50000: 'System error',
+      };
+
+      const message =
+        errorMessages[response.body.code] || `API Error: ${response.body.msg}`;
+      throw new Error(message);
+    }
+
+    return response.body;
   },
 });

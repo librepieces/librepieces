@@ -3,7 +3,7 @@ import { endClient, getClient, getProtocolBackwardCompatibility } from '../commo
 import { sftpAuth } from '../auth';
 import { Client as FTPClient, FTPError } from 'basic-ftp';
 import Client from 'ssh2-sftp-client';
-import { getFtpError } from './common';
+import { getSftpError } from './common';
 import { deleteFileActionOutputSchema } from '../output-schemas';
 
 async function deleteFileFromFTP(client: FTPClient, filePath: string) {
@@ -53,10 +53,10 @@ export const deleteFileAction = createAction({
     }
     catch (err) {
       if (err instanceof FTPError) {
-        console.error(getFtpError(err));
+        console.error(getSftpError(err.code));
         return {
           status: 'error',
-          error: getFtpError(err),
+          error: getSftpError(err.code),
         };
       } else {
         return {

@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { intercomAuth } from '../auth';
 import { commonProps, intercomClient } from '../common';
 import { conversationIdProp } from '../common/props';
@@ -8,23 +8,15 @@ export const replyToConversation = createAction({
 	auth: intercomAuth,
 	name: 'replyToConversation',
 	classification: 'WRITE',
-	displayName: 'Reply to Conversation',
-	description: 'Replies to a conversation as an admin.',
+	displayName: 'Reply to conversation',
+	description: 'Reply (as an admin) to a conversation with a contact',
 	audience: 'human',
 	aiMetadata: { description: 'Post an admin reply (a customer-visible comment) to an existing conversation. Each call adds a new reply, so it is not idempotent. Use to respond within an ongoing conversation; for an admin-only internal note use Add note to conversation, and to start a brand-new message use Send Message.', idempotent: false },
-	propertyGroups: [
-		{ key: 'conversation', display: 'section', label: 'Conversation', icon: 'inbox', props: ['conversationId'] },
-		{ key: 'reply', display: 'section', label: 'Reply', icon: 'reply', props: ['info', 'from', 'body'] },
-	],
 	props: {
-		conversationId: conversationIdProp('Conversation', true),
-		info: Property.MarkDown({
-			value: 'The contact sees this reply.',
-			variant: MarkdownVariant.INFO,
-		}),
-		from: commonProps.admins({ displayName: 'From', required: true, description: 'The admin the reply is sent as.' }),
+		from: commonProps.admins({ displayName: 'From (Admin)', required: true }),
+		conversationId: conversationIdProp('Conversation ID', true),
 		body: Property.LongText({
-			displayName: 'Reply',
+			displayName: 'Message Body',
 			required: true,
 		}),
 	},

@@ -18,16 +18,18 @@ export const findProjectsAction = createAction({
   },
   props: {
     search: flowluSharedProps.search(
-      'Matches names and other text fields. Empty lists all.'
+      'Text to look for in project names and other text fields. Leave empty to list all.'
     ),
     manager_id: Property.ShortText({
       displayName: 'Manager User ID',
-      description: 'Numeric user ID, from List Users.',
+      description:
+        'Only projects managed by this user. Numeric user ID from List Users.',
       required: false,
     }),
     customer_id: Property.ShortText({
       displayName: 'Customer Organization ID',
-      description: 'Numeric organization ID, from Find CRM Accounts.',
+      description:
+        'Only projects for this CRM organization. Numeric ID from Find CRM Accounts.',
       required: false,
     }),
     include_archived: Property.Checkbox({
@@ -40,22 +42,6 @@ export const findProjectsAction = createAction({
     page: flowluSharedProps.page(),
     limit: flowluSharedProps.limit(),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['search', 'manager_id', 'customer_id', 'include_archived'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['limit'],
-    },
-  ],
   outputSchema: projectListOutputSchema,
   async run(context) {
     const props = context.propsValue;

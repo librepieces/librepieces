@@ -69,5 +69,4 @@ export enum AIProviderName {
     NVIDIA = 'nvidia',
     COHERE = 'cohere',
     LITELLM = 'litellm',
-    VERCEL_GATEWAY = 'vercel-gateway',
 }

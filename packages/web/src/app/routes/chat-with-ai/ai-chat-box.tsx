@@ -323,7 +323,6 @@ function ChatBoxContent({
   const { embedState } = useEmbedding();
   const onFirstReplyOfMainChat =
     !incognito &&
-    !compact &&
     !embedState.isEmbedded &&
     isNil(agentId) &&
     !builder &&

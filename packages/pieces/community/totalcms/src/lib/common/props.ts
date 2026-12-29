@@ -17,7 +17,7 @@ export const totalcmsProps = {
 
 function collection({
   displayName = 'Collection',
-  description = 'Listed by name and ID.',
+  description = 'The Total CMS collection to use.',
   schemas,
 }: {
   displayName?: string;
@@ -62,7 +62,7 @@ function collection({
 
 function object({
   displayName = 'Object',
-  description = 'Listed by title and ID.',
+  description = 'The object to use. The list shows each object by title and ID.',
 }: {
   displayName?: string;
   description?: string;
@@ -162,14 +162,12 @@ function collectionIdText() {
   });
 }
 
-function collectionForSchema({ schema, label, width }: { schema: string; label: string; width?: 'half' | 'full' }) {
+function collectionForSchema({ schema, label }: { schema: string; label: string }) {
   return Property.ShortText({
     displayName: 'Collection ID',
-    description: `ID of a ${label} collection, such as ${schema}. See List Collections.`,
-    placeholder: schema,
+    description: `The ID of a collection that uses the ${label} schema. The built-in ${label} collection is called ${schema}. Find other IDs with List Collections.`,
     required: true,
     defaultValue: schema,
-    width,
   });
 }
 
@@ -177,16 +175,12 @@ function objectIdText({
   displayName = 'Object ID',
   description = 'The object ID (its URL slug). Get it from Find Objects (by Collection ID).',
   required = true,
-  placeholder,
-  width,
 }: {
   displayName?: string;
   description?: string;
   required?: boolean;
-  placeholder?: string;
-  width?: 'half' | 'full';
 } = {}) {
-  return Property.ShortText({ displayName, description, required, placeholder, width });
+  return Property.ShortText({ displayName, description, required });
 }
 
 async function objectOptions({

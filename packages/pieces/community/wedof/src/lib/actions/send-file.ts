@@ -8,52 +8,54 @@ export const sendFile = createAction({
   name: 'sendFile',
   classification: 'WRITE',
   displayName: "Envoyer un fichier",
-  description: "Envoie un fichier sur un dossier de formation ou de certification.",
+  description: "Permet d'envoyer un fichier pour un dossier (Dossier de formation / Dossier de certification)",
   audience: 'both',
   aiMetadata: {
     description:
       'Uploads a document to a single folder (a training or certification folder selected via the folder-type input), provided as a direct file, a file URL, or a link to download. Not idempotent: each call adds a new document to the folder. Use to attach a file to one specific folder by its number.',
     idempotent: false,
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['entityClass', 'externalId'] },
-    { key: 'file', display: 'section', label: 'Fichier', icon: 'paperclip', props: ['title', 'typeId', 'typeFile', 'files'] },
-  ],
   props: {
     entityClass: Property.StaticDropdown({
-      displayName: 'Type de dossier',
+      displayName: "Choisir le type de dossier",
+      description: "Permet de n'obtenir que les dossiers dans le type considéré - par défaut tous les types sont retournés",
       required: true,
-      display: 'cards',
       options: {
         options: [
-          { value: 'certificationFolders', label: 'Certification' },
-          { value: 'registrationFolders', label: 'Formation' },
+          {
+            value: "certificationFolders",
+            label: 'Dossier de certification',
+          },
+          {
+            value: "registrationFolders",
+            label: 'Dossier de formation',
+          },
         ],
         disabled: false,
       },
     }),
     externalId: Property.ShortText({
       displayName: 'N° du dossier',
-      description: 'Numéro externalId du dossier, souvent repris d\'une étape précédente.',
+      description:
+        'Sélectionner la propriété {externalId} du dossier',
       required: true,
     }),
     title: Property.ShortText({
-      displayName: 'Titre du fichier',
-      required: false,
+        displayName: 'Titre du fichier',
+        required: false,
     }),
     typeId: Property.DynamicProperties({
       auth: wedofAuth,
-      displayName: 'Type de fichier',
+      displayName: 'Type du fichier',
       refreshers: ['entityClass', 'externalId'],
       required: true,
       props: async ({ auth, entityClass, externalId }) => {
         const fields: DynamicPropsValue = {};
-        if (!auth) return {};
         if (!entityClass) {
           console.error('entityClass is undefined');
           return {};
         }
-        if (!externalId) {
+       if (!externalId) {
           console.error('externalId is undefined');
           return {};
         }
@@ -63,31 +65,23 @@ export const sendFile = createAction({
             url: `${wedofCommon.baseUrl}/${entityClass}/${externalId}/files`,
             headers: {
               'Content-Type': 'application/json',
-              'X-Api-Key': auth.secret_text,
+              'X-Api-Key': auth as unknown as string,
             },
           });
           const data = res.body;
           if (Array.isArray(data)) {
-            const seen = new Set<string>();
-            const options = data
-              .filter((option: { typeId: string; name: string }) => {
-                if (seen.has(option.typeId)) {
-                  return false;
-                }
-                seen.add(option.typeId);
-                return true;
-              })
-              .map((option: { typeId: string; name: string }) => ({
-                value: option.typeId,
-                label: option.name,
-              }));
-            fields['typeId'] = Property.StaticDropdown({
-              displayName: 'Type de fichier',
-              options: {
-                options,
-                disabled: false,
-              },
-              required: false,
+            data.forEach((field: { id: string | number; name: string; }) => {
+              fields[field.id] = Property.StaticDropdown({
+                displayName: field.name,
+                options: {
+                  options: data.map((option: { typeId: string; name: string; }) => ({
+                    value: option.typeId,
+                    label: option.name,
+                  })),
+                  disabled: false,
+                },
+                required: false,
+              });
             });
           }
         } catch (error) {
@@ -97,55 +91,65 @@ export const sendFile = createAction({
       },
     }),
     typeFile: Property.StaticDropdown({
-      displayName: "Mode d'envoi",
+      displayName: "Choisir le format d'envoi du fichier",
+      description: "Permet de choisir la méthode d'envoi du fichier",
       required: false,
-      defaultValue: 'file',
-      options: {
-        options: [
-          { value: 'file', label: 'Joindre un fichier' },
-          { value: 'fileUrl', label: "Envoyer le lien" },
-          { value: 'url', label: 'Télécharger depuis un lien' },
-        ],
-        disabled: false,
+      defaultValue: "file",
+      options:  {
+          options: [
+            {
+              value: "file",
+              label: 'Attacher un document',
+            },
+            {
+              value: "fileUrl",
+              label: 'Ajouter un lien',
+            },
+            {
+              value: "url",
+              label: "Ajouter à partir d'un lien",
+            },
+          ],
+       disabled : false,
       },
+      
     }),
-    files: Property.DynamicProperties({
-      auth: wedofAuth,
-      displayName: 'Fichier',
-      required: true,
-      refreshers: ['typeFile'],
-      props: async ({ typeFile }) => {
-        const props: DynamicPropsValue = {};
-        if (typeFile === 'url') {
-          props['fileToDownload'] = Property.LongText({
-            displayName: 'Lien vers le document',
-            description: 'URL du fichier à télécharger.',
-            required: true,
-          });
-        } else if (typeFile === 'fileUrl') {
-          props['file'] = Property.LongText({
-            displayName: 'Lien à envoyer',
-            description: 'URL du fichier.',
-            required: true,
-          });
-        } else if (typeFile === 'file') {
-          props['file'] = Property.File({
-            displayName: 'Fichier à envoyer',
-            required: true,
-          });
-        }
-        return props;
-      },
-    }),
+  files: Property.DynamicProperties({
+    auth: wedofAuth,
+    description: '',
+    displayName: 'ez',
+    required: true,
+    refreshers: ['typeFile'],
+    props: async ({ typeFile }) => {
+      const _type = typeFile as unknown as string;
+      const props: DynamicPropsValue = {};
+      if (_type === "url") {
+        props['fileToDownload'] = Property.LongText({
+          displayName: "Lien vers le document",
+          description: 'URL du fichier à télécharger',
+          required: true,
+      });
+      } else if (_type === "fileUrl") {
+        props['file'] = Property.LongText({
+          displayName: "Lien a envoyer",
+          description: 'URL du fichier',
+          required: true,
+      });
+      } else if (_type === "file") {
+        props['file'] = Property.File({
+          displayName: "Fichier a envoyer",
+          required: true,
+      });
+      }
+      return props;
+    },
+  }),
   },
   async run(context) {
       const { title, typeId, files } = context.propsValue;
       const file = files['file'];
       const formData = new FormData();
-      const selectedTypeId = typeId['typeId'] ?? typeId['undefined'];
-      if (!isNil(selectedTypeId)) {
-        formData.append('typeId', String(selectedTypeId));
-      }
+      formData.append('typeId', String(typeId['undefined']));
       if (!isNil(title)) {
         formData.append('title', title);
       }

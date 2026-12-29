@@ -19,8 +19,7 @@ export const userAddedToGroupTrigger = createTrigger({
     instructions: Property.MarkDown({ value: WEBHOOK_INSTRUCTIONS }),
     group_id: Property.ShortText({
       displayName: 'Group ID',
-      description: 'Numeric ID from /groups/<name>.json. Leave empty for all groups.',
-      placeholder: '41',
+      description: 'Optional numeric group ID. Leave empty for all groups.',
       required: false,
     }),
   },

@@ -2,7 +2,6 @@ import { HttpMethod, httpClient } from '@activepieces/pieces-common';
 import { wedofAuth } from '../../auth';
 import {
   createAction,
-  MarkdownVariant,
   Property,
   DynamicPropsValue,
 } from '@activepieces/pieces-framework';
@@ -14,7 +13,8 @@ export const updateRegistrationFolder = createAction({
   name: 'updateRegistrationFolder',
   classification: 'WRITE',
   displayName: 'Mettre à jour un dossier de formation',
-  description: "Met à jour les informations modifiables d'un dossier de formation.",
+  description:
+    "Met à jour certaines informations modifiables d'un dossier de formation",
   audience: 'both',
   aiMetadata: {
     description:
@@ -25,16 +25,12 @@ export const updateRegistrationFolder = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de formation',
       required: true,
-    }),
-    info: Property.MarkDown({
-      value:
-        'Seuls les champs choisis sont modifiés. Un champ choisi laissé vide est effacé.',
-      variant: MarkdownVariant.WARNING,
     }),
     fieldsToUpdate: Property.StaticMultiSelectDropdown({
       displayName: 'Champs à mettre à jour',
+      description: 'Sélectionner les champs que vous souhaitez mettre à jour',
       required: true,
       options: {
         disabled: false,
@@ -60,15 +56,15 @@ export const updateRegistrationFolder = createAction({
             value: 'description',
           },
           {
-            label: "Taux d'assiduité",
+            label: "Taux d'avancement",
             value: 'completionRate',
           },
           {
-            label: 'Durée de la formation',
+            label: 'Durée moyenne de la formation',
             value: 'indicativeDuration',
           },
           {
-            label: 'Heures par semaine',
+            label: 'Temps de formation par semaine',
             value: 'weeklyDuration',
           },
           {
@@ -90,7 +86,7 @@ export const updateRegistrationFolder = createAction({
         if (selectedFields.includes('price')) {
           fields['price'] = Property.Number({
             displayName: 'Prix de la formation',
-            description: 'En euros.',
+            description: 'Nouveau tarif en €',
             required: false,
           });
         }
@@ -98,6 +94,7 @@ export const updateRegistrationFolder = createAction({
         if (selectedFields.includes('sessionStartDate')) {
           fields['sessionStartDate'] = Property.DateTime({
             displayName: 'Date de début de la session de formation',
+            description: 'Date au format YYYY-MM-DD',
             required: false,
           });
         }
@@ -105,47 +102,48 @@ export const updateRegistrationFolder = createAction({
         if (selectedFields.includes('sessionEndDate')) {
           fields['sessionEndDate'] = Property.DateTime({
             displayName: 'Date de fin de la session de formation',
+            description: 'Date au format YYYY-MM-DD',
             required: false,
           });
         }
 
         if (selectedFields.includes('notes')) {
           fields['notes'] = Property.LongText({
-            displayName: 'Notes privées',
-            description: "Non visibles par l'apprenant.",
+            displayName: 'Notes',
+            description: "Notes privées (non-visible par l'apprenant)",
             required: false,
           });
         }
 
         if (selectedFields.includes('description')) {
           fields['description'] = Property.LongText({
-            displayName: 'Description publique',
-            description: "Visible par l'apprenant.",
+            displayName: 'Description',
+            description: "Note publique visible de l'apprenant",
             required: false,
           });
         }
 
         if (selectedFields.includes('completionRate')) {
           fields['completionRate'] = Property.Number({
-            displayName: "Taux d'assiduité",
+            displayName: "Taux d'avancement",
             description:
-              "Entier de 0 à 100 (%). Dossier en formation ou sorti uniquement.",
+              "Taux d'avancement en % compris entre 0% et 100%. Uniquement sous format d'un entier. Uniquement possible à l'état En formation et Sortie de formation",
             required: false,
           });
         }
 
         if (selectedFields.includes('indicativeDuration')) {
           fields['indicativeDuration'] = Property.Number({
-            displayName: 'Durée de la formation',
-            description: 'En heures.',
+            displayName: 'Durée moyenne de la formation',
+            description: 'En heures, durée moyenne de la formation',
             required: false,
           });
         }
 
         if (selectedFields.includes('weeklyDuration')) {
           fields['weeklyDuration'] = Property.Number({
-            displayName: 'Heures par semaine',
-            description: 'En heures, 99 au maximum.',
+            displayName: 'Temps de formation par semaine',
+            description: 'En heures, ne peut pas être supérieur à 99',
             required: false,
           });
         }
@@ -153,7 +151,8 @@ export const updateRegistrationFolder = createAction({
         if (selectedFields.includes('tags')) {
           fields['tags'] = Property.Array({
             displayName: 'Tags',
-            description: 'Remplace tous les tags du dossier.',
+            description:
+              'Liste de tags associée au dossier de formation, si vous souhaitez garder vos précédents tags, il faut les réécrire dans le champ',
             required: false,
           });
         }
@@ -162,10 +161,6 @@ export const updateRegistrationFolder = createAction({
       },
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'changes', display: 'section', label: 'Modifications', icon: 'sliders', props: ['info', 'fieldsToUpdate', 'dynamicFields'] },
-  ],
   async run(context) {
     const { fieldsToUpdate, dynamicFields } = context.propsValue;
     const {

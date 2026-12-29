@@ -156,7 +156,7 @@ export const DEFAULT_TASK_PROPERTIES = [
 	'hs_createdate',
 ];
 
-export const STANDARD_OBJECT_TYPES: { label: string; value: string }[] = [
+export const STANDARD_OBJECT_TYPES = [
 	{
 		label: 'Contacts',
 		value: OBJECT_TYPE.CONTACT,
@@ -177,13 +177,6 @@ export const STANDARD_OBJECT_TYPES: { label: string; value: string }[] = [
 		label: 'Line Items',
 		value: OBJECT_TYPE.LINE_ITEM,
 	},
-	{ label: 'Products', value: 'products' },
-	{ label: 'Leads', value: 'leads' },
-	{ label: 'Notes', value: 'notes' },
-	{ label: 'Tasks', value: 'tasks' },
-	{ label: 'Calls', value: 'calls' },
-	{ label: 'Meetings', value: 'meetings' },
-	{ label: 'Emails', value: 'emails' },
 ];
 
 

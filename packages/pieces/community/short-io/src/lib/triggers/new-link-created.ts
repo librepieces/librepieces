@@ -188,7 +188,7 @@ export const newLinkCreatedTrigger = createTrigger({
   name: 'new_link_created',
   classification: 'READ',
   displayName: 'New Link Created',
-  description: 'Fires when a short link is created on the selected domain.',
+  description: 'Fires when a new short link is created on a domain. Useful to sync newly created links to other systems.',
   aiMetadata: {
     description:
       "Fires once for each new short link created on the selected Short.io domain, detected by polling the domain's link list. Each event is one link (short URL, original URL, path, title, tags); the link password is never included.",
@@ -199,13 +199,12 @@ export const newLinkCreatedTrigger = createTrigger({
     domain: {
       ...domainIdDropdown,
       required: true,
-      description: 'New links on this domain fire the trigger.',
+      description: 'Select the domain to monitor for new links',
     },
     pollingInterval: Property.StaticDropdown({
       displayName: 'Polling Interval',
-      description: 'Not used. Activepieces sets how often this trigger checks.',
+      description: 'Not used: Activepieces sets the polling schedule. Kept so existing flows keep working.',
       required: false,
-      advanced: true,
       defaultValue: '5',
       options: {
         disabled: false,

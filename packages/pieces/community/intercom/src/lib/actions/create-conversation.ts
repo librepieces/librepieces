@@ -1,5 +1,5 @@
 import { intercomAuth } from '../auth';
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { intercomClient } from '../common';
 import { contactOptionsForRoles } from '../common/props';
 import { messageOutputSchema } from '../output-schemas';
@@ -16,15 +16,10 @@ export const createConversationAction = createAction({
 			'Start a new Intercom conversation on behalf of an existing contact by sending an initial message body from that contact. Pick this to open a fresh thread tied to a known user or lead; it does not reply to or search existing conversations. Requires a valid contact ID and the matching contact type (user or lead). Not idempotent — each call creates a separate conversation.',
 		idempotent: false,
 	},
-	propertyGroups: [
-		{ key: 'sender', display: 'section', label: 'Sender', icon: 'user', props: ['contactType', 'contactId'] },
-		{ key: 'message', display: 'section', label: 'Message', icon: 'text', props: ['info', 'body'] },
-	],
 	props: {
 		contactType: Property.StaticDropdown({
 			displayName: 'Contact Type',
 			required: true,
-			display: 'cards',
 			defaultValue: 'user',
 			options: {
 				disabled: false,
@@ -36,7 +31,7 @@ export const createConversationAction = createAction({
 		}),
 		contactId: Property.Dropdown({
 			auth: intercomAuth,
-			displayName: 'Contact',
+			displayName: 'Contact ID',
 			required: true,
 			refreshers: ['contactType'],
 			options: async ({ auth, contactType }) => {
@@ -51,12 +46,8 @@ export const createConversationAction = createAction({
 				return contactOptionsForRoles({ auth: auth, roles: [String(contactType)] });
 			},
 		}),
-		info: Property.MarkDown({
-			value: 'The message is sent as this contact.',
-			variant: MarkdownVariant.INFO,
-		}),
 		body: Property.LongText({
-			displayName: 'Message',
+			displayName: 'Message Body',
 			required: true,
 		}),
 	},

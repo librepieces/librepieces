@@ -25,7 +25,7 @@ Need help? See [Outseta API docs](https://documenter.getpostman.com/view/3613332
       description: 'Found in Outseta → Settings → Integrations → API',
       required: true,
     }),
-    apiSecret: PieceAuth.SecretText({
+    apiSecret: Property.ShortText({
       displayName: 'API Secret',
       description:
         'Found alongside your API Key in Outseta → Settings → Integrations → API',

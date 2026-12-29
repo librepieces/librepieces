@@ -1,5 +1,5 @@
 import { HttpMethod } from '@activepieces/pieces-common';
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { shortIoAuth } from '../common/auth';
 import { shortIoClient } from '../common/client';
 import { shortIoLinkBody } from '../common/link-body';
@@ -24,45 +24,22 @@ export const expireShortLinkAction = createAction({
   props: {
     domain: domainIdDropdown,
     linkId: linkIdDropdown,
-    expiryInfo: Property.MarkDown({
-      value: 'Set an expiration date, a clicks limit, or both.',
-      variant: MarkdownVariant.INFO,
-    }),
     expiresAt: Property.DateTime({
       displayName: 'Expiration Date',
-      description: 'After this, the link stops working.',
+      description: 'The date and time when the link will become inactive.',
       required: false,
-      width: 'half',
     }),
     clicksLimit: Property.Number({
       displayName: 'Clicks Limit',
-      description: 'The link stops working after this many clicks.',
+      description: 'Disable link after specified number of clicks (minimum: 1)',
       required: false,
-      width: 'half',
     }),
     expiredURL: Property.ShortText({
       displayName: 'Expired Redirect URL',
-      description: 'Where visitors go once the link has expired.',
-      placeholder: 'https://example.com/expired',
+      description: 'Optional URL to redirect users when the link has expired.',
       required: false,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'target',
-      display: 'section',
-      label: 'Link to Expire',
-      icon: 'send',
-      props: ['domain', 'linkId'],
-    },
-    {
-      key: 'expiry',
-      display: 'section',
-      label: 'Expiry',
-      icon: 'calendar',
-      props: ['expiryInfo', 'expiresAt', 'clicksLimit', 'expiredURL'],
-    },
-  ],
   async run({ propsValue, auth }) {
     const { clicksLimit } = shortIoLinkBody.validateLinkOptions({
       clicksLimit: propsValue.clicksLimit,

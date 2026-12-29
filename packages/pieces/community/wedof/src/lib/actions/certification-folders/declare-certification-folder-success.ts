@@ -8,8 +8,8 @@ export const declareCertificationFolderSuccess = createAction({
   auth: wedofAuth,
   name: 'declareCertificationFolderSuccess',
   classification: 'WRITE',
-  displayName: 'Passer à « Réussi » le dossier de certification',
-  description: "Enregistre la réussite et la date d'obtention de la certification.",
+  displayName: "Passer un dossier de certification à l'état : Réussi",
+  description: "Change l'état d'un dossier de certification vers : Réussi",
   audience: 'both',
   aiMetadata: {
     description:
@@ -20,7 +20,7 @@ export const declareCertificationFolderSuccess = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de certification',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de certification',
       required: true,
     }),
     detailedResult: Property.ShortText({
@@ -29,26 +29,21 @@ export const declareCertificationFolderSuccess = createAction({
     }),
     europeanLanguageLevel: wedofCommon.europeanLanguageLevel,
     issueDate: Property.DateTime({
-      displayName: "Date d'obtention",
+      displayName: "Date d'obtention de la certification",
+      description: 'Date au format YYYY-MM-DD.',
       required: true,
     }),
     digitalProofLink: Property.ShortText({
-      displayName: 'Lien de la preuve numérique',
-      description: "URL de la preuve numérique d'obtention.",
+      displayName:
+        "Lien vers la preuve numérique de l'obtention de la certification",
       required: false,
     }),
     gradePass: wedofCommon.gradePass,
     comment: Property.LongText({
       displayName: 'Commentaire',
-      description: "Note libre enregistrée avec le changement d'état.",
       required: false,
-      advanced: true,
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'result', display: 'section', label: 'Résultat', icon: 'file', props: ['issueDate', 'gradePass', 'detailedResult', 'europeanLanguageLevel', 'digitalProofLink'] },
-  ],
   async run(context) {
     const message = {
       detailedResult: context.propsValue.detailedResult,

@@ -234,8 +234,8 @@ function workspaceDropdown({ required }: { required: boolean }) {
     auth: togglTrackAuth,
     displayName: 'Workspace',
     description: required
-      ? 'Pick a workspace, or map a workspace ID.'
-      : 'Empty: all workspaces on Classic, your current workspace on 2.0.',
+      ? 'The workspace to operate in.'
+      : 'The workspace to search in. Toggl Track (Classic): leave empty to search all workspaces. Toggl 2.0: leave empty to use your current workspace.',
     required,
     refreshers: [],
     options: async ({ auth }) =>
@@ -287,7 +287,7 @@ function updateFlag({
 }) {
   return Property.StaticDropdown({
     displayName,
-    description,
+    description: `${description} Leave empty to keep the current value.`,
     required: false,
     options: {
       disabled: false,
@@ -328,7 +328,8 @@ export const togglCommon = {
   organization_id: Property.Dropdown({
     auth: togglTrackAuth,
     displayName: 'Organization',
-    description: 'On Toggl 2.0, the organization from your connection is used.',
+    description:
+      'The organization to operate in. For Toggl 2.0 this is the organization from the connection.',
     required: true,
     refreshers: [],
     options: async ({ auth }) =>
@@ -347,12 +348,12 @@ export const togglCommon = {
   }),
   required_client_id: clientDropdown({
     required: true,
-    description: 'Pick a client, or map a client ID.',
+    description: 'The client to use. Agents can pass the client ID directly.',
   }),
   tag_id: Property.Dropdown({
     auth: togglTrackAuth,
     displayName: 'Tag',
-    description: 'Pick a tag, or map a tag ID.',
+    description: 'The tag to use. Agents can pass the tag ID directly.',
     required: true,
     refreshers: ['workspace_id'],
     options: async ({ auth, workspace_id }) =>
@@ -372,16 +373,17 @@ export const togglCommon = {
   }),
   project_id: projectDropdown({
     required: true,
-    description: 'Pick a project, or map a project ID.',
+    description: 'The project to create the task under.',
   }),
   optional_project_id: projectDropdown({
     required: false,
-    description: 'The project this time entry belongs to.',
+    description: 'The project to associate the time entry with.',
   }),
   tags: Property.MultiSelectDropdown({
     auth: togglTrackAuth,
     displayName: 'Tags',
-    description: 'Tags for the time entry. Missing tags are created.',
+    description:
+      'Tags to associate with the time entry. Tags that do not exist yet are created in the workspace.',
     required: false,
     refreshers: ['workspace_id'],
     options: async ({ auth, workspace_id }) =>
@@ -399,25 +401,15 @@ export const togglCommon = {
           }),
       }),
   }),
-  optional_task_id: taskDropdown({
-    projectField: 'project_id',
-    description: 'The task this time entry belongs to.',
-  }),
-  projectDropdown,
+  optional_task_id: taskDropdown({ projectField: 'project_id' }),
   taskDropdown,
 };
 
-function taskDropdown({
-  projectField,
-  description,
-}: {
-  projectField: string;
-  description: string;
-}) {
+function taskDropdown({ projectField }: { projectField: string }) {
   return Property.Dropdown({
     auth: togglTrackAuth,
     displayName: 'Task',
-    description,
+    description: 'The task to select.',
     required: false,
     refreshers: ['workspace_id', projectField],
     options: async (context) => {

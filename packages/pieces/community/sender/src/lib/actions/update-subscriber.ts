@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { senderAuth } from '../auth';
 import { senderApi } from '../common/api';
 import { senderProps } from '../common/props';
@@ -15,52 +15,38 @@ export const updateSubscriberAction = createAction({
   aiMetadata: { description: "Updates an existing subscriber's name, phone, or custom fields in a Sender account, identified by subscriber ID. Use when the contact already exists and you only need to change attributes; to create-or-update by email use Add / Update Subscriber instead. Idempotent: applying the same values repeatedly yields the same result.", idempotent: true },
   props: {
     subscriber: senderProps.subscriber({ required: true }),
-    info: Property.MarkDown({
-      value: 'Fields left empty keep their current value.',
-      variant: MarkdownVariant.INFO,
+    email: Property.ShortText({
+      displayName: 'Email',
+      description: 'Subscriber email address to update',
+      required: true,
     }),
     firstname: Property.ShortText({
       displayName: 'First Name',
-      placeholder: 'Jane',
-      width: 'half',
+      description: 'New first name',
       required: false,
     }),
     lastname: Property.ShortText({
       displayName: 'Last Name',
-      placeholder: 'Doe',
-      width: 'half',
+      description: 'New last name',
       required: false,
     }),
     phone: Property.ShortText({
       displayName: 'Phone',
-      description: 'Include the country code.',
-      placeholder: '+37061234567',
+      description: 'New phone number',
       required: false,
     }),
     customFields: Property.Json({
       displayName: 'Custom Fields',
-      description: 'Values keyed by field, e.g. {"{$company}": "Acme"}.',
-      required: false,
-    }),
-    email: Property.ShortText({
-      displayName: 'Email',
-      description: 'Not used. The subscriber picked above is updated.',
-      advanced: true,
+      description: 'JSON object with custom field keys and values to update',
       required: false,
     }),
   },
-  propertyGroups: [
-    { key: 'subscriber', display: 'section', label: 'Subscriber to Update', icon: 'user', props: ['subscriber'] },
-    { key: 'changes', display: 'section', label: 'Changes', icon: 'sliders', props: ['info', 'firstname', 'lastname', 'phone', 'customFields'] },
-  ],
   async run(context) {
-    const { subscriber, firstname, lastname } = context.propsValue;
-    const current = await senderApi.getSubscriber({ auth: context.auth, subscriberId: subscriber });
     return await senderApi.updateSubscriber({
       auth: context.auth,
-      subscriberId: subscriber,
-      firstname: firstname || (current.firstname ?? undefined),
-      lastname: lastname || (current.lastname ?? undefined),
+      subscriberId: context.propsValue.subscriber,
+      firstname: context.propsValue.firstname,
+      lastname: context.propsValue.lastname,
       phone: context.propsValue.phone,
       customFields: context.propsValue.customFields,
     });

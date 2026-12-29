@@ -362,7 +362,6 @@ type CreateParams = {
     metadata?: Metadata
     maxConcurrentJobs?: number
     sensitive?: boolean
-    pieceSetId?: string
     callPostCreateHooks?: boolean
     postCreateContext?: ProjectPostCreateContext
     entityManager?: EntityManager

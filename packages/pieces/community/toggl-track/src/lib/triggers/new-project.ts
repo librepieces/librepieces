@@ -1,6 +1,5 @@
 import {
   createTrigger,
-  MarkdownVariant,
   Property,
   TriggerStrategy,
 } from '@activepieces/pieces-framework';
@@ -18,17 +17,25 @@ export const newProject = createTrigger({
   name: 'new_project',
   classification: 'READ',
   displayName: 'New Project',
-  description: 'Fires when a new project is created in a workspace.',
+  description: 'Fires when a new project is added.',
   aiMetadata: {
     description: 'Fires when a project is created in the workspace, delivering the project. Needs a webhook created manually in Toggl. Classic only.',
   },
   props: {
     workspace_id: togglCommon.workspace_id,
     setupInstructions: Property.MarkDown({
-      value: generateTogglWebhookInstructions({
-        eventName: TOGGL_WEBHOOK_EVENTS.PROJECT_CREATED,
-      }),
-      variant: MarkdownVariant.INFO,
+      value: generateTogglWebhookInstructions(
+        TOGGL_WEBHOOK_EVENTS.PROJECT_CREATED,
+        'New Project',
+        'Create a test project to ensure events are received',
+        `This trigger will fire when projects are created and will include:
+- Project ID and details
+- Workspace information
+- Client association (if any)
+- Creation timestamp
+- Creator information
+- Project settings (color, billable status, etc.)`
+      ),
     }),
   },
   sampleData: {

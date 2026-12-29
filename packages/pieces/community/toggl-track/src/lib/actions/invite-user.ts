@@ -17,12 +17,11 @@ export const inviteUser = createAction({
     idempotent: false,
   },
   props: {
-    workspace_id: togglCommon.workspace_id,
     organization_id: togglCommon.organization_id,
+    workspace_id: togglCommon.workspace_id,
     email: Property.ShortText({
       displayName: 'Email',
-      description: 'Who to invite.',
-      placeholder: 'jane@example.com',
+      description: 'The email address to invite.',
       required: true,
     }),
     admin: Property.Checkbox({
@@ -32,22 +31,6 @@ export const inviteUser = createAction({
       defaultValue: false,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'org',
-      display: 'section',
-      label: 'Organization',
-      icon: 'users',
-      props: ['workspace_id', 'organization_id'],
-    },
-    {
-      key: 'invite',
-      display: 'section',
-      label: 'Invite',
-      icon: 'send',
-      props: ['email', 'admin'],
-    },
-  ],
   outputSchema: togglOutputSchemas.invitation,
   async run(context) {
     const auth = context.auth;

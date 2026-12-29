@@ -19,7 +19,7 @@ export const createList = createAction({
   props: {
     name: Property.ShortText({
       displayName: 'List Name',
-      placeholder: 'Newsletter Subscribers',
+      description: 'Name for the new list',
       required: true,
     }),
   },

@@ -23,8 +23,7 @@ export const deleteCountryRuleAction = createAction({
     linkId: shortIoAiProps.linkId(),
     country: Property.ShortText({
       displayName: 'Country Code',
-      description: 'Two-letter ISO code of the rule to remove.',
-      placeholder: 'US',
+      description: 'ISO 3166-1 alpha-2 code of the rule to remove, e.g. US.',
       required: true,
     }),
   },

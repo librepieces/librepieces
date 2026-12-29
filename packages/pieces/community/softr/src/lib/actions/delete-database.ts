@@ -20,8 +20,8 @@ export const deleteDatabase = createAction({
 	props: {
 		databaseId: databaseIdDropdown,
 		force: Property.Checkbox({
-			displayName: 'Force Delete',
-			description: 'Also deletes all its tables and records; otherwise it must be empty.',
+			displayName: 'Force Delete (deletes all tables and records)',
+			description: 'Without this, Softr only deletes an empty database.',
 			required: false,
 			defaultValue: false,
 		}),

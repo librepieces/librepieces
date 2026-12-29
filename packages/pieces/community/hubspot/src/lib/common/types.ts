@@ -1,3 +1,10 @@
+export type HubSpotAddContactsToListResponse = {
+	updated: number[];
+	discarded: number[];
+	invalidVids: number[];
+	invalidEmails: string[];
+};
+
 export type HubspotProperty = {
 	name: string;
 	label: string;

@@ -24,7 +24,8 @@ const props = {
   project_id: projectIdProp,
   include_failed: Property.Checkbox({
     displayName: 'Include Failed Jobs',
-    description: 'Also trigger for jobs that ended with an error.',
+    description:
+      'If enabled, jobs that completed with an error are also returned. Default: off (only successful jobs).',
     required: false,
     defaultValue: false,
   }),
@@ -136,7 +137,7 @@ export const newJobCompletedTrigger = createTrigger({
   classification: 'READ',
   displayName: 'New Job Completed',
   description:
-    'Triggers when a job run by this connection finishes successfully.',
+    'Triggers when any BigQuery job (query, load, copy, or extract) finishes. Returns the job metadata including status, type, and timing.',
   aiMetadata: {
     description:
       'Fires when any BigQuery job of any type (query, load, copy, or extract) finishes in the project, detected by polling the job history. Each event represents one completed job and carries its metadata — type, status, timing, bytes processed, and DML row counts. By default only successful jobs fire; enabling the include-failed option also surfaces jobs that ended with an error.',

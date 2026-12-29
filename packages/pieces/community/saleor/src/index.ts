@@ -12,7 +12,7 @@ export const saleorAuth = PieceAuth.CustomAuth({
       required: true,
       description: 'Your Saleor GraphQL API endpoint'
     }),
-    token: PieceAuth.SecretText({
+    token: Property.ShortText({
       displayName: 'Saleor token',
       required: true,
       description: 'Your token'

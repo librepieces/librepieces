@@ -1,4 +1,4 @@
-import { MarkdownVariant, Property, createAction } from '@activepieces/pieces-framework';
+import { Property, createAction } from '@activepieces/pieces-framework';
 import { microsoftOneNoteAuth } from '../auth';
 import { microsoftOneNoteClient } from '../common/client';
 import { microsoftOneNoteProps } from '../common/props';
@@ -11,14 +11,9 @@ export const createImageNoteAction = createAction({
 	outputSchema: createImageNoteOutputSchema,
 	classification: 'WRITE',
 	displayName: 'Create Image Note',
-	description: 'Creates a page with an image from a public link.',
+	description: 'Create a note containing an embedded image via a public image URL.',
 	audience: 'human',
 	aiMetadata: { description: 'Creates a new OneNote page in a section with an embedded image referenced by a publicly accessible image URL, plus an optional title and description. Choose this over Create Page when the note is primarily an image; the image URL must be reachable by Microsoft Graph. Not idempotent: each call creates a new page.', idempotent: false },
-	propertyGroups: [
-		{ key: 'location', display: 'section', label: 'Location', icon: 'location', props: ['notebook_id', 'section_id'] },
-		{ key: 'page', display: 'section', label: 'Page', icon: 'text', props: ['title', 'description'] },
-		{ key: 'image', display: 'section', label: 'Image', icon: 'file', props: ['image_info', 'image_url', 'image_width', 'image_alt_text'] },
-	],
 	props: {
 		notebook_id: microsoftOneNoteProps.notebookId({
 			required: true,
@@ -29,37 +24,30 @@ export const createImageNoteAction = createAction({
 			description: 'The section to create the image note in.',
 		}),
 		title: Property.ShortText({
-			displayName: 'Title',
-			description: 'The page title, also shown as a heading at the top.',
+			displayName: 'Page Title',
+			description: 'The title of the image note page.',
 			required: true,
-		}),
-		image_info: Property.MarkDown({
-			value: 'Microsoft downloads the image from this link, so it must be public.',
-			variant: MarkdownVariant.INFO,
 		}),
 		image_url: Property.ShortText({
 			displayName: 'Image URL',
-			description: 'A direct link to the image file, not a web page.',
-			placeholder: 'https://example.com/photo.png',
+			description: 'The public URL of the image to embed (must be publicly accessible).',
 			required: true,
 		}),
 		image_width: Property.Number({
 			displayName: 'Image Width',
-			description: 'Width in pixels. Empty keeps the image at its own size.',
+			description: 'The width of the image in pixels (optional).',
 			required: false,
 			defaultValue: 300,
-			width: 'half',
 		}),
 		image_alt_text: Property.ShortText({
-			displayName: 'Alt Text',
-			description: 'Read by screen readers and shown if the image fails to load.',
+			displayName: 'Image Alt Text',
+			description: 'Alternative text for the image (for accessibility).',
 			required: false,
 			defaultValue: 'Embedded image',
-			width: 'half',
 		}),
 		description: Property.LongText({
-			displayName: 'Caption',
-			description: 'A paragraph shown above the image.',
+			displayName: 'Description',
+			description: 'Optional description text to include with the image.',
 			required: false,
 		}),
 	},

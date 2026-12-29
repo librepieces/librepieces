@@ -1,12 +1,12 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionUtils } from '../common/utils';
+import { getNotionToken } from '../common';
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 100;
 
-export const listDatabasesAction = createAction({
+export const listDatabases = createAction({
   auth: notionAuth,
   name: 'list_databases',
   classification: 'SEARCH',
@@ -47,14 +47,17 @@ export const listDatabasesAction = createAction({
     }),
   },
   async run(context) {
-    const client = notionClient.create({ auth: context.auth });
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
 
     const limit = Math.min(
       Math.max(context.propsValue.limit ?? DEFAULT_LIMIT, 1),
       MAX_LIMIT
     );
 
-    const response = await client.search({
+    const response = await notion.search({
       filter: {
         value: 'database',
         property: 'object',
@@ -67,35 +70,33 @@ export const listDatabasesAction = createAction({
       },
     });
 
-    const databases = notionUtils
-      .toRecords({ results: response.results })
-      .map((database) => ({
-        id: database.id,
-        title:
-          database.title
-            ?.map((item) => item.plain_text)
-            .join('')
-            .trim() || 'Untitled',
-        url: database.url,
-        createdTime: database.created_time,
-        lastEditedTime: database.last_edited_time,
-        archived: database.archived ?? false,
-        icon:
-          database.icon?.type === 'emoji'
-            ? database.icon.emoji
-            : database.icon?.type === 'external'
-            ? database.icon.external?.url
-            : database.icon?.type === 'file'
-            ? database.icon.file?.url
-            : undefined,
-        cover:
-          database.cover?.type === 'external'
-            ? database.cover.external?.url
-            : database.cover?.type === 'file'
-            ? database.cover.file?.url
-            : undefined,
-        properties: Object.keys(database.properties ?? {}),
-      }));
+    const databases = response.results.map((database: any) => ({
+      id: database.id,
+      title:
+        database.title
+          ?.map((item: any) => item.plain_text)
+          .join('')
+          .trim() || 'Untitled',
+      url: database.url,
+      createdTime: database.created_time,
+      lastEditedTime: database.last_edited_time,
+      archived: database.archived ?? false,
+      icon:
+        database.icon?.type === 'emoji'
+          ? database.icon.emoji
+          : database.icon?.type === 'external'
+          ? database.icon.external?.url
+          : database.icon?.type === 'file'
+          ? database.icon.file?.url
+          : undefined,
+      cover:
+        database.cover?.type === 'external'
+          ? database.cover.external?.url
+          : database.cover?.type === 'file'
+          ? database.cover.file?.url
+          : undefined,
+      properties: Object.keys(database.properties ?? {}),
+    }));
 
     return {
       success: true,

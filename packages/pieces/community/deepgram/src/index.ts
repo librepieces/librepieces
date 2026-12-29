@@ -33,7 +33,9 @@ import { listBillingFieldsAction } from './actions/ai/list-billing-fields';
 import { listPurchasesAction } from './actions/ai/list-purchases';
 import { listThinkModelsAction } from './actions/ai/list-think-models';
 import { PieceCategory } from '@activepieces/pieces-framework';
-import { deepgramCustomApiCall } from './actions/custom-api-call';
+import { createCustomApiCallAction } from '@activepieces/pieces-common';
+import { BASE_URL } from './common/constants';
+import { deepgramClient } from './common/client';
 
 export const deepgramPiece = createPiece({
   displayName: 'Deepgram',
@@ -42,7 +44,7 @@ export const deepgramPiece = createPiece({
     'Deepgram is an AI-powered speech recognition platform that provides real-time transcription, text-to-speech, and audio analysis capabilities.',
   categories: [PieceCategory.ARTIFICIAL_INTELLIGENCE],
   minimumSupportedRelease: '0.88.2',
-  authors: ['Ani-4x', 'kishanprmr', 'Talaljaber'],
+  authors: ['Ani-4x', 'kishanprmr'],
   auth: deepgramAuth,
   actions: [
     transcribeAudioAction,
@@ -77,7 +79,11 @@ export const deepgramPiece = createPiece({
     listBillingFieldsAction,
     listPurchasesAction,
     listThinkModelsAction,
-    deepgramCustomApiCall,
+    createCustomApiCallAction({
+      auth: deepgramAuth,
+      baseUrl: () => BASE_URL,
+      authMapping: async (auth) => deepgramClient.authHeader(auth.secret_text),
+    }),
   ],
   triggers: [],
 });

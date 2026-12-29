@@ -20,7 +20,7 @@ export const bigcommerceAuth = PieceAuth.CustomAuth({
       description: 'Your BigCommerce store hash (e.g., abcd1234)',
       required: true,
     }),
-    accessToken: PieceAuth.SecretText({
+    accessToken: Property.ShortText({
       displayName: 'Access Token',
       description: 'Your BigCommerce API access token',
       required: true,

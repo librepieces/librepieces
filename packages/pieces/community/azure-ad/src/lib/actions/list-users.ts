@@ -1,45 +1,45 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
 import { azureAdAuth } from '../auth';
-import { callGraphApi, clampLimit, flattenedUserFields, flattenUser, USER_PROFILE_SELECT } from '../common';
+import { callGraphApi, flattenUser } from '../common';
 
 export const listUsersAction = createAction({
     auth: azureAdAuth,
     name: 'list_users',
     classification: 'SEARCH',
     displayName: 'List Users',
-    description: 'Lists users, first page only (up to 999), with an optional filter.',
-    audience: 'human',
-    outputSchema: {
-        itemLabel: '{displayName}',
-        fields: [{ key: 'users', label: 'Users', value: '', listItems: flattenedUserFields }],
+    description: 'Lists users in the directory. Supports optional filter and top (page size).',
+    audience: 'both',
+    aiMetadata: {
+        description:
+            'Lists directory users with an optional OData $filter expression and a page-size cap (max 999), returning only the first page. Read-only and idempotent — the most flexible user search when you need filtering beyond enabled-only; use Get User by ID when you already know the exact user.',
+        idempotent: true,
     },
     props: {
         top: Property.Number({
             displayName: 'Top',
-            description: 'Users to return. Default 100, max 999.',
+            description: 'Maximum number of users to return (1–999). Default 100.',
             required: false,
             defaultValue: 100,
-            advanced: true,
         }),
         filter: Property.ShortText({
             displayName: 'Filter',
-            description: 'OData filter. Optional.',
+            description: 'OData filter (e.g. startswith(displayName,\'A\')). Optional.',
             required: false,
-            placeholder: "startswith(displayName,'A')",
-            advanced: true,
         }),
     },
     async run(context) {
         const token = context.auth.access_token;
-        const { filter } = context.propsValue;
-        const query: Record<string, string> = { $select: USER_PROFILE_SELECT, $top: String(clampLimit({ value: context.propsValue.top, max: 999, fallback: 100 })) };
+        const { top = 100, filter } = context.propsValue;
+        const query: Record<string, string> = { $top: String(Math.min(999, Math.max(1, top ?? 100))) };
         if (filter) query['$filter'] = filter;
+        // https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0&tabs=http
         const result = await callGraphApi<{ value?: Record<string, unknown>[] }>(token, {
             method: HttpMethod.GET,
-            url: '/users',
+            url: 'https://graph.microsoft.com/v1.0/users',
             query,
         });
-        return (result.value ?? []).map((u) => flattenUser(u));
+        const list = result.value ?? [];
+        return list.map((u) => flattenUser(u));
     },
 });

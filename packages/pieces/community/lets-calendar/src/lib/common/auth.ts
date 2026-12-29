@@ -9,7 +9,7 @@ export const letsCalendarAuth = PieceAuth.CustomAuth({
       description: "Your Let's Calendar Client Key",
       required: true,
     }),
-    secret_key: PieceAuth.SecretText({
+    secret_key: Property.ShortText({
       displayName: 'Client Secret',
       description: "Your Let's Calendar Client Secret",
       required: true,

@@ -2,7 +2,7 @@ import { createAction, Property } from '@activepieces/pieces-framework';
 import { SoftrAuth } from '../common/auth';
 import { softrClient } from '../common/client';
 import { softrRecords } from '../common/records';
-import { databaseIdHalfDropdown, tableFieldIdDropdown, tableIdHalfDropdown } from '../common/props';
+import { databaseIdDropdown, tableFieldIdDropdown, tableIdDropdown } from '../common/props';
 import { softrSearch } from '../common/search';
 import { softrOutputSchemas } from '../output-schemas';
 
@@ -19,20 +19,15 @@ export const findDatabaseRecord = createAction({
 		idempotent: true,
 	},
 	props: {
-		databaseId: databaseIdHalfDropdown,
-		tableId: tableIdHalfDropdown,
+		databaseId: databaseIdDropdown,
+		tableId: tableIdDropdown,
 		fieldId: tableFieldIdDropdown,
 		fieldValue: Property.ShortText({
 			displayName: 'Field Value',
 			description: 'The value to match exactly. Use "true" or "false" for checkbox fields.',
-			placeholder: 'Open',
 			required: true,
 		}),
 	},
-	propertyGroups: [
-		{ key: 'table', display: 'section', label: 'Table', icon: 'inbox', props: ['databaseId', 'tableId'] },
-		{ key: 'match', display: 'section', label: 'Match', icon: 'filter', props: ['fieldId', 'fieldValue'] },
-	],
 	outputSchema: softrOutputSchemas.findRecord,
 	async run({ auth, propsValue }) {
 		const { databaseId, tableId, fieldId, fieldValue } = propsValue;

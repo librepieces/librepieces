@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const getList = createAction({
   auth: villageAuth,
@@ -10,14 +8,13 @@ export const getList = createAction({
   classification: 'READ',
   displayName: 'Get a list',
   description:
-    'Get a list and one page of its items (20 by default). For people lists you own, items are sorted by connection strength (warmth score); a list opened by its public identifier has no warmth order.',
+    'Get a list with all its items. Returns the list metadata plus paginated items. For people lists, items are sorted by connection strength (warmth score).',
   audience: 'both',
   aiMetadata: {
     description:
       'Fetch a single list by ID along with its items, paginated via an opaque cursor. Read-only and idempotent. Use this to read members of one known list (and to obtain item IDs for removal); use List all lists to discover list IDs first.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.getList,
   props: {
     id: Property.ShortText({
       displayName: 'List ID',
@@ -43,12 +40,12 @@ export const getList = createAction({
     if (cursor) queryParams['cursor'] = cursor;
     if (limit !== undefined && limit !== null) queryParams['limit'] = String(limit);
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.GET,
-      path: `/v2/lists/${encodeURIComponent(id)}`,
+      url: `${VILLAGE_API_BASE_URL}/v2/lists/${encodeURIComponent(id)}`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       queryParams,
     });
-    return response;
+    return response.body;
   },
 });

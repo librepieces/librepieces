@@ -20,8 +20,7 @@ export const deleteContact = createAction({
   props: {
     contact: ccProps.contactRef({
       displayName: 'Contact Email or ID',
-      description: 'Email of the contact, or its contact ID from an earlier step.',
-      placeholder: 'jane@example.com',
+      description: 'The email address of the contact, or its contact ID from an earlier step.',
     }),
   },
   async run({ auth, propsValue }) {

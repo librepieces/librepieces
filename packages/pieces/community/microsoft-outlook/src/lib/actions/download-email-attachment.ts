@@ -33,13 +33,12 @@ export const downloadAttachmentAction = createAction({
 		const attachments = [];
 
 		for (const attachment of response.value as FileAttachment[]) {
-			const { contentBytes, ...rest } = attachment;
-			if (attachment.name && contentBytes) {
+			if (attachment.name && attachment.contentBytes) {
 				attachments.push({
-					...rest,
+					...attachment,
 					file: await context.files.write({
-						fileName: attachment.name,
-						data: Buffer.from(contentBytes, 'base64'),
+						fileName: attachment.name || 'test.png',
+						data: Buffer.from(attachment.contentBytes, 'base64'),
 					}),
 				});
 			}

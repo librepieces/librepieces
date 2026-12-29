@@ -1,10 +1,9 @@
-import { createAction, Property } from '@activepieces/pieces-framework';
-import { googleDocsAuth } from '../auth';
-import { googleDocsApi } from '../common/api';
-import { googleDocsClient } from '../common/client';
+import { createAction } from '@activepieces/pieces-framework';
+import { docsCommon } from '../common';
+import { googleDocsAuth, getAccessToken } from '../auth';
 import { createDocumentActionOutputSchema } from '../output-schemas';
 
-export const createDocumentAction = createAction({
+export const createDocument = createAction({
   auth: googleDocsAuth,
   name: 'create_document',
   classification: 'WRITE',
@@ -33,29 +32,21 @@ export const createDocumentAction = createAction({
     },
   ],
   props: {
-    title: Property.ShortText({
-      displayName: 'Document Title',
-      placeholder: 'Weekly sync notes',
-      required: true,
-    }),
-    body: Property.LongText({
-      displayName: 'Document Content',
-      placeholder: 'Agenda, decisions, action items',
-      required: true,
-    }),
+    title: docsCommon.title,
+    body: docsCommon.body,
   },
   outputSchema: createDocumentActionOutputSchema,
   async run(context) {
-    const accessToken = await googleDocsClient.getAccessToken({ auth: context.auth });
-    const document = await googleDocsApi.createDocument({
-      title: context.propsValue.title,
-      accessToken,
-    });
-    const response = await googleDocsApi.writeToDocument({
-      documentId: document.documentId,
-      text: context.propsValue.body,
-      accessToken,
-    });
+    const accessToken = await getAccessToken(context.auth);
+    const document = await docsCommon.createDocument(
+      context.propsValue.title,
+      accessToken
+    );
+    const response = await docsCommon.writeToDocument(
+      document.documentId,
+      context.propsValue.body,
+      accessToken
+    );
 
     return response;
   },

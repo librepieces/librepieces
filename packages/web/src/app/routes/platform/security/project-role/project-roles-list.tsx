@@ -4,12 +4,7 @@ import { t } from 'i18next';
 import { ChevronRight, Shield } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  AdminEmpty,
-  SettingsPanel,
-  SettingsRow,
-  SettingsRowButton,
-} from '@/app/components/admin';
+import { AdminEmpty, SettingsPanel, SettingsRow } from '@/app/components/admin';
 import { DataFetchErrorState } from '@/components/custom/data-fetch-error-state';
 import { TextWithTooltip } from '@/components/custom/text-with-tooltip';
 import { Badge } from '@/components/ui/badge';
@@ -60,7 +55,7 @@ export function ProjectRolesList({
           return (
             <SettingsRow
               key={role.id}
-              className="first:rounded-t-xl last:rounded-b-xl"
+              className="relative cursor-pointer first:rounded-t-xl last:rounded-b-xl hover:bg-gray-3 has-focus-visible:bg-gray-3"
               media={
                 <RoleAvatar
                   name={role.name}
@@ -70,14 +65,16 @@ export function ProjectRolesList({
               }
               title={
                 <>
-                  <SettingsRowButton
+                  <button
+                    type="button"
+                    className="min-w-0 text-left focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
                     onClick={() => setOpened({ role, tab: 'permissions' })}
                     {...adminControl(AdminControl.ROLES_ROLE_OPEN)}
                   >
                     <TextWithTooltip tooltipMessage={role.name}>
                       <span className="block truncate">{role.name}</span>
                     </TextWithTooltip>
-                  </SettingsRowButton>
+                  </button>
                   <Badge
                     variant={
                       role.type === RoleType.DEFAULT ? 'secondary' : 'info'

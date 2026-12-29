@@ -20,8 +20,7 @@ export const getFormulaAction = createAction({
 		docId: codaProps.docId(),
 		formulaIdOrName: Property.ShortText({
 			displayName: 'Formula ID or Name',
-			description: 'The named formula\'s ID or exact name.',
-			placeholder: 'f-AbC123 or Total',
+			description: 'The formula ID (starts with "f-") or its exact name.',
 			required: true,
 		}),
 	},

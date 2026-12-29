@@ -16,8 +16,7 @@ export const createNotebookAction = createAction({
 	props: {
 		displayName: Property.ShortText({
 			displayName: 'Notebook Name',
-			description: 'Must be unique. Max 128 characters, no ? * / : < > | \' " % ~',
-			placeholder: 'Project notes',
+			description: 'The name of the notebook. Must be unique and cannot contain more than 128 characters or the following characters: ?*/:<>|\'"%~',
 			required: true,
 		}),
 	},

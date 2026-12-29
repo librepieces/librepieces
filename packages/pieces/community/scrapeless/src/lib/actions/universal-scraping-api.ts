@@ -8,33 +8,26 @@ export const universalScrapingApi = createAction({
   name: 'universal_scraping_api',
   classification: 'READ',
   displayName: 'Universal Scraping',
-  description: 'Scrape protected or dynamic pages that block ordinary scrapers.',
+  description: 'Seamlessly accesses protected or dynamic pages by handling anti-scraping systems automatically.',
   audience: 'both',
   aiMetadata: { description: 'Scrapes a target URL through Scrapeless\'s web unlocker, which automatically bypasses anti-bot/anti-scraping protections and can render JavaScript-heavy pages headlessly via a chosen proxy country. Choose this over the basic scrape action when the page is protected, dynamic, or blocks ordinary scrapers; optional JS instructions and resource-blocking rules tune the render. Requires a target URL; read-only and idempotent with no side effects.', idempotent: true },
   props: {
     url: Property.ShortText({
-      displayName: 'Page URL',
-      description: 'The page to scrape, including https://.',
-      placeholder: 'https://example.com/products',
+      displayName: 'Target URL',
       required: true,
     }),
     js_render: Property.Checkbox({
-      displayName: 'Render JavaScript',
-      description: "Run the page's scripts first. Needed for dynamic pages.",
-      advanced: true,
+      displayName: 'Js Render',
       required: false,
       defaultValue: true,
     }),
     headless: Property.Checkbox({
-      displayName: 'Headless Browser',
-      description: 'Load the page in a browser without a visible window.',
-      advanced: true,
+      displayName: 'Headless',
       required: false,
       defaultValue: true,
     }),
     country: Property.StaticDropdown({
-      displayName: 'Proxy Country',
-      description: 'Where the request appears to come from.',
+      displayName: 'Country',
       required: false,
       defaultValue: 'ANY',
       options: {
@@ -42,23 +35,16 @@ export const universalScrapingApi = createAction({
       },
     }),
     js_instructions: Property.Json({
-      displayName: 'Browser Instructions',
-      description: 'Steps to run on the page before reading it, as JSON.',
-      advanced: true,
+      displayName: 'Js Instructions',
       required: false,
       defaultValue: [{ "wait": 1000 }],
     }),
     block: Property.Json({
-      displayName: 'Blocked Resources',
-      description: 'Resource types and URLs to skip while loading, as JSON.',
-      advanced: true,
+      displayName: 'Block',
       required: false,
       defaultValue: { "resources": ["image", "font", "script"], "urls": ["https://example.com"] },
     }),
   },
-  propertyGroups: [
-    { key: 'page', display: 'section', label: 'Page', icon: 'file', props: ['url', 'country'] },
-  ],
 
   async run({ propsValue, auth }) {
     try {

@@ -31,21 +31,20 @@ const props = {
   table_id: tableIdProp,
   updated_at_column: Property.ShortText({
     displayName: 'Updated At Column',
-    description: 'TIMESTAMP column set whenever a row changes.',
-    placeholder: 'updated_at',
+    description:
+      'Name of the TIMESTAMP column that records when a row was last updated, e.g. `updated_at`. Rows where this column is newer than the last check are returned.',
     required: true,
-    width: 'half',
   }),
   created_at_column: Property.ShortText({
-    displayName: 'Created At Column',
-    description: 'Set it to skip rows added since the last check.',
-    placeholder: 'created_at',
+    displayName: 'Created At Column (optional)',
+    description:
+      'If provided, only rows where the updated timestamp is newer than the created timestamp are returned, excluding brand-new rows from the results.',
     required: false,
-    width: 'half',
   }),
   max_results: Property.Number({
     displayName: 'Max Rows per Check',
-    description: 'Most rows per check; the rest arrive on the next one.',
+    description:
+      'Maximum number of updated rows to return per poll (default: 500).',
     required: false,
     defaultValue: 500,
   }),
@@ -55,7 +54,7 @@ interface QueryResponse {
   jobComplete: boolean;
   schema?: { fields: BQField[] };
   rows?: BQRow[];
-  jobReference: { projectId: string; jobId: string; location?: string };
+  jobReference: { projectId: string; jobId: string };
 }
 
 const polling: Polling<
@@ -103,7 +102,6 @@ const polling: Polling<
     });
 
     let result = response.body;
-    const jobLocation = response.body.jobReference.location;
 
     if (!result.jobComplete) {
       for (let i = 0; i < 30 && !result.jobComplete; i++) {
@@ -113,11 +111,7 @@ const polling: Polling<
             result.jobReference.jobId
           }`,
           headers: { Authorization: `Bearer ${token}` },
-          queryParams: {
-            timeoutMs: '10000',
-            maxResults: String(limit),
-            ...(jobLocation ? { location: jobLocation } : {}),
-          },
+          queryParams: { timeoutMs: '10000', maxResults: String(limit) },
         });
         result = poll.body;
       }
@@ -151,28 +145,12 @@ export const updatedRowTrigger = createTrigger({
   classification: 'READ',
   displayName: 'Updated Row',
   description:
-    'Triggers when a row changes, using a column that records the update time.',
+    'Triggers when an existing row is updated in a BigQuery table. Requires an `updated_at` TIMESTAMP column that is set whenever a row changes.',
   aiMetadata: {
     description:
       'Fires for each row whose updated-at TIMESTAMP column advances past the previous check, representing a modified row in a BigQuery table. Requires that column to be set whenever a row changes; supplying an optional created-at column excludes brand-new rows so only genuine updates fire.',
   },
   props,
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table to Watch',
-      icon: 'file',
-      props: ['project_id', 'dataset_id', 'table_id'],
-    },
-    {
-      key: 'detection',
-      display: 'section',
-      label: 'Finding Changes',
-      icon: 'sliders',
-      props: ['updated_at_column', 'created_at_column', 'max_results'],
-    },
-  ],
   sampleData: { id: '1', updated_at: '2024-01-15T10:30:00Z', status: 'active' },
   type: TriggerStrategy.POLLING,
   async test(context) {

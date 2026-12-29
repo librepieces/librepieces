@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { snowflakeAuth } from '../auth';
 import {
   getTableColumnOptions,
@@ -19,7 +15,7 @@ export const upsertRowAction = createAction({
   classification: 'WRITE',
   displayName: 'Upsert Row',
   description:
-    'Insert a row, or update it if its Match Column value already exists.',
+    'Insert a new row or update an existing one if a row with the same match column value already exists (MERGE INTO).',
   audience: 'human',
   aiMetadata: {
     description:
@@ -28,22 +24,6 @@ export const upsertRowAction = createAction({
   },
   outputSchema: legacyUpsertOutputSchema,
   auth: snowflakeAuth,
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'inbox',
-      props: ['database', 'schema', 'table'],
-    },
-    {
-      key: 'row',
-      display: 'section',
-      label: 'Row',
-      icon: 'text',
-      props: ['match_column', 'upsert_note', 'table_column_values'],
-    },
-  ],
   props: {
     database: snowflakeCommonProps.database,
     schema: snowflakeCommonProps.schema,
@@ -52,7 +32,7 @@ export const upsertRowAction = createAction({
       auth: snowflakeAuth,
       displayName: 'Match Column',
       description:
-        'Rows with the same value here are updated; others are inserted.',
+        'The column used to identify whether a row already exists (e.g. the primary key or a unique identifier column).',
       refreshers: ['table'],
       required: true,
       options: async ({ auth, table }) => {
@@ -75,10 +55,6 @@ export const upsertRowAction = createAction({
           table: String(table),
         });
       },
-    }),
-    upsert_note: Property.MarkDown({
-      value: 'Columns you leave empty are cleared when the row already exists.',
-      variant: MarkdownVariant.WARNING,
     }),
     table_column_values: snowflakeCommonProps.table_column_values,
   },

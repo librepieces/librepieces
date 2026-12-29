@@ -50,19 +50,10 @@ export const conversationIdProp = (displayName: string, required = true) =>
 		},
 	});
 
-export const tagIdProp = ({
-	displayName,
-	required,
-	description,
-}: {
-	displayName: string;
-	required: boolean;
-	description?: string;
-}) =>
+export const tagIdProp = (displayName: string, required = true) =>
 	Property.Dropdown({
 		auth: intercomAuth,
 		displayName,
-		description,
 		required,
 		refreshers: [],
 		options: async ({ auth }) => {
@@ -136,7 +127,7 @@ export const contactIdProp = (displayName: string, contactType: string | null, r
 					truncated: result.truncated,
 					options: result.items.map((contact) => ({
 						value: contact.id,
-						label: contactLabel({ contact }),
+						label: `${contact.name ?? ''}, ${contact.email ?? ''}, ${contact.external_id ?? ''}`,
 					})),
 				});
 			});
@@ -150,17 +141,16 @@ export async function contactOptionsForRoles({ auth, roles }: { auth: IntercomAu
 			truncated: result.truncated,
 			options: result.items.map((contact) => ({
 				value: contact.id,
-				label: contactLabel({ contact }),
+				label: `${contact.name ?? ''}, ${contact.email ?? ''}, ${contact.external_id ?? ''}`,
 			})),
 		});
 	});
 }
 
-export const collectionIdProp = ({ displayName, required, description }: { displayName: string; required: boolean; description?: string }) =>
+export const collectionIdProp = (displayName: string, required = true) =>
 	Property.Dropdown({
 		auth: intercomAuth,
 		displayName,
-		description,
 		required,
 		refreshers: [],
 		options: async ({ auth }) => {
@@ -187,11 +177,10 @@ export const collectionIdProp = ({ displayName, required, description }: { displ
 		},
 	});
 
-export const ticketTypeIdProp = ({ displayName, required, description }: { displayName: string; required: boolean; description?: string }) =>
+export const ticketTypeIdProp = (displayName: string, required = true) =>
 	Property.Dropdown({
 		auth: intercomAuth,
 		displayName,
-		description,
 		required,
 		refreshers: [],
 		options: async ({ auth }) => {
@@ -249,15 +238,7 @@ export const ticketIdProp = (displayName: string, required = true) =>
 		},
 	});
 
-export const ticketPropertiesProp = ({
-	displayName,
-	required,
-	mode,
-}: {
-	displayName: string;
-	required: boolean;
-	mode: 'create' | 'update';
-}) =>
+export const ticketPropertiesProp = (displayName: string, required = true) =>
 	Property.DynamicProperties({
 		auth: intercomAuth,
 		displayName,
@@ -279,9 +260,9 @@ export const ticketPropertiesProp = ({
 						props[field.name] = Property.LongText({
 							displayName:
 								field.name === '_default_title_'
-									? 'Title'
+									? 'Title (Default)'
 									: field.name === '_default_description_'
-									? 'Description'
+									? 'Description (Default)'
 									: field.name,
 							required: false,
 						});
@@ -294,23 +275,10 @@ export const ticketPropertiesProp = ({
 						});
 						break;
 					case 'boolean':
-						props[field.name] =
-							mode === 'update'
-								? Property.StaticDropdown<boolean>({
-										displayName: field.name,
-										required: false,
-										options: {
-											disabled: false,
-											options: [
-												{ value: true, label: 'Yes' },
-												{ value: false, label: 'No' },
-											],
-										},
-								  })
-								: Property.Checkbox({
-										displayName: field.name,
-										required: false,
-								  });
+						props[field.name] = Property.Checkbox({
+							displayName: field.name,
+							required: false,
+						});
 						break;
 					case 'datetime':
 						props[field.name] = Property.DateTime({
@@ -345,11 +313,10 @@ export const ticketPropertiesProp = ({
 		},
 	});
 
-export const adminDropdown = <R extends boolean>(options: { displayName: string; required: R; description?: string }) =>
+export const adminDropdown = <R extends boolean>(options: { displayName: string; required: R }) =>
 	Property.Dropdown<string, R, typeof intercomAuth>({
 		auth: intercomAuth,
 		displayName: options.displayName,
-		description: options.description,
 		required: options.required,
 		refreshers: [],
 		options: async ({ auth }) => {
@@ -367,7 +334,7 @@ export const adminDropdown = <R extends boolean>(options: { displayName: string;
 					truncated: false,
 					options: (body.admins ?? []).map((admin) => ({
 						value: admin.id,
-						label: personLabel({ name: admin.name, email: admin.email, fallbacks: [admin.id] }),
+						label: admin.name || admin.email || admin.id,
 					})),
 				});
 			});
@@ -393,7 +360,7 @@ export const contactDropdown = <R extends boolean>(options: { displayName: strin
 					truncated: result.truncated,
 					options: result.items.map((contact) => ({
 						value: contact.id,
-						label: personLabel({ name: contact.name, email: contact.email, fallbacks: [contact.id] }),
+						label: contact.name || contact.email || contact.id,
 					})),
 				});
 			});
@@ -473,29 +440,6 @@ function readItems<T>({ body, itemsKey }: { body: unknown; itemsKey: string }): 
 	}
 	const items = body[itemsKey];
 	return Array.isArray(items) ? items : [];
-}
-
-function personLabel({
-	name,
-	email,
-	fallbacks,
-}: {
-	name?: string | null;
-	email?: string | null;
-	fallbacks: Array<string | null | undefined>;
-}): string {
-	if (name && email) {
-		return `${name} (${email})`;
-	}
-	return name || email || fallbacks.find((fallback) => !!fallback) || '';
-}
-
-function contactLabel({ contact }: { contact: IntercomContactSummary }): string {
-	return personLabel({
-		name: contact.name,
-		email: contact.email,
-		fallbacks: [contact.external_id, contact.id],
-	});
 }
 
 function conversationLabel(conversation: IntercomConversationSummary): string {

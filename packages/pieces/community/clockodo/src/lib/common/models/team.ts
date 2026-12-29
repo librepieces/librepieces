@@ -1,15 +1,20 @@
-export type Team = {
+export interface Team {
   id: number;
   name: string;
-  leader?: number | null;
-};
+}
 
-export type TeamCreateRequest = {
+export interface TeamCreateRequest {
   name: string;
-  leader?: number;
-};
+}
 
-export type TeamUpdateRequest = {
+export interface TeamUpdateRequest {
   name: string;
-  leader?: number | null;
-};
+}
+
+export interface TeamListResponse {
+  teams: Team[];
+}
+
+export interface TeamSingleResponse {
+  team: Team;
+}

@@ -17,47 +17,34 @@ export const createAppUser = createAction({
 		idempotent: false,
 	},
 	props: {
-		domain: Property.ShortText({
-			displayName: 'App Domain',
-			description: "Your published app's Softr or custom domain.",
-			placeholder: 'myapp.softr.app',
-			required: true,
-		}),
 		email: Property.ShortText({
-			displayName: 'User Email',
-			description: 'Email the user signs in with.',
-			placeholder: 'jane@example.com',
+			displayName: 'Email',
+			description: 'The email address of the new user.',
 			required: true,
-			width: 'half',
 		}),
 		full_name: Property.ShortText({
-			displayName: 'Full Name',
-			placeholder: 'Jane Doe',
+			displayName: 'Name',
+			description: 'The full name of the new user.',
 			required: true,
-			width: 'half',
 		}),
 		password: Property.ShortText({
 			displayName: 'Password',
-			description: 'Leave empty to let Softr generate one.',
+			description: 'The password for the new user. Leave empty to let Softr generate one.',
 			required: false,
+		}),
+		domain: Property.ShortText({
+			displayName: 'Domain',
+			description: 'Domain of the published Softr app to add the user to.',
+			placeholder: 'myapp.softr.app',
+			required: true,
 		}),
 		generate_magic_link: Property.Checkbox({
 			displayName: 'Generate Magic Link',
-			description: 'Also returns a login link for the new user.',
+			description: 'If checked, a magic link will be generated for the user.',
 			required: false,
 			defaultValue: false,
 		}),
 	},
-	propertyGroups: [
-		{ key: 'app', display: 'section', label: 'App', icon: 'send', props: ['domain'] },
-		{
-			key: 'user',
-			display: 'section',
-			label: 'User',
-			icon: 'user',
-			props: ['email', 'full_name', 'password', 'generate_magic_link'],
-		},
-	],
 	outputSchema: softrOutputSchemas.createAppUser,
 	async run({ auth, propsValue }) {
 		const { email, full_name, password, generate_magic_link, domain } = propsValue;

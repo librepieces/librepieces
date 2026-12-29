@@ -400,11 +400,6 @@ const notionRawPageFields: OutputSchema['fields'] = [
         label: 'Parent Page ID',
         value: 'page_id',
       },
-      {
-        key: 'database_id',
-        label: 'Parent Database ID',
-        value: 'database_id',
-      },
     ],
   },
   {
@@ -508,9 +503,19 @@ export const getPageOrBlockChildrenActionOutputSchema: OutputSchema = {
           value: 'type',
         },
         {
-          key: 'plain_text',
-          label: 'Text',
-          value: 'plain_text',
+          key: 'paragraph_text',
+          label: 'Paragraph Text',
+          value: 'paragraph.rich_text[0].plain_text',
+        },
+        {
+          key: 'heading_2_text',
+          label: 'Heading 2 Text',
+          value: 'heading_2.rich_text[0].plain_text',
+        },
+        {
+          key: 'bulleted_list_item_text',
+          label: 'Bulleted List Item Text',
+          value: 'bulleted_list_item.rich_text[0].plain_text',
         },
         {
           key: 'child_database_title',
@@ -788,80 +793,8 @@ export const addCommentActionOutputSchema: OutputSchema = {
       value: 'comment',
       children: notionCommentFields,
     },
-    {
-      key: 'comment_id',
-      label: 'Comment ID',
-      value: 'comment_id',
-    },
-    {
-      key: 'note',
-      label: 'Note',
-      value: 'note',
-    },
   ],
 };
-
-const notionOptionFields: OutputSchema['fields'] = [
-  { key: 'name', label: 'Name', value: 'name' },
-  { key: 'color', label: 'Color', value: 'color' },
-  { key: 'id', label: 'ID', value: 'id' },
-];
-
-const notionDatabaseOptionFields: OutputSchema['fields'] = [
-  {
-    key: 'selectOptions',
-    label: 'Select Options',
-    value: 'selectOptions',
-    dynamicKey: true,
-    listItems: notionOptionFields,
-  },
-  {
-    key: 'statusOptions',
-    label: 'Status Options',
-    value: 'statusOptions',
-    dynamicKey: true,
-    children: [
-      {
-        key: 'options',
-        label: 'Options',
-        value: 'options',
-        listItems: notionOptionFields,
-      },
-      {
-        key: 'groups',
-        label: 'Groups',
-        value: 'groups',
-        listItems: [
-          ...notionOptionFields,
-          { key: 'option_ids', label: 'Option IDs', value: 'option_ids' },
-        ],
-      },
-    ],
-  },
-  {
-    key: 'relationConfig',
-    label: 'Relation Settings',
-    value: 'relationConfig',
-    dynamicKey: true,
-    children: [
-      {
-        key: 'database_id',
-        label: 'Related Database ID',
-        value: 'database_id',
-      },
-      {
-        key: 'synced_property_id',
-        label: 'Synced Property ID',
-        value: 'synced_property_id',
-      },
-      {
-        key: 'synced_property_name',
-        label: 'Synced Property Name',
-        value: 'synced_property_name',
-      },
-    ],
-  },
-];
 
 const notionDatabaseFields: OutputSchema['fields'] = [
   { key: 'title', label: 'Title', value: 'title[0].plain_text' },
@@ -952,7 +885,29 @@ export const retrieveDatabaseActionOutputSchema: OutputSchema = {
           value: 'propertyTypes',
           dynamicKey: true,
         },
-        ...notionDatabaseOptionFields,
+        {
+          key: 'selectOptions',
+          label: 'Select Options',
+          value: 'selectOptions',
+          dynamicKey: true,
+          listItems: [
+            {
+              key: 'name',
+              label: 'Name',
+              value: 'name',
+            },
+            {
+              key: 'color',
+              label: 'Color',
+              value: 'color',
+            },
+            {
+              key: 'id',
+              label: 'ID',
+              value: 'id',
+            },
+          ],
+        },
       ],
     },
     {
@@ -997,7 +952,7 @@ export const getPageCommentsActionOutputSchema: OutputSchema = {
         {
           key: 'plain_text',
           label: 'Text',
-          value: 'plain_text',
+          value: 'rich_text[0].plain_text',
         },
         {
           key: 'resolved_name',
@@ -1152,10 +1107,9 @@ export const findPageActionOutputSchema: OutputSchema = {
           value: 'parent.database_id',
         },
         {
-          key: 'properties',
-          label: 'Properties',
-          value: 'properties',
-          dynamicKey: true,
+          key: 'status',
+          label: 'Status',
+          value: 'properties.Status.status.name',
         },
       ],
     },
@@ -1263,7 +1217,6 @@ export const notionGetDatabaseActionOutputSchema: OutputSchema = {
           value: 'propertyTypes',
           dynamicKey: true,
         },
-        ...notionDatabaseOptionFields,
       ],
     },
   ],

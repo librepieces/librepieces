@@ -7,7 +7,6 @@ import {
 } from '@activepieces/pieces-common';
 import { googleCalendarCommon, googleCalendarAuth, getAccessToken } from '../common';
 import { calendarResourceOutputSchema } from '../output-schemas';
-import { calendarIdUtils } from '../common/calendar-id';
 
 interface CalendarResource {
   kind: string;
@@ -45,7 +44,9 @@ export const aiGetCalendar = createAction({
 
     const request: HttpRequest = {
       method: HttpMethod.GET,
-      url: `${googleCalendarCommon.baseUrl}/calendars/${calendarIdUtils.encode(calendarId)}`,
+      url: `${googleCalendarCommon.baseUrl}/calendars/${encodeURIComponent(
+        calendarId
+      )}`,
       authentication: {
         type: AuthenticationType.BEARER_TOKEN,
         token,

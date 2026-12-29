@@ -14,7 +14,7 @@ export const servicenowAuth = PieceAuth.CustomAuth({
       description: 'Your ServiceNow username (not email)',
       required: true,
     }),
-    password: PieceAuth.SecretText({
+    password: Property.ShortText({
       displayName: 'Password',
       description: 'Your ServiceNow password (not API token)',
       required: true,

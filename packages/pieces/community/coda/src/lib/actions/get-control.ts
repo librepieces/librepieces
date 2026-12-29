@@ -20,8 +20,7 @@ export const getControlAction = createAction({
 		docId: codaProps.docId(),
 		controlIdOrName: Property.ShortText({
 			displayName: 'Control ID or Name',
-			description: 'The control\'s ID or exact name.',
-			placeholder: 'ctrl-AbC123 or Budget',
+			description: 'The control ID (starts with "ctrl-") or its exact name.',
 			required: true,
 		}),
 	},

@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
 import { klaviyoAuth } from '../common/auth';
 import { klaviyoApi, pathFor } from '../common/client';
@@ -19,14 +19,10 @@ export const deleteList = createAction({
   },
   outputSchema: klaviyoOutputSchemas.deleteList,
   props: {
-    delete_warning: Property.MarkDown({
-      value: 'Permanently deletes the list. Its profiles are kept, but flows and forms that use it stop working.',
-      variant: MarkdownVariant.WARNING,
-    }),
     list_id: listIdDropdown,
   },
   async run({ auth, propsValue }) {
-    const listId = klaviyoInputs.requireText({ value: propsValue.list_id, label: 'List' });
+    const listId = klaviyoInputs.requireText({ value: propsValue.list_id, label: 'List Id' });
     await klaviyoApi.send({ auth, method: HttpMethod.DELETE, path: pathFor(['lists', listId]) });
     return { deleted: true, list_id: listId };
   },

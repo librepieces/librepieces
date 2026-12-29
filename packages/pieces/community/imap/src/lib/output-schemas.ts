@@ -2,7 +2,6 @@ import { OutputSchema } from '@activepieces/pieces-framework';
 
 const addressFields: OutputSchema['fields'] = [
   { key: 'text', label: 'Address Text' },
-  { key: 'html', label: 'Address HTML', format: 'html' },
   {
     key: 'value',
     label: 'Addresses',
@@ -79,52 +78,17 @@ export const newEmailTriggerOutputSchema: OutputSchema = {
     { key: 'date', label: 'Date', format: 'datetime' },
     { key: 'from', label: 'From', children: addressFields },
     { key: 'to', label: 'To', children: addressFields },
-    {
-      key: 'cc',
-      label: 'Cc',
-      description: 'Absent when the email has no Cc header.',
-      children: addressFields,
-    },
-    {
-      key: 'bcc',
-      label: 'Bcc',
-      description:
-        'Absent when the email has no Bcc header. Sending servers remove it, so received emails rarely have it; drafts and sent copies may.',
-      children: addressFields,
-    },
     { key: 'replyTo', label: 'Reply To', children: addressFields },
     { key: 'text', label: 'Text Body' },
-    {
-      key: 'html',
-      label: 'HTML Body',
-      format: 'html',
-      description: 'Null when the email has no HTML part.',
-    },
+    { key: 'html', label: 'HTML Body', format: 'html' },
     { key: 'textAsHtml', label: 'Text Body as HTML', format: 'html' },
     { key: 'messageId', label: 'Message ID' },
-    {
-      key: 'inReplyTo',
-      label: 'In Reply To',
-      description: 'Absent when the email has no In-Reply-To header.',
-    },
-    {
-      key: 'references',
-      label: 'References',
-      description:
-        'Message-IDs this email refers to: a single string when there is one, a list when there are several. Absent when the email has no References header.',
-    },
     { key: 'uid', label: 'Message UID', format: 'number' },
     {
       key: 'attachments',
       label: 'Attachments',
       description:
         'Stored attachment references, one per attachment — each a signed download URL produced by writing the attachment to file storage. Pass an entry straight to an action that accepts a file or a URL; the original filename and content type are not carried here.',
-    },
-    {
-      key: 'headers',
-      label: 'Headers',
-      description:
-        'Always an empty object: the parsed headers are a Map, which becomes {} when the output is saved. Read Header Lines for the raw headers.',
     },
     {
       key: 'headerLines',

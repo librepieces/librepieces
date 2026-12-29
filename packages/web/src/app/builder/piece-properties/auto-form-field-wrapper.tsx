@@ -30,7 +30,6 @@ import { cn } from '@/lib/utils';
 import { ArrayPiecePropertyInInlineItemMode } from './array-property-in-inline-item-mode';
 import { DynamicValueToggleButton } from './dynamic-value-toggle-button';
 import { FormFieldMentionInput } from './text-input-with-mentions';
-import { VersionChangeNote } from './version-change-note';
 
 function AutoFormFieldWrapper({
   placeBeforeLabelText = false,
@@ -112,7 +111,6 @@ function AutoFormFieldWrapper({
           property.description && (
             <ReadMoreDescription text={property.description} />
           )}
-        <VersionChangeNote inputName={inputName} />
       </FormItem>
     </AutoFormFielWrapperErrorBoundary>
   );

@@ -1,12 +1,7 @@
-import {
-  MarkdownVariant,
-  Property,
-  createAction,
-} from '@activepieces/pieces-framework';
+import { Property, createAction } from '@activepieces/pieces-framework';
 import { flowluAuth } from '../../auth';
 import { flowluCommon, makeClient } from '../../common';
 import { flowluProps, flowluWire } from '../../common/props';
-import { flowluAccountGroups } from '../../common/account-groups';
 import { flowluInput } from '../../common/utils';
 import { accountOutputSchema } from '../../output-schemas';
 
@@ -14,7 +9,7 @@ export const updateOrganizationAction = createAction({
   auth: flowluAuth,
   name: 'flowlu_update_organization',
   classification: 'WRITE',
-  displayName: 'Update CRM Organization',
+  displayName: 'Update CRM Account(Organization)',
   description: 'Updates an existing organization in CRM.',
   audience: 'human',
   aiMetadata: {
@@ -24,30 +19,16 @@ export const updateOrganizationAction = createAction({
   },
   props: {
     id: flowluCommon.organization_id(true, 'Organization'),
-    update_note: Property.MarkDown({
-      value: 'Fields left empty keep their current value.',
-      variant: MarkdownVariant.INFO,
-    }),
     name: Property.ShortText({
       displayName: 'Organization Name',
       required: false,
     }),
     name_legal_full: Property.ShortText({
-      displayName: 'Full Legal Name',
+      displayName: 'Full legal name for Organization',
       required: false,
     }),
     ...flowluProps.account,
   },
-  propertyGroups: [
-    {
-      key: 'organization',
-      display: 'section',
-      label: 'Organization to Update',
-      icon: 'users',
-      props: ['id', 'update_note', 'name', 'name_legal_full'],
-    },
-    ...flowluAccountGroups,
-  ],
   outputSchema: accountOutputSchema,
   async run(context) {
     const id = flowluInput.requireId({

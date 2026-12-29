@@ -8,7 +8,7 @@ export const createTopic = createAction({
   auth: discourseAuth,
   name: 'create_topic',
   classification: 'WRITE',
-  description: 'Start a new topic in your forum.',
+  description: 'Create a new topic in Discourse',
   audience: 'human',
   aiMetadata: {
     description:
@@ -18,13 +18,12 @@ export const createTopic = createAction({
   displayName: 'Create Topic',
   props: {
     title: Property.ShortText({
-      description: 'At least 15 characters on a default forum.',
-      placeholder: 'Welcome to our community forum',
+      description: 'Title of the Topic',
       displayName: 'Topic Title',
       required: true,
     }),
     raw: Property.LongText({
-      description: 'Markdown, at least 20 characters on a default forum.',
+      description: 'Content of the topic (Markdown)',
       displayName: 'Topic Content',
       required: true,
     }),

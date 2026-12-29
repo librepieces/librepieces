@@ -38,10 +38,10 @@ import { newDatabaseRecord } from './lib/triggers/new-database-record';
 export const softr = createPiece({
 	displayName: 'Softr',
 	auth: SoftrAuth,
-	minimumSupportedRelease: '0.88.2',
+	minimumSupportedRelease: '0.36.1',
 	logoUrl: 'https://cdn.activepieces.com/pieces/softr.png',
 	categories: [PieceCategory.CONTENT_AND_FILES, PieceCategory.PRODUCTIVITY],
-	authors: ['Sanket6652', 'Talaljaber'],
+	authors: ['Sanket6652'],
 	actions: [
 		createAppUser,
 		createDatabaseRecord,
@@ -77,12 +77,6 @@ export const softr = createPiece({
 		createCustomApiCallAction({
 			auth: SoftrAuth,
 			baseUrl: () => softrClient.baseUrl,
-			props: {
-				url: {
-					description: `Full URL, or a path relative to ${softrClient.baseUrl}`,
-					placeholder: '/databases',
-				},
-			},
 			authMapping: async (auth) => {
 				return {
 					'Softr-Api-Key': auth.secret_text,

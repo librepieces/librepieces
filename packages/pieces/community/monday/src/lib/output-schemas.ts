@@ -942,16 +942,7 @@ export const getAccountActionOutputSchema: OutputSchema = {
     { key: 'plan_period', label: 'Plan Period' },
     { key: 'plan_max_users', label: 'Plan Max Users', format: 'number' },
     { key: 'plan_version', label: 'Plan Version' },
-    {
-      key: 'products',
-      label: 'Products',
-      labelKey: 'kind',
-      listItems: [
-        { key: 'id', label: 'Product ID' },
-        { key: 'kind', label: 'Kind' },
-        { key: 'tier', label: 'Tier' },
-      ],
-    },
+    { key: 'products', label: 'Products' },
   ],
 };
 

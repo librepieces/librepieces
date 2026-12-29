@@ -1,5 +1,5 @@
 import { PieceAuth, Property } from '@activepieces/pieces-framework';
-import { httpClient, HttpError, HttpMethod } from '@activepieces/pieces-common';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
 
 // Docs: https://api-docs.omnihr.co/#auth-jwt
 const ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS = 5 * 60;
@@ -38,7 +38,6 @@ export const omnihrAuth = PieceAuth.CustomAuth({
           username: auth.username,
           password: auth.password,
         },
-        redactBodyInErrors: true,
       });
       return {
         valid: true,
@@ -46,7 +45,9 @@ export const omnihrAuth = PieceAuth.CustomAuth({
     } catch (error: unknown) {
       return {
         valid: false,
-        error: `Authentication failed: ${describeLoginFailure(error)}`,
+        error: `Authentication failed: ${
+          (error as Error).message || 'Invalid credentials'
+        }`,
       };
     }
   },
@@ -68,7 +69,6 @@ export const omnihrAuth = PieceAuth.CustomAuth({
           username: auth.username,
           password: auth.password,
         },
-        redactBodyInErrors: true,
       });
 
       const expiresIn =
@@ -81,23 +81,3 @@ export const omnihrAuth = PieceAuth.CustomAuth({
   },
 });
 
-function describeLoginFailure(error: unknown): string {
-  if (error instanceof HttpError) {
-    return `${responseDetail(error.response.body)} (status ${error.response.status})`;
-  }
-  return error instanceof Error && error.message ? error.message : 'Invalid credentials';
-}
-
-function responseDetail(body: unknown): string {
-  if (typeof body === 'string' && body.trim() !== '') {
-    return body;
-  }
-  if (typeof body === 'object' && body !== null && 'detail' in body && typeof body.detail === 'string') {
-    return body.detail;
-  }
-  return isEmptyBody(body) ? 'Invalid credentials' : JSON.stringify(body);
-}
-
-function isEmptyBody(body: unknown): boolean {
-  return body === null || body === undefined || body === '';
-}

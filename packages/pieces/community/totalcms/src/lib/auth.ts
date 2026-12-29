@@ -19,8 +19,7 @@ API keys need the Pro edition of Total CMS (local development domains such as lo
   props: {
     domain: Property.ShortText({
       displayName: 'Site URL',
-      description: "Your site's final address, after any redirect.",
-      placeholder: 'https://www.example.com',
+      description: 'The address of your Total CMS site, e.g. https://www.example.com',
       required: true,
     }),
     apiKey: PieceAuth.SecretText({

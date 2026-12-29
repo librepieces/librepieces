@@ -3,7 +3,6 @@ import {
   createTrigger,
   TriggerStrategy,
   Property,
-  MarkdownVariant,
 } from '@activepieces/pieces-framework';
 import { gitlabCommon } from '../common';
 import { gitlabAuth } from '../auth';
@@ -109,16 +108,16 @@ export const issuesEventTrigger = createTrigger({
   classification: 'READ',
   displayName: 'New Project Issue Event',
   description:
-    'Starts the flow when an issue is opened, closed, reopened or updated.',
+    'Triggers on project issue events (including confidential issues) when an issue is created or when an existing issue is updated, closed, or reopened.',
   aiMetadata: {
     description:
-      'Fires when an issue event, including on confidential issues, occurs in the configured GitLab project via webhook. The Event prop scopes which actions fire: All, or only Opened, Closed, Reopened, or Updated. Represents the issue and its change set at the moment of the event.',
+      'Fires when an issue event, including on confidential issues, occurs in the configured GitLab project via webhook. The Issue Event prop scopes which actions fire: All, or only Opened, Closed, Reopened, or Updated. Represents the issue and its change set at the moment of the event.',
   },
   props: {
     projectId: gitlabCommon.projectId(),
     actiontype: Property.StaticDropdown({
-      displayName: 'Event',
-      description: 'Updated fires on any edit, such as labels or assignees.',
+      displayName: 'Issue Event',
+      description: 'Issue Event type for trigger',
       defaultValue: 'all',
       required: true,
       options: {
@@ -131,11 +130,6 @@ export const issuesEventTrigger = createTrigger({
           { label: 'Updated', value: 'update' },
         ],
       },
-    }),
-    webhook_info: Property.MarkDown({
-      value:
-        'Turning on this flow adds a webhook to the project, confidential issues included. You need at least the Maintainer role on it.',
-      variant: MarkdownVariant.WARNING,
     }),
   },
   type: TriggerStrategy.WEBHOOK,

@@ -21,12 +21,9 @@ export const listUsersAction = createAction({
     idempotent: true,
   },
   props: {
-    search: {
-      ...flowluSharedProps.search(
-        'Matches user names and emails. Empty lists all.'
-      ),
-      placeholder: 'jane',
-    },
+    search: flowluSharedProps.search(
+      'Text to look for in user names and emails, such as "jane". Leave empty to list all.'
+    ),
     include_disabled: Property.Checkbox({
       displayName: 'Include Users Without Login',
       description: 'Also return users who are not allowed to log in.',
@@ -36,22 +33,6 @@ export const listUsersAction = createAction({
     page: flowluSharedProps.page(),
     limit: flowluSharedProps.limit(),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['search', 'include_disabled'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['limit'],
-    },
-  ],
   outputSchema: userListOutputSchema,
   async run(context) {
     const props = context.propsValue;

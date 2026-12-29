@@ -1,7 +1,3 @@
-import {
-  ActionClassification,
-  isReadOnlyClassification,
-} from '@activepieces/pieces-framework';
 import { PieceSet, UpdatePieceSetRequestBody } from '@activepieces/shared';
 import { z } from 'zod';
 
@@ -75,40 +71,6 @@ function toggleName({
   );
 }
 
-function pickNamesForQuickSelect({
-  components,
-  quickSelect,
-  requiredNames,
-}: {
-  components: { name: string; classification?: ActionClassification }[];
-  quickSelect: QuickSelect;
-  requiredNames: string[];
-}): string[] {
-  return components
-    .filter(
-      (component) =>
-        requiredNames.includes(component.name) ||
-        matchesQuickSelect({
-          classification: component.classification,
-          quickSelect,
-        }),
-    )
-    .map((component) => component.name);
-}
-
-function matchesQuickSelect({
-  classification,
-  quickSelect,
-}: {
-  classification: ActionClassification | undefined;
-  quickSelect: QuickSelect;
-}): boolean {
-  if (quickSelect === 'readOnly') {
-    return isReadOnlyClassification(classification);
-  }
-  return classification !== 'DESTRUCTIVE';
-}
-
 function pickSelected({
   mode,
   allNames,
@@ -136,12 +98,9 @@ export const pieceActionsAndTriggersForm = {
   buildDefaultValues,
   toUpdateRequest,
   toggleName,
-  pickNamesForQuickSelect,
 };
 
 export type IncludeMode = z.infer<typeof IncludeMode>;
-
-export type QuickSelect = 'readOnly' | 'exceptDestructive';
 
 export type PieceActionsAndTriggersFormValues = z.infer<
   typeof PieceActionsAndTriggersFormSchema

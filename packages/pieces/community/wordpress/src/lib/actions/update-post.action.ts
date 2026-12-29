@@ -5,12 +5,12 @@ import {
 } from '@activepieces/pieces-framework';
 import { wordpressCommon } from '../common';
 import {
+  httpClient,
   HttpMethod,
   AuthenticationType,
 } from '@activepieces/pieces-common';
 import FormData from 'form-data';
 import { wordpressAuth } from '../..';
-import { wordpressApi, WordpressApiError } from '../common/client';
 import { updatePostActionOutputSchema } from '../output-schemas';
 
 export const updateWordPressPost = createAction({
@@ -19,7 +19,7 @@ export const updateWordPressPost = createAction({
   classification: 'WRITE',
   description: 'Change the title, content or settings of an existing post',
   audience: 'human',
-  aiMetadata: { description: 'Updates an existing WordPress post identified by its post ID, changing only the fields you supply (title, content, status, categories, tags, excerpt, featured image, or ACF fields). Status trash saves the other changes, then moves the post to the trash. Choose this to edit or republish a known post rather than create a new one. Requires the target post ID. Not idempotent: each run with a featured image file uploads a new copy to the Media Library.', idempotent: false },
+  aiMetadata: { description: 'Updates an existing WordPress post identified by its post ID, changing only the fields you supply (title, content, status, categories, tags, excerpt, featured image, or ACF fields). Choose this to edit or republish a known post rather than create a new one. Requires the target post ID; idempotent — repeating with the same input leaves the post in the same final state.', idempotent: true },
   displayName: 'Update Post',
   outputSchema: updatePostActionOutputSchema,
   propertyGroups: [
@@ -75,7 +75,7 @@ export const updateWordPressPost = createAction({
       displayName: 'Content',
       required: false,
     }),
-    status: wordpressCommon.updateStatus,
+    status: wordpressCommon.status,
     categories: wordpressCommon.categories,
     tags: wordpressCommon.tags,
     featured_media: wordpressCommon.featured_media,
@@ -120,6 +120,9 @@ export const updateWordPressPost = createAction({
     }),
   },
   async run(context) {
+    if (!(await wordpressCommon.urlExists(context.auth.props.website_url.trim()))) {
+      throw new Error('Website url is invalid: ' + context.auth.props.website_url);
+    }
     const requestBody: Record<string, unknown> = {};
 
     if (context.propsValue.title) {
@@ -155,8 +158,7 @@ export const updateWordPressPost = createAction({
         ? 'open'
         : 'closed';
     }
-    const moveToTrash = context.propsValue.status === 'trash';
-    if (context.propsValue.status && !moveToTrash) {
+    if (context.propsValue.status) {
       requestBody['status'] = context.propsValue.status;
     }
     if (context.propsValue.featured_media) {
@@ -174,9 +176,9 @@ export const updateWordPressPost = createAction({
       const formData = new FormData();
       const { filename, base64 } = context.propsValue.featured_media_file;
       formData.append('file', Buffer.from(base64, 'base64'), filename);
-      const uploadMediaResponse = await wordpressApi.sendRequest<{ id: string }>({
+      const uploadMediaResponse = await httpClient.sendRequest<{ id: string }>({
         method: HttpMethod.POST,
-        url: `${wordpressApi.normalizeSiteUrl(context.auth.props.website_url)}/wp-json/wp/v2/media`,
+        url: `${context.auth.props.website_url.trim()}/wp-json/wp/v2/media`,
         body: formData,
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -190,17 +192,9 @@ export const updateWordPressPost = createAction({
       requestBody['featured_media'] = uploadMediaResponse.body.id;
     }
 
-    const postId = Number(context.propsValue.post);
-    if (moveToTrash && Object.keys(requestBody).length === 0) {
-      return await wordpressApi.trashItem({
-        auth: context.auth,
-        collection: 'posts',
-        id: postId,
-      });
-    }
-    const response = await wordpressApi.sendRequest({
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      url: `${wordpressApi.normalizeSiteUrl(context.auth.props.website_url)}/wp-json/wp/v2/posts/${
+      url: `${context.auth.props.website_url.trim()}/wp-json/wp/v2/posts/${
         context.propsValue.post
       }`,
       authentication: {
@@ -211,26 +205,6 @@ export const updateWordPressPost = createAction({
       body: requestBody,
     });
 
-    if (moveToTrash) {
-      try {
-        return await wordpressApi.trashItem({
-          auth: context.auth,
-          collection: 'posts',
-          id: postId,
-        });
-      } catch (error) {
-        const prefix = `The other changes to post ${postId} were saved, but moving it to the trash failed: `;
-        if (error instanceof WordpressApiError) {
-          throw new WordpressApiError({
-            status: error.status,
-            code: error.code,
-            data: error.data,
-            message: prefix + error.message,
-          });
-        }
-        throw new Error(prefix + (error instanceof Error ? error.message : String(error)));
-      }
-    }
     return response.body;
   },
 });

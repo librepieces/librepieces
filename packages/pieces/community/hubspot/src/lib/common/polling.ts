@@ -13,7 +13,6 @@ const LAST_POLL_KEY = 'lastPoll';
 const OBJECT_ID_PROPERTY = 'hs_object_id';
 const FUTURE_TOLERANCE_MS = 5 * 60_000;
 const TIE_IDS_LIMIT = 10_000;
-const CREATION_HISTORY_TOLERANCE_MS = 1_000;
 
 function createPollDeadline(budgetMs = POLL_BUDGET_MS): PollDeadline {
 	const endsAt = Date.now() + budgetMs;
@@ -329,7 +328,7 @@ async function pollPropertyChanges<T extends CrmRecord>({
 		const history = record?.propertiesWithHistory?.[watchedProperty] ?? [];
 		const changedAt = history.reduce((latest, change) => Math.max(latest, toEpoch(change.timestamp) || 0), 0);
 		const key = `${entry.record.id}:${changedAt}`;
-		if (!record || changedAt < changedSince || alreadyEmitted.has(key) || isSetOnlyAtCreation({ record, history })) {
+		if (!record || changedAt < changedSince || alreadyEmitted.has(key)) {
 			return [];
 		}
 		const { propertiesWithHistory: _history, ...item } = record;
@@ -353,17 +352,6 @@ async function pollPropertyChanges<T extends CrmRecord>({
 		},
 	});
 	return changes.map((change) => change.item);
-}
-
-function isSetOnlyAtCreation({ record, history }: { record: CrmRecord; history: { timestamp: Date | string; value?: string | null }[] }): boolean {
-	const createdAt = toEpoch(record.createdAt ?? record.properties['createdate'] ?? record.properties['hs_createdate'] ?? '') || 0;
-	if (createdAt === 0 || history.length === 0) {
-		return false;
-	}
-	const firstValue = history[0].value ?? null;
-	return history.every(
-		(change) => Math.abs((toEpoch(change.timestamp) || 0) - createdAt) <= CREATION_HISTORY_TOLERANCE_MS && (change.value ?? null) === firstValue,
-	);
 }
 
 function tieFilter({ cursor, since }: { cursor?: TieCursor; since: number }): (entry: TieEntry) => boolean {
@@ -442,8 +430,7 @@ export type CrmSearchRequest = {
 type CrmRecord = {
 	id: string;
 	properties: Record<string, string | null>;
-	createdAt?: Date | string;
-	propertiesWithHistory?: Record<string, { timestamp: Date | string; value?: string | null }[]>;
+	propertiesWithHistory?: Record<string, { timestamp: Date | string }[]>;
 };
 
 type CrmSearch<T> = (request: CrmSearchRequest) => Promise<{ results: T[]; paging?: { next?: { after?: string } } }>;

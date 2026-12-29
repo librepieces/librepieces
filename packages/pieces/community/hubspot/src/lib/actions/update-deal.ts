@@ -1,4 +1,3 @@
-import { propertyValue } from '../common/property-value';
 import { getHubspotAccessToken, hubspotAuth } from '../auth';
 
 import {
@@ -111,7 +110,8 @@ Pick more under **Advanced**.`,
 			if ((Array.isArray(value) && value.length === 0)) {
         return;  
 			}
-			dealProperties[key] = propertyValue.format({ name: key, value });
+			// Format values if they are arrays
+			dealProperties[key] = Array.isArray(value) ? value.join(';') : value;
 		});
 
 		const client = new Client({ accessToken: getHubspotAccessToken(context.auth) });

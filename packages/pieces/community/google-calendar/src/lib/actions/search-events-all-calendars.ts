@@ -10,7 +10,6 @@ import { getCalendars } from '../common/helper';
 import { GoogleCalendarEvent, GoogleCalendarEventList } from '../common/types';
 import { searchEventsAllCalendarsActionOutputSchema } from '../output-schemas';
 import dayjs from 'dayjs';
-import { calendarIdUtils } from '../common/calendar-id';
 
 export const searchEventsAllCalendars = createAction({
   auth: googleCalendarAuth,
@@ -81,7 +80,9 @@ export const searchEventsAllCalendars = createAction({
         }
         const request: HttpRequest = {
           method: HttpMethod.GET,
-          url: `${googleCalendarCommon.baseUrl}/calendars/${calendarIdUtils.encode(calendar.id)}/events`,
+          url: `${googleCalendarCommon.baseUrl}/calendars/${encodeURIComponent(
+            calendar.id
+          )}/events`,
           queryParams,
           authentication: {
             type: AuthenticationType.BEARER_TOKEN,

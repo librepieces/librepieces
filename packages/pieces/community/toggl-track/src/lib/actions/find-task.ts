@@ -15,7 +15,7 @@ export const findTask = createAction({
   name: 'find_task',
   classification: 'SEARCH',
   displayName: 'Find Task',
-  description: 'Find tasks by name, project, status or date.',
+  description: 'Find a task by name and status.',
   audience: 'both',
   aiMetadata: {
     description:
@@ -26,18 +26,17 @@ export const findTask = createAction({
     workspace_id: togglCommon.workspace_id,
     search: Property.ShortText({
       displayName: 'Task Name',
-      description: 'Part of the task name.',
-      placeholder: 'Design',
+      description: 'Search by task name.',
       required: false,
     }),
     project_id: Property.Number({
       displayName: 'Project ID',
-      description: 'Only tasks in this project, from Find Project.',
+      description: 'Filter by project ID.',
       required: false,
     }),
     active: Property.StaticDropdown({
       displayName: 'Status',
-      description: 'Which tasks to return.',
+      description: 'Filter by active state.',
       required: false,
       options: {
         disabled: false,
@@ -48,38 +47,20 @@ export const findTask = createAction({
         ],
       },
     }),
-    start_date: Property.ShortText({
-      displayName: 'Start Date',
-      description: 'Tasks from this day.',
-      placeholder: 'YYYY-MM-DD',
-      required: false,
-      width: 'half',
-    }),
-    end_date: Property.ShortText({
-      displayName: 'End Date',
-      description: 'Tasks up to this day.',
-      placeholder: 'YYYY-MM-DD',
-      required: false,
-      width: 'half',
-    }),
     page: Property.Number({
       displayName: 'Page Number',
-      description: 'Empty: first page on Classic, all results on Toggl 2.0.',
+      description: 'Page number for pagination.',
       required: false,
-      width: 'half',
     }),
     per_page: Property.Number({
       displayName: 'Items Per Page',
-      description:
-        'Default 50. Toggl 2.0: max 100, only with Page Number.',
+      description: 'Number of items per page (default 50).',
       required: false,
-      width: 'half',
     }),
     sort_field: Property.StaticDropdown({
       displayName: 'Sort Field',
-      description: 'What to sort by.',
+      description: 'Field used for sorting.',
       required: false,
-      advanced: true,
       options: {
         disabled: false,
         options: [
@@ -90,9 +71,8 @@ export const findTask = createAction({
     }),
     sort_order: Property.StaticDropdown({
       displayName: 'Sort Order',
-      description: 'Ascending or descending.',
+      description: 'Sort order.',
       required: false,
-      advanced: true,
       options: {
         disabled: false,
         options: [
@@ -101,30 +81,17 @@ export const findTask = createAction({
         ],
       },
     }),
+    start_date: Property.ShortText({
+      displayName: 'Start Date',
+      description: 'Smallest boundary date (YYYY-MM-DD).',
+      required: false,
+    }),
+    end_date: Property.ShortText({
+      displayName: 'End Date',
+      description: 'Biggest boundary date (YYYY-MM-DD).',
+      required: false,
+    }),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['workspace_id', 'search', 'project_id', 'active'],
-    },
-    {
-      key: 'dates',
-      display: 'section',
-      label: 'Dates',
-      icon: 'calendar',
-      props: ['start_date', 'end_date'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['page', 'per_page'],
-    },
-  ],
   outputSchema: togglOutputSchemas.taskList,
   async run(context) {
     const {

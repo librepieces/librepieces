@@ -1,4 +1,4 @@
-import { isNil, omit } from '@activepieces/core-utils';
+import { isNil } from '@activepieces/core-utils';
 import {
   OAuth2Props,
   PieceMetadataModel,
@@ -13,8 +13,8 @@ import {
   FlowTriggerType,
   FlowVersion,
   PieceAction,
+  PieceAudienceFilter,
   PieceTrigger,
-  PropertySettings,
 } from '@activepieces/shared';
 import { t } from 'i18next';
 import { AlertTriangle, ArrowUp, Info } from 'lucide-react';
@@ -23,14 +23,7 @@ import { toast } from 'sonner';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Checkbox } from '@/components/ui/checkbox';
-import { formUtils, pieceSelectorUtils } from '@/features/pieces';
-
-import {
-  StepAtVersion,
-  VersionChangeIssue,
-  VersionChangeIssueReason,
-  versionChangeIssues,
-} from './version-change-issues';
+import { formUtils, pieceSelectorUtils, piecesApi } from '@/features/pieces';
 
 function getVersionChangeType({
   currentVersion,
@@ -81,55 +74,24 @@ function getInputAfterVersionChange({
   versionChangeType,
   props,
   currentInput,
-  propertySettings,
 }: {
   versionChangeType: VersionChangeType;
   props: PiecePropertyMap | OAuth2Props;
   currentInput: Record<string, unknown>;
-  propertySettings?: Record<string, PropertySettings>;
 }): Record<string, unknown> {
-  if (versionChangeType === VersionChangeType.PATCH_UPGRADE) {
-    return currentInput;
+  if (versionChangeType === VersionChangeType.MINOR_OR_MAJOR) {
+    return formUtils.getDefaultValueForProperties({
+      props: { ...props },
+      existingInput: {},
+    });
   }
-  const existingInput =
-    versionChangeType === VersionChangeType.MINOR_OR_MAJOR
-      ? formUtils.removeValuesThatDoNotFit({
-          props,
-          input: currentInput,
-          propertySettings,
-        })
-      : currentInput;
-  return formUtils.getDefaultValueForProperties({
-    props: { ...props },
-    existingInput,
-    propertySettings,
-  });
-}
-
-function getVersionChangeIssues({
-  step,
-  currentPiece,
-  targetPiece,
-  currentVersion,
-  targetVersion,
-}: {
-  step: PieceAction | PieceTrigger;
-  currentPiece: PieceMetadataModel;
-  targetPiece: PieceMetadataModel;
-  currentVersion: string;
-  targetVersion: string;
-}): VersionChangeIssue[] {
-  const isMinorOrMajor =
-    getVersionChangeType({ currentVersion, selectedVersion: targetVersion }) ===
-    VersionChangeType.MINOR_OR_MAJOR;
-  if (!isMinorOrMajor || !hasActionOrTrigger({ piece: targetPiece, step })) {
-    return [];
+  if (versionChangeType === VersionChangeType.PATCH_DOWNGRADE) {
+    return formUtils.getDefaultValueForProperties({
+      props: { ...props },
+      existingInput: currentInput,
+    });
   }
-  return versionChangeIssues.findIssues({
-    step,
-    before: getStepAtVersion({ piece: currentPiece, step }),
-    after: getStepAtVersion({ piece: targetPiece, step }),
-  });
+  return currentInput;
 }
 
 function getLatestVersion({
@@ -215,7 +177,7 @@ export function LatestVersionAvailableAlert({
       </AlertTitle>
       <AlertDescription>
         {isLatestMinorOrMajor
-          ? getMinorOrMajorNote()
+          ? t('MajorUpgradeNote')
           : t(
               'Settings will carry over. Retest the step as the output may have changed.',
             )}
@@ -228,7 +190,7 @@ export function MinorOrMajorSelectionAlert() {
   return (
     <Alert variant="warning">
       <AlertTriangle className="size-4" />
-      <AlertDescription>{getMinorOrMajorNote()}</AlertDescription>
+      <AlertDescription>{t('MajorUpgradeNote')}</AlertDescription>
     </Alert>
   );
 }
@@ -290,71 +252,59 @@ export function PatchDowngradeInfoAlert() {
   );
 }
 
-function applyPieceVersionChange({
+async function applyPieceVersionChange({
   step,
-  targetPiece,
-  currentPiece,
   targetVersion,
   currentVersion,
   applyOperation,
   otherSteps = [],
 }: {
   step: PieceAction | PieceTrigger;
-  targetPiece: PieceMetadataModel;
-  currentPiece: PieceMetadataModel | undefined;
   targetVersion: string;
   currentVersion: string;
   applyOperation: (operation: FlowOperationRequest) => void;
   otherSteps?: (PieceAction | PieceTrigger)[];
-}): UpdateResult {
-  if (!hasActionOrTrigger({ piece: targetPiece, step })) {
-    throw new Error(getMissingActionOrTriggerMessage());
+}): Promise<UpdateResult> {
+  const piece = await piecesApi.get({
+    name: step.settings.pieceName,
+    version: targetVersion,
+    audience: PieceAudienceFilter.ALL,
+  });
+
+  if (isNil(getActionOrTriggerDef({ piece, step }))) {
+    throw new Error(
+      t(
+        'The selected version does not include the current action or trigger. Please choose a different version.',
+      ),
+    );
   }
 
-  const updatableOtherSteps = otherSteps.filter((other) =>
-    hasActionOrTrigger({ piece: targetPiece, step: other }),
+  const updatableOtherSteps = otherSteps.filter(
+    (other) => !isNil(getActionOrTriggerDef({ piece, step: other })),
   );
-  const issues = isNil(currentPiece)
-    ? []
-    : getVersionChangeIssues({
-        step,
-        currentPiece,
-        targetPiece,
-        currentVersion,
-        targetVersion,
-      });
-  const connectionToClear = issues
-    .filter(
-      (issue) =>
-        issue.reason === VersionChangeIssueReason.CONNECTION_NOT_ACCEPTED,
-    )
-    .map((issue) => issue.propertyName);
 
   applyStepVersionChange({
     step,
-    piece: targetPiece,
+    piece,
     targetVersion,
     currentVersion,
     applyOperation,
-    inputsToClear: connectionToClear,
   });
   updatableOtherSteps.forEach((other) =>
     applyStepVersionChange({
       step: other,
-      piece: targetPiece,
+      piece,
       targetVersion,
       currentVersion: flowPieceUtil.getExactVersion(
         other.settings.pieceVersion,
       ),
       applyOperation,
-      inputsToClear: [],
     }),
   );
 
   return {
     updatedCount: 1 + updatableOtherSteps.length,
     skippedCount: otherSteps.length - updatableOtherSteps.length,
-    issues,
   };
 }
 
@@ -364,14 +314,12 @@ function applyStepVersionChange({
   targetVersion,
   currentVersion,
   applyOperation,
-  inputsToClear,
 }: {
   step: PieceAction | PieceTrigger;
   piece: PieceMetadataModel;
   targetVersion: string;
   currentVersion: string;
   applyOperation: (operation: FlowOperationRequest) => void;
-  inputsToClear: string[];
 }) {
   const actionOrTriggerDef = getActionOrTriggerDef({ piece, step });
   if (isNil(actionOrTriggerDef)) {
@@ -385,8 +333,7 @@ function applyStepVersionChange({
   const input = getInputAfterVersionChange({
     versionChangeType: changeType,
     props: actionOrTriggerDef.props,
-    currentInput: omit(step.settings.input, inputsToClear),
-    propertySettings: step.settings.propertySettings,
+    currentInput: step.settings.input,
   });
 
   const valid = pieceSelectorUtils.isPieceStepInputValid({
@@ -449,41 +396,6 @@ function getActionOrTriggerDef({
     : piece.actions[step.settings.actionName ?? ''];
 }
 
-function hasActionOrTrigger({
-  piece,
-  step,
-}: {
-  piece: PieceMetadataModel;
-  step: PieceAction | PieceTrigger;
-}): boolean {
-  return !isNil(getActionOrTriggerDef({ piece, step }));
-}
-
-function getMissingActionOrTriggerMessage(): string {
-  return t(
-    'The selected version does not include the current action or trigger. Please choose a different version.',
-  );
-}
-
-function getMinorOrMajorNote(): string {
-  return t(
-    'Settings will carry over where they still fit. Retest the step as the output may have changed.',
-  );
-}
-
-function getStepAtVersion({
-  piece,
-  step,
-}: {
-  piece: PieceMetadataModel;
-  step: PieceAction | PieceTrigger;
-}): StepAtVersion {
-  return {
-    auth: piece.auth,
-    props: getActionOrTriggerDef({ piece, step })?.props ?? {},
-  };
-}
-
 function isPatchUpgrade({
   currentVersion,
   targetVersion,
@@ -503,9 +415,6 @@ function isPatchUpgrade({
 export const changeVersionUtils = {
   getVersionChangeType,
   getInputAfterVersionChange,
-  getVersionChangeIssues,
-  hasActionOrTrigger,
-  getMissingActionOrTriggerMessage,
   getLatestMinorOrMajorUpgrade,
   getLatestVersion,
   getOtherStepsToUpdate,
@@ -532,12 +441,8 @@ type UpdateOtherStepsCheckboxProps = {
 type UpdateResult = {
   updatedCount: number;
   skippedCount: number;
-  issues: VersionChangeIssue[];
 };
 
-type ShowUpdateResultParams = Pick<
-  UpdateResult,
-  'updatedCount' | 'skippedCount'
-> & {
+type ShowUpdateResultParams = UpdateResult & {
   savePendingEdits: () => Promise<void>;
 };

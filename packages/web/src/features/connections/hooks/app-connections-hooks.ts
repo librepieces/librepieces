@@ -51,11 +51,12 @@ type UseReplaceConnectionsProps = {
 };
 
 type UseRenameAppConnectionProps = {
-  connection: AppConnectionWithoutSensitiveData;
+  currentName: string;
+  setIsRenameDialogOpen: (isOpen: boolean) => void;
   renameConnectionForm: UseFormReturn<{
     displayName: string;
   }>;
-  onRenamed: () => void;
+  refetch: () => void;
 };
 
 type UseUpsertAppConnectionProps = {
@@ -233,31 +234,35 @@ export const appConnectionsMutations = {
   },
 
   useRenameAppConnection: ({
-    connection,
+    currentName,
+    setIsRenameDialogOpen,
     renameConnectionForm,
-    onRenamed,
+    refetch,
   }: UseRenameAppConnectionProps) => {
     return useMutation({
-      mutationFn: async ({ displayName }: { displayName: string }) => {
-        const isGlobalConnection =
-          connection.scope === AppConnectionScope.PLATFORM;
-        if (displayName !== connection.displayName) {
-          const isNameUnique = await isConnectionNameUnique({
-            isGlobalConnection,
-            displayName,
-            projectId: connection.projectIds[0],
-          });
-          if (!isNameUnique) {
-            throw new ConnectionNameAlreadyExists();
-          }
+      mutationFn: async ({
+        connectionId,
+        displayName,
+      }: {
+        connectionId: string;
+        displayName: string;
+      }) => {
+        const existingConnection = await isConnectionNameUnique({
+          isGlobalConnection: false,
+          displayName,
+        });
+        if (!existingConnection && displayName !== currentName) {
+          throw new ConnectionNameAlreadyExists();
         }
-        return isGlobalConnection
-          ? globalConnectionsApi.update(connection.id, { displayName })
-          : appConnectionsApi.update(connection.id, { displayName });
+        return appConnectionsApi.update(connectionId, { displayName });
       },
       onSuccess: () => {
-        toast.success(t('Connection renamed'));
-        onRenamed();
+        refetch();
+        toast.success(t('Success'), {
+          description: t('Connection has been renamed.'),
+          duration: 3000,
+        });
+        setIsRenameDialogOpen(false);
       },
       onError: (error) => {
         if (error instanceof ConnectionNameAlreadyExists) {

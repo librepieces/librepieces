@@ -25,7 +25,6 @@ export const uploadMedia = createAction({
       required: true,
     }),
   },
-  propertyGroups: [{ key: 'upload', display: 'section', label: 'File to upload', icon: 'paperclip', props: ['brand', 'file'] }],
   outputSchema: nuelinkOutputSchemas.uploadMedia,
   async run(context) {
     const apiKey = nuelinkClient.apiKeyOf({ auth: context.auth });

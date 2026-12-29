@@ -27,12 +27,11 @@ export const getRecord = createAction({
   },
   outputSchema: getRecordActionOutputSchema,
   async run(context) {
-    const { table_id: tableExternalId, record_id } = context.propsValue;
-    const tableId = await tablesCommon.convertTableExternalIdToId(tableExternalId, context);
+    const { record_id } = context.propsValue;
 
     const response = await httpClient.sendRequest({
       method: HttpMethod.GET,
-      url: `${context.server.apiUrl}v1/records/${tablesCommon.recordIdPathSegment(record_id)}`,
+      url: `${context.server.apiUrl}v1/records/${record_id}`,
       authentication: {
         type: AuthenticationType.BEARER_TOKEN,
         token: context.server.token,
@@ -40,10 +39,6 @@ export const getRecord = createAction({
       retries: 5,
     });
 
-    const record = response.body as PopulatedRecord;
-    if (record.tableId !== tableId) {
-      throw new Error(`Record ${JSON.stringify(record_id)} was not found in the selected table.`);
-    }
-    return tablesCommon.formatRecord(record);
+    return tablesCommon.formatRecord(response.body as PopulatedRecord);
   },
 });

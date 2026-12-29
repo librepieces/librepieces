@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 const MAX_ENTITY_IDS = 1000;
 
@@ -19,7 +17,6 @@ export const checkListMembership = createAction({
       'For up to 1000 entity IDs (all people or all companies), look up which lists each one belongs to. Read-only and idempotent despite using POST. Use to reverse the list-to-members relationship — finding an entity\'s memberships rather than reading a list\'s contents.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.checkListMembership,
   props: {
     entity_ids: Property.Array({
       displayName: 'Entity IDs',
@@ -41,7 +38,7 @@ export const checkListMembership = createAction({
   async run(context) {
     const { entity_ids, entity_type } = context.propsValue;
 
-    const ids = villageApi.stringList(entity_ids);
+    const ids = (entity_ids ?? []) as string[];
     if (ids.length === 0) {
       throw new Error('At least one entity ID is required');
     }
@@ -49,15 +46,15 @@ export const checkListMembership = createAction({
       throw new Error(`Maximum ${MAX_ENTITY_IDS} entity IDs per request`);
     }
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/lists/check-membership`,
+      url: `${VILLAGE_API_BASE_URL}/v2/lists/check-membership`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body: {
         entity_ids: ids,
         entity_type,
       },
     });
-    return response;
+    return response.body;
   },
 });

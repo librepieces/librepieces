@@ -125,11 +125,6 @@ async function getCgroupCpuCores(): Promise<number | null> {
 }
 
 export const systemUsage = {
-    async getCgroupMemoryLimitBytes(): Promise<number | null> {
-        const cgroupMemory = await getCgroupMemory()
-        return cgroupMemory?.totalRamInBytes ?? null
-    },
-
     async getContainerMemoryUsage() {
         const cgroupMemory = await getCgroupMemory()
         if (cgroupMemory) return cgroupMemory

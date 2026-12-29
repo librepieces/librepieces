@@ -24,12 +24,17 @@ export const sendChannelMessageAction = createAction({
       displayName: 'Format',
       required: true,
       defaultValue: 'text',
-      display: 'cards',
       options: {
         disabled: false,
         options: [
-          { label: 'Text', value: 'text', description: 'Plain text', icon: 'text' },
-          { label: 'HTML', value: 'html', description: 'HTML tags', icon: 'code' },
+          {
+            label: 'Text',
+            value: 'text',
+          },
+          {
+            label: 'HTML',
+            value: 'html',
+          },
         ],
       },
     }),

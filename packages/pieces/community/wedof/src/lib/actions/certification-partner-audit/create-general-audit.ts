@@ -7,31 +7,26 @@ export const createGeneralAudit = createAction({
   auth: wedofAuth,
   name: 'createGeneralAudit',
   classification: 'DESTRUCTIVE',
-  displayName: "Générer un audit général des partenaires",
-  description: "Génère un audit pour chaque partenariat actif d'une certification.",
+  displayName: "Générer un audit général sur les partenaires d'une certification",
+  description: "Permet de générer et clôturer un audit pour chacun des partenariats (actifs) de certification",
   audience: 'both',
   aiMetadata: {
     description:
       "Generate (and optionally auto-close) an audit for every active partnership of a Wedof certification in one bulk operation, with options to update each partner's compliance and auto-suspend non-compliant partners. Pick this for a certification-wide sweep; use create-certification-partner-audit to audit a single partner by SIRET. Each call creates new audits, so it is not idempotent. Requires the certification's certifInfo and an audit template id.",
     idempotent: false,
   },
-  propertyGroups: [
-    { key: 'audit', display: 'section', label: 'Audit', icon: 'file', props: ['certifInfo', 'templateId'] },
-    { key: 'options', display: 'section', label: 'Options', icon: 'sliders', props: ['complete', 'updateCompliance', 'suspend'] },
-  ],
   props: {
     certifInfo: Property.ShortText({
       displayName: 'N° certifInfo',
-      description: 'Identifiant certifInfo de la certification.',
+      description: "Permet de n'obtenir que les partenariats liés à la certification considérée",
       required: true,
     }),
     templateId: Property.DynamicProperties({
       auth: wedofAuth,
-      displayName: "Modèle d'audit",
+      displayName: "Type du modèle d'audit",
       refreshers: ['certifInfo'],
       required: true,
       props: async ({ auth, certifInfo }) => {
-        if (!auth) return {};
         if (!certifInfo) {
           console.error('certifInfo is undefined');
           return {};
@@ -43,7 +38,7 @@ export const createGeneralAudit = createAction({
             queryParams: { certifInfo: certifInfo as unknown as string },
             headers: {
               'Content-Type': 'application/json',
-              'X-Api-Key': auth.secret_text,
+              'X-Api-Key': auth as unknown as string,
             },
           });
     
@@ -69,9 +64,9 @@ export const createGeneralAudit = createAction({
       },
     }),
     complete: Property.StaticDropdown({
-        displayName: "Clôturer les audits",
+        displayName: "Clôturer les audits automatiquement",
+        description: "Indique si l'audit doit être clôturer",
         required: false,
-        width: 'half',
         defaultValue : true,
         options: {
             disabled: false,
@@ -88,9 +83,9 @@ export const createGeneralAudit = createAction({
           },
     }),
     updateCompliance: Property.StaticDropdown({
-        displayName: "Mettre à jour la conformité",
+        displayName: "Mettre à jour la conformité du partenariat",
+        description: "Indique si il faut mettre à jour la conformité du partenariat",
         required: false,
-        width: 'half',
         defaultValue : true,
         options: {
             disabled: false,
@@ -107,8 +102,8 @@ export const createGeneralAudit = createAction({
           },
     }),
     suspend: Property.StaticDropdown({
-        displayName: "Suspendre si non conforme",
-        description: "Uniquement pour une certification active.",
+        displayName: "Suspendre automatiquement le partenariat en cas de non-conformité",
+        description: "Indique si le partenariat doit être suspendu en cas de non-conformité (ne s'applique que pour les certifications actives)",
         required: false,
         defaultValue : true,
         options: {

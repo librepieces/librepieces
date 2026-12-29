@@ -7,7 +7,8 @@ export const certificationFolderSuccess = createTrigger({
   name: 'certificationfolderSuccess',
   classification: 'READ',
   displayName: 'Dossier de certification réussi',
-  description: 'Se déclenche quand un dossier de certification est réussi.',
+  description:
+    "Se déclenche lorsqu'un dossier de formation passe à l'état réussi",
   aiMetadata: {
     description:
       "Fires when a Wedof certification folder (dossier de certification) transitions to the 'success' (réussi) state, meaning the candidate passed the certification. Emits the full certification-folder record.",

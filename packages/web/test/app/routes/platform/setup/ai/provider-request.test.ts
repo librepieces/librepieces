@@ -66,21 +66,3 @@ describe('providerRequestUtils.buildCreateRequest for LiteLLM', () => {
     ]);
   });
 });
-
-describe('providerRequestUtils.buildCreateRequest for Vercel AI Gateway', () => {
-  it('sends only the API key, with an empty config', () => {
-    const request = providerRequestUtils.buildCreateRequest({
-      provider: AIProviderName.VERCEL_GATEWAY,
-      displayName: 'Vercel AI Gateway',
-      credentials: { apiKey: 'vck_test' },
-      headers: {},
-    });
-
-    expect(request).toEqual({
-      provider: AIProviderName.VERCEL_GATEWAY,
-      displayName: 'Vercel AI Gateway',
-      config: {},
-      auth: { apiKey: 'vck_test' },
-    });
-  });
-});

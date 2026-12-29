@@ -8,8 +8,9 @@ export const declareRegistrationFolderTerminated = createAction({
   auth: wedofAuth,
   name: 'declareRegistrationFolderTerminated',
   classification: 'WRITE',
-  displayName: 'Passer à « Sorti de formation » le dossier de formation',
-  description: 'Enregistre la sortie de formation, avec son motif et sa date.',
+  displayName: "Passer un dossier de formation à l'état : sortie de formation",
+  description:
+    "Change l'état d'un dossier de formation vers : sortie de formation",
   audience: 'both',
   aiMetadata: {
     description:
@@ -20,18 +21,19 @@ export const declareRegistrationFolderTerminated = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de formation',
       required: true,
     }),
     date: Property.DateTime({
-      displayName: 'Date de sortie de formation',
+      displayName: 'Sortie de formation le',
+      description: 'Date au format YYYY-MM-DD.',
       required: false,
-      width: 'half',
       defaultValue: dayjs(new Date()).format('YYYY-MM-DD'),
     }),
     code: Property.Dropdown({
       auth: wedofAuth,
-      displayName: 'Motif de sortie',
+      displayName: 'Raison de la sortie de formation',
+      description: 'Sélectionner la raison de sortie de formation',
       required: true,
       refreshers: ['auth'],
       refreshOnSearch: false,
@@ -66,17 +68,13 @@ export const declareRegistrationFolderTerminated = createAction({
       },
     }),
     absenceDuration: Property.Number({
-      displayName: "Durée d'absence",
-      description: 'En heures. 0 si aucune absence.',
+      displayName: "durée d'absence",
+      description:
+        "La durée d'une éventuelle absence en heures. 0 si aucune absence.",
       required: false,
       defaultValue: 0,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'exit', display: 'section', label: 'Sortie de formation', icon: 'calendar', props: ['code', 'date', 'absenceDuration'] },
-  ],
   async run(context) {
     const message = {
       date: context.propsValue.date

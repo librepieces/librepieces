@@ -1,24 +1,42 @@
-export type Customer = {
+import { Paging } from './common';
+
+export interface Customer {
   id: number;
   name: string;
-  number?: string | null;
+  number?: string;
   active: boolean;
   billable_default: boolean;
-  note?: string | null;
+  note?: string;
   color: number;
-};
+}
 
-export type CustomerCreateRequest = {
+export interface CustomerCreateRequest {
   name: string;
   number?: string | null;
   active?: boolean;
   billable_default?: boolean;
   note?: string | null;
   color?: number;
-};
+}
 
-export type CustomerUpdateRequest = Partial<CustomerCreateRequest>;
-
-export type CustomerListFilter = {
+export interface CustomerUpdateRequest {
+  name?: string;
+  number?: string | null;
   active?: boolean;
-};
+  billable_default?: boolean;
+  note?: string | null;
+  color?: number;
+}
+
+export interface CustomerListFilter {
+  active?: boolean;
+}
+
+export interface CustomerListResponse {
+  paging: Paging;
+  customers: Customer[];
+}
+
+export interface CustomerSingleResponse {
+  customer: Customer;
+}

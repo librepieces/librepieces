@@ -7,7 +7,7 @@ export const sendPrivateMessage = createAction({
   auth: discourseAuth,
   name: 'send_private_message',
   classification: 'WRITE',
-  description: 'Send a private message to users, and optionally to groups.',
+  description: 'Send a private message in Discourse',
   audience: 'both',
   aiMetadata: {
     description:
@@ -16,31 +16,27 @@ export const sendPrivateMessage = createAction({
   },
   displayName: 'Send Private Message',
   props: {
-    target_recipients: Property.Array({
-      description: 'Usernames to send the message to.',
-      displayName: 'Users',
-      required: true,
-    }),
-    target_groups: Property.Array({
-      description: 'Group names as in the group URL, /g/<name>.',
-      displayName: 'Groups',
-      required: false,
-    }),
     title: Property.ShortText({
-      description: 'Subject line the recipients see.',
+      description: 'Title for the PM',
       displayName: 'Message Title',
       required: true,
     }),
     raw: Property.LongText({
-      description: 'Markdown, at least 10 characters on a default forum.',
+      description: 'Content of the message (Markdown)',
       displayName: 'Message Content',
       required: true,
     }),
+    target_recipients: Property.Array({
+      description: 'Usernames to send the PM to (one or more)',
+      displayName: 'Users',
+      required: true,
+    }),
+    target_groups: Property.Array({
+      description: 'Optional group names to also send the PM to',
+      displayName: 'Groups',
+      required: false,
+    }),
   },
-  propertyGroups: [
-    { key: 'recipients', display: 'section', label: 'Send to', icon: 'send', props: ['target_recipients', 'target_groups'] },
-    { key: 'message', display: 'section', label: 'Message', icon: 'text', props: ['title', 'raw'] },
-  ],
   outputSchema: discourseSchemas.createdPost,
   async run({ auth, propsValue }) {
     return discourseOps.sendPrivateMessage({

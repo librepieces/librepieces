@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from "@activepieces/pieces-framework";
+import { createAction, Property } from "@activepieces/pieces-framework";
 import { makeRequest } from "../common/client";
 import { AgentXAuth } from "../common/auth";
 import { HttpMethod } from "@activepieces/pieces-common";
@@ -9,28 +9,21 @@ export const findConversation = createAction({
   name: "find_conversation",
   classification: 'SEARCH',
   displayName: "Find Conversation",
-  description: "Find an agent's conversations by ID or name.",
+  description:
+    "Looks up an existing conversation by Agent ID (optionally by conversation ID or Name).",
   audience: 'both',
   aiMetadata: { description: "Lists conversations belonging to a specific AgentX agent (by agent ID); optionally filter to a single conversation by exact conversation ID, or by name (a partial, case-insensitive match against the name derived from the conversation's first message). Leave both filters blank to return all of the agent's conversations. Use this to resolve a conversation ID before sending or finding messages. Read-only and idempotent.", idempotent: true },
-  propertyGroups: [
-    { key: 'agent', display: 'section', label: 'Look in', icon: 'user', props: ['agentId'] },
-    { key: 'filters', display: 'section', label: 'Filter by', icon: 'filter', props: ['filtersInfo', 'conversationId', 'conversationName'] },
-  ],
   props: {
     agentId: AgentIdDropdown,
-    filtersInfo: Property.MarkDown({
-      value: 'Leave both blank to list every conversation.',
-      variant: MarkdownVariant.INFO,
-    }),
     conversationId: Property.ShortText({
       displayName: "Conversation ID",
-      description: "Exact ID of the conversation.",
+      description: "Search by exact Conversation ID.",
       required: false,
     }),
     conversationName: Property.ShortText({
-      displayName: "Conversation Name",
-      description: "Text from the first 30 characters of the first message.",
-      placeholder: "refund",
+      displayName: "Conversation Name,tittle or ID",
+      description:
+        "Search conversation by its name (derived from the first message).",
       required: false,
     }),
   },
@@ -60,11 +53,17 @@ export const findConversation = createAction({
 
     const conversationsWithName = conversations.map(addName);
 
-    return conversationsWithName.filter(
-      (c) =>
-        (!conversationId || c.id === conversationId || c._id === conversationId) &&
-        (!conversationName ||
-          c.name.toLowerCase().includes(conversationName.toLowerCase()))
-    );
+    if (conversationName) {
+      return conversationsWithName.filter((c) =>
+        c.name.toLowerCase().includes(conversationName.toLowerCase())
+      );
+    }
+    if (conversationId) {
+      return conversationsWithName.filter(
+        (c) => c.id === conversationId || c._id === conversationId
+      );
+    }
+
+    return conversationsWithName;
   },
 });

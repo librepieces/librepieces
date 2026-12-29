@@ -15,8 +15,7 @@ export const downloadAttachmentAction = createAction({
 	props: {
 		attachmentId: Property.ShortText({
 			displayName: 'Attachment ID',
-			description: 'Use List Attachments to find it.',
-			placeholder: 'att123456789',
+			description: 'ID of the attachment to download. Use "List Attachments" to look up IDs.',
 			required: true,
 		}),
 	},

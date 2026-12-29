@@ -71,15 +71,3 @@ export const PlatformAppConnectionOwnersResponse = z.object({
 export type PlatformAppConnectionOwnersResponse = z.infer<typeof PlatformAppConnectionOwnersResponse>
 
 export const MAX_PLATFORM_APP_CONNECTION_OWNERS = 1000
-
-export const PieceConnectionCount = z.object({
-    pieceName: z.string(),
-    total: z.number(),
-    errorCount: z.number(),
-})
-export type PieceConnectionCount = z.infer<typeof PieceConnectionCount>
-
-export const ListPieceConnectionCountsResponse = z.object({
-    data: z.array(PieceConnectionCount),
-})
-export type ListPieceConnectionCountsResponse = z.infer<typeof ListPieceConnectionCountsResponse>

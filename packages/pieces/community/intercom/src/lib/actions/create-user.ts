@@ -17,18 +17,16 @@ export const createUserAction = createAction({
 			displayName: 'Email',
 			required: true,
 		}),
-		name: Property.ShortText({
-			displayName: 'Full Name',
+		createdAt: Property.DateTime({
+			displayName: 'Created At',
 			required: false,
-			width: 'half',
 		}),
 		userId: Property.ShortText({
 			displayName: 'User ID',
 			required: false,
-			width: 'half',
 		}),
-		createdAt: Property.DateTime({
-			displayName: 'Signed Up At',
+		name: Property.ShortText({
+			displayName: 'Full Name',
 			required: false,
 		}),
 		customAttributes: Property.Object({
@@ -36,22 +34,6 @@ export const createUserAction = createAction({
 			required: false,
 		}),
 	},
-	propertyGroups: [
-		{
-			key: 'user',
-			display: 'section',
-			label: 'User',
-			icon: 'user',
-			props: ['email', 'name', 'userId'],
-		},
-		{
-			key: 'details',
-			display: 'section',
-			label: 'Details',
-			icon: 'sliders',
-			props: ['createdAt', 'customAttributes'],
-		},
-	],
 	outputSchema: contactOutputSchema,
 	async run(context) {
 		const client = await intercomClient(context.auth);

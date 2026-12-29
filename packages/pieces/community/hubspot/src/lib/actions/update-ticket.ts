@@ -1,4 +1,3 @@
-import { propertyValue } from '../common/property-value';
 import { createAction, Property } from '@activepieces/pieces-framework';
 import { Client } from '@hubspot/api-client';
 
@@ -110,7 +109,8 @@ Pick more under **Advanced**.`,
             if ((Array.isArray(value) && value.length === 0)) {
                 return;  
 			}
-            ticketProperties[key] = propertyValue.format({ name: key, value });
+            // Format values if they are arrays
+            ticketProperties[key] = Array.isArray(value) ? value.join(';') : value;
         });
 
         const client = new Client({ accessToken: getHubspotAccessToken(context.auth) });

@@ -1,10 +1,22 @@
-import { createTrigger, TriggerStrategy } from '@activepieces/pieces-framework';
+import {
+  DedupeStrategy,
+  Polling,
+  pollingHelper,
+} from '@activepieces/pieces-common';
+import {
+  createTrigger,
+  TriggerStrategy,
+  AppConnectionValueForAuthProperty,
+} from '@activepieces/pieces-framework';
+import dayjs from 'dayjs';
+import { getNotionToken, NotionAuthValue, notionCommon } from '../common';
+import { Client } from '@notionhq/client';
 import { notionAuth } from '../auth';
-import { notionDatabasePolling } from '../common/database-polling';
-import { notionProps } from '../common/props';
+import { isNil } from '@activepieces/pieces-framework';
 import { newDatabaseItemTriggerOutputSchema } from '../output-schemas';
+import { enrichPage } from '../common/enrich-page';
 
-export const newDatabaseItemTrigger = createTrigger({
+export const newDatabaseItem = createTrigger({
   auth: notionAuth,
   name: 'new_database_item',
   classification: 'READ',
@@ -15,7 +27,7 @@ export const newDatabaseItemTrigger = createTrigger({
       'Fires when a new item (row) is created in the selected Notion database, emitting the new page. Use to start a workflow whenever a record is added to a specific database.',
   },
   props: {
-    database_id: notionProps.databaseId({ required: true }),
+    database_id: notionCommon.database_id,
   },
   outputSchema: newDatabaseItemTriggerOutputSchema,
   sampleData: {
@@ -106,30 +118,89 @@ export const newDatabaseItemTrigger = createTrigger({
 
   type: TriggerStrategy.POLLING,
   async test(ctx) {
-    return await notionDatabasePolling.test({
-      auth: ctx.auth,
-      databaseId: ctx.propsValue.database_id ?? '',
-      timestamp: 'created_time',
-    });
+    return await pollingHelper.test(polling, ctx);
   },
   async onEnable(ctx) {
-    await notionDatabasePolling.onEnable({
-      auth: ctx.auth,
-      databaseId: ctx.propsValue.database_id ?? '',
-      timestamp: 'created_time',
-      store: ctx.store,
-      isRepublish: ctx.isRepublish,
-    });
+    await pollingHelper.onEnable(polling, ctx);
   },
-  async onDisable() {
-    return;
+  async onDisable(ctx) {
+    await pollingHelper.onDisable(polling, ctx);
   },
   async run(ctx) {
-    return await notionDatabasePolling.run({
-      auth: ctx.auth,
-      databaseId: ctx.propsValue.database_id ?? '',
-      timestamp: 'created_time',
-      store: ctx.store,
-    });
+    return await pollingHelper.poll(polling, ctx);
   },
 });
+
+const polling: Polling<
+  AppConnectionValueForAuthProperty<typeof notionAuth>,
+  { database_id: string | undefined }
+> = {
+  strategy: DedupeStrategy.LAST_ITEM,
+  items: async ({ auth, propsValue, lastItemId }) => {
+    const lastItem = lastItemId as string;
+    let lastCreatedDate: string | null;
+
+    if (lastItem) {
+      const lastUpdatedEpochMS = Number(lastItem.split('|')[1]);
+      lastCreatedDate = dayjs(lastUpdatedEpochMS).toISOString();
+    } else {
+      lastCreatedDate = lastItem;
+    }
+
+    const items = await getResponse(
+      auth,
+      propsValue.database_id!,
+      lastCreatedDate
+    );
+    return items.map((item: any) => {
+      const object = item as { created_time: string; id: string };
+      return {
+        id: object.id + '|' + dayjs(object.created_time).valueOf(),
+        data: enrichPage(item),
+      };
+    });
+  },
+};
+
+const getResponse = async (
+  authentication: NotionAuthValue,
+  database_id: string,
+  startDate: string | null
+) => {
+  const notion = new Client({
+    auth: getNotionToken(authentication),
+    notionVersion: '2022-02-22',
+  });
+  let cursor;
+  let hasMore = true;
+  const results = [];
+
+  do {
+    const response = await notion.databases.query({
+      start_cursor: cursor,
+      database_id,
+      filter:
+        startDate == null
+          ? undefined
+          : {
+              timestamp: 'created_time',
+              created_time: {
+                on_or_after: startDate,
+              },
+            },
+      sorts: [
+        {
+          timestamp: 'created_time',
+          direction: 'descending',
+        },
+      ],
+    });
+
+    hasMore = response.has_more;
+    cursor = response.next_cursor ?? undefined;
+
+    results.push(...response.results);
+  } while (hasMore && !isNil(startDate));
+
+  return results;
+};

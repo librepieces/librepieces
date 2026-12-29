@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const upsertTeam = createAction({
   auth: villageAuth,
@@ -17,7 +15,6 @@ export const upsertTeam = createAction({
       'Create a team, or update an existing one when a team with the same name already exists since the team ID is derived from the name. Idempotent by stable name: repeating the same name and fields converges to one team rather than creating duplicates (updating requires admin permission on that team).',
     idempotent: true,
   },
-  outputSchema: villageSchemas.upsertTeamOrGroup,
   props: {
     name: Property.ShortText({
       displayName: 'Name',
@@ -34,14 +31,14 @@ export const upsertTeam = createAction({
     const { name, logo } = context.propsValue;
 
     const body: Record<string, unknown> = { name };
-    if (typeof logo === 'string' && logo.trim().length > 0) body['logo'] = logo.trim();
+    if (logo !== undefined) body['logo'] = logo;
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/teams`,
+      url: `${VILLAGE_API_BASE_URL}/v2/teams`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body,
     });
-    return response;
+    return response.body;
   },
 });

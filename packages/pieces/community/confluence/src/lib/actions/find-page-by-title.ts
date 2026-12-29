@@ -13,15 +13,11 @@ export const findPageByTitleAction = createAction({
 	description: 'Finds a page by exact title, optionally scoped to a space.',
 	audience: 'human',
 	aiMetadata: { description: 'Looks up Confluence pages by exact title, optionally restricted to one space, returning matches plus a found flag and count. Use to resolve a page title to its ID before reading or updating it. Match is exact (not fuzzy); for keyword or broader queries use Search Content (CQL) instead. Read-only and idempotent.', idempotent: true },
-	propertyGroups: [
-		{ key: 'search', display: 'section', label: 'Search', icon: 'filter', props: ['spaceId', 'title'] },
-	],
 	props: {
-		spaceId: confluenceProps.spaceId({ required: false, description: 'Empty: search every space.' }),
+		spaceId: confluenceProps.spaceId({ required: false }),
 		title: Property.ShortText({
 			displayName: 'Title',
-			description: 'Must match the page title exactly.',
-			placeholder: 'Q3 Release Notes',
+			description: 'Exact title to match.',
 			required: true,
 		}),
 	},

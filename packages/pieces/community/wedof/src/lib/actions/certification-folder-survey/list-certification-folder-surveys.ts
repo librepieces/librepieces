@@ -10,8 +10,8 @@ import { HttpMethod, QueryParams, httpClient } from '@activepieces/pieces-common
     auth: wedofAuth,
     name: 'listCertificationFolderSurveys',
     classification: 'SEARCH',
-    displayName: 'Lister les enquêtes',
-    description: "Récupère les enquêtes de votre organisme, avec filtres et tri.",
+    displayName: 'Liste les enquêtes selon des critères',
+    description: "Récupérer l'ensemble des enquêtes de l'organisme de l'utilisateur connecté",
     audience: 'both',
     aiMetadata: {
       description:
@@ -21,41 +21,41 @@ import { HttpMethod, QueryParams, httpClient } from '@activepieces/pieces-common
     props: {
       certifInfo: Property.ShortText({
         displayName: 'N° certifInfo',
-        description: 'Ne garde que les enquêtes de cette certification.',
+        description: "Permet de n'obtenir que les enquêtes liées à la certification considérée",
         required: false,
       }),
       limit: Property.ShortText({
-        displayName: 'Nombre de résultats',
-        description: 'Maximum par page.',
+        displayName: "Nombre d'enquêtes",
+        description: "Nombre d'éléments retourné par requête - par défaut 100",
         required: false,
-        width: 'half',
       }),
       order: Property.StaticDropdown({
-        displayName: 'Ordre de tri',
+        displayName: "Ordre",
+        description: "Tri les résultats par ordre ascendant ou descendant",
         required: false,
         options: {
           options: [
             {
               value: 'asc',
-              label: 'Croissant',
+              label: 'Ascendant',
             },
             {
               value: 'desc',
-              label: 'Décroissant',
+              label: 'Descendant',
             },
           ],
           disabled: false,
         },
       }),
       page: Property.Number({
-        displayName: 'N° de page',
+        displayName: 'N° de page de la requête',
+        description: 'Par défaut : 1',
         defaultValue: 1,
         required: false,
-        width: 'half',
       }),
       state: Property.StaticDropdown({
-        displayName: 'État',
-        description: 'Ne garde que les enquêtes à cet état.',
+        displayName: "Etat",
+        description: "Permet de n'obtenir que les enquêtes en fonction de l'état considéré",
         required: false,
         options: {
           options: [
@@ -85,10 +85,6 @@ import { HttpMethod, QueryParams, httpClient } from '@activepieces/pieces-common
       }),
     },
   
-    propertyGroups: [
-      { key: 'filters', display: 'section', label: 'Filtres', icon: 'filter', props: ['certifInfo', 'state'] },
-      { key: 'results', display: 'section', label: 'Tri et résultats', icon: 'sliders', props: ['order', 'limit', 'page'] },
-    ],
     async run(context) {
       const params = {
         certifInfo: context.propsValue.certifInfo ?? null,

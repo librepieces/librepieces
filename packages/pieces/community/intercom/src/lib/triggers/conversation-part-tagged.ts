@@ -11,13 +11,13 @@ import { conversationPartTaggedTriggerOutputSchema } from '../output-schemas';
 export const conversationPartTagged = createTrigger({
   name: 'conversationPartTagged',
   classification: 'READ',
-  displayName: 'Tag Added to Conversation Message',
-  description: 'Triggers when a message in a conversation is tagged.',
+  displayName: 'Tag added to a conversation part',
+  description: 'Triggers when a conversation part is tagged.',
   aiMetadata: {
     description: 'Fires when a tag is applied to an individual part (message) within a conversation in Intercom. An optional Tag input limits the trigger to a specific tag; if left empty it fires for any tag added to a conversation part. Outputs the affected conversation and the tag that was added.',
   },
   props: {
-    tagId: tagIdProp({ displayName: 'Tag', required: false, description: 'Leave empty to trigger on any tag.' }),
+    tagId: tagIdProp('Tag', false),
   },
   outputSchema: conversationPartTaggedTriggerOutputSchema,
   auth: intercomAuth,

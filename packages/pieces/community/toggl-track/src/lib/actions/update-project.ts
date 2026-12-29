@@ -1,7 +1,6 @@
 import {
   createAction,
   isNil,
-  MarkdownVariant,
   Property,
 } from '@activepieces/pieces-framework';
 import { togglTrackAuth } from '../auth';
@@ -25,83 +24,52 @@ export const updateProject = createAction({
   props: {
     workspace_id: togglCommon.workspace_id,
     project_id: togglCommon.project_id,
-    changes_info: Property.MarkDown({
-      value: 'Fields left empty keep their current value.',
-      variant: MarkdownVariant.INFO,
-    }),
     name: Property.ShortText({
       displayName: 'New Name',
-      description: 'New name for the project.',
-      placeholder: 'Website Redesign',
+      description: 'Leave empty to keep the current name.',
       required: false,
     }),
     client_id: togglCommon.client_id,
-    color: Property.ShortText({
-      displayName: 'Project Color',
-      description: 'Hex color code.',
-      placeholder: '#06aaf5',
-      required: false,
-    }),
     is_private: togglCommon.updateFlag({
       displayName: 'Private',
-      description: 'Only project members can see it.',
+      description: 'Whether the project is private.',
+    }),
+    billable: togglCommon.updateFlag({
+      displayName: 'Billable',
+      description: 'Whether the project is billable. (Premium feature)',
     }),
     active: togglCommon.updateFlag({
       displayName: 'Active',
       description: 'No archives the project, Yes restores it.',
     }),
-    billable: togglCommon.updateFlag({
-      displayName: 'Billable',
-      description: 'Time tracked on it is billable. Paid plans only.',
+    color: Property.ShortText({
+      displayName: 'Project Color',
+      description:
+        'Hex color like #ff0000. Leave empty to keep the current color.',
+      required: false,
     }),
     estimated_hours: Property.Number({
       displayName: 'Estimated Hours',
-      description: 'Hours you expect the project to take. Paid plans only.',
+      description: 'Leave empty to keep the current estimate. (Premium feature)',
       required: false,
     }),
     rate: Property.Number({
       displayName: 'Hourly Rate',
-      description: 'Per hour, in the workspace currency. Paid Classic plans only.',
+      description:
+        'Leave empty to keep it. Premium, Toggl Track (Classic) only.',
       required: false,
     }),
     start_date: Property.ShortText({
       displayName: 'Start Date',
-      description: 'First day of the project.',
-      placeholder: 'YYYY-MM-DD',
+      description: 'Start date of the project timeframe (YYYY-MM-DD).',
       required: false,
-      width: 'half',
     }),
     end_date: Property.ShortText({
       displayName: 'End Date',
-      description: 'Last day of the project.',
-      placeholder: 'YYYY-MM-DD',
+      description: 'End date of the project timeframe (YYYY-MM-DD).',
       required: false,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    {
-      key: 'project',
-      display: 'section',
-      label: 'Project to update',
-      icon: 'file',
-      props: ['workspace_id', 'project_id'],
-    },
-    {
-      key: 'changes',
-      display: 'section',
-      label: 'Changes',
-      icon: 'sliders',
-      props: ['changes_info', 'name', 'client_id', 'color', 'is_private', 'active', 'billable', 'estimated_hours', 'rate'],
-    },
-    {
-      key: 'timeframe',
-      display: 'section',
-      label: 'Timeframe',
-      icon: 'calendar',
-      props: ['start_date', 'end_date'],
-    },
-  ],
   outputSchema: togglOutputSchemas.project,
   async run(context) {
     const { name, color, estimated_hours, rate, start_date, end_date } =

@@ -1,4 +1,5 @@
-import { createPiece } from '@activepieces/pieces-framework';
+import { createPiece, PieceAuth } from '@activepieces/pieces-framework';
+import { ScrapelessValidator } from './lib/utils/validator';
 import { googleSearchApi } from './lib/actions/google-search-api';
 import { crawlScrapeApi } from './lib/actions/crawl-scrape';
 import { crawlCrawlApi } from './lib/actions/crawl-crawl';
@@ -8,14 +9,12 @@ import { createCustomApiCallAction } from '@activepieces/pieces-common';
 import { PieceCategory } from '@activepieces/pieces-framework';
 import { scrapelessApiAuth } from './lib/auth';
 
-const scrapelessBaseUrl = 'https://api.scrapeless.com/api/v1';
-
 export const scrapeless = createPiece({
   displayName: 'Scrapeless',
   description:
     'Scrapeless is an all-in-one and highly scalable web scraping toolkit for enterprises and developers.',
   auth: scrapelessApiAuth,
-  minimumSupportedRelease: '0.88.2',
+  minimumSupportedRelease: '0.36.1',
   logoUrl: 'https://cdn.activepieces.com/pieces/scrapeless.png',
   categories:[PieceCategory.PRODUCTIVITY],
   authors: ['sunorains'],
@@ -27,13 +26,7 @@ export const scrapeless = createPiece({
     universalScrapingApi,
     createCustomApiCallAction({
       auth:scrapelessApiAuth,
-      baseUrl:()=>scrapelessBaseUrl,
-      props: {
-        url: {
-          description: `Full URL, or a path relative to ${scrapelessBaseUrl}`,
-          placeholder: '/me',
-        },
-      },
+      baseUrl:()=>'https://api.scrapeless.com/api/v1',
       authMapping:async(auth)=>{
         return{
           'x-api-token':auth.secret_text

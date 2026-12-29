@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { snowflakeAuth } from '../auth';
 import { snowflakeCommonProps, toAuthValue, withSnowflake } from '../common';
 import { mapCopyFile } from '../common/mappers';
@@ -13,7 +9,8 @@ export const loadDataFromStageAction = createAction({
   name: 'load_data_from_stage',
   classification: 'WRITE',
   displayName: 'Load Data from Stage',
-  description: 'Load files from a Snowflake stage into a table with COPY INTO.',
+  description:
+    'Load data into a Snowflake table from a named internal or external stage using COPY INTO.',
   audience: 'human',
   aiMetadata: {
     description:
@@ -22,29 +19,6 @@ export const loadDataFromStageAction = createAction({
   },
   outputSchema: legacyLoadOutputSchema,
   auth: snowflakeAuth,
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'inbox',
-      props: ['database', 'schema', 'table'],
-    },
-    {
-      key: 'source',
-      display: 'section',
-      label: 'Source Files',
-      icon: 'file',
-      props: ['stage_path', 'file_format_type', 'file_pattern', 'on_error'],
-    },
-    {
-      key: 'csv',
-      display: 'section',
-      label: 'CSV Options',
-      icon: 'sliders',
-      props: ['csv_note', 'skip_header', 'error_on_column_count_mismatch'],
-    },
-  ],
   props: {
     database: snowflakeCommonProps.database,
     schema: snowflakeCommonProps.schema,
@@ -52,20 +26,24 @@ export const loadDataFromStageAction = createAction({
     stage_path: Property.ShortText({
       displayName: 'Stage Path',
       description:
-        'A named stage, then an optional folder. @~ and @% are not supported.',
-      placeholder: '@my_stage/data/',
+        'Path to the Snowflake stage (a staging area that holds files before loading). ' +
+        'For **internal stages**: use `@stage_name` or `@schema.stage_name/folder/`. ' +
+        'For **external stages** (S3, GCS, Azure): use `@schema.stage_name/prefix/`. ' +
+        'Example: `@my_stage/data/`. ' +
+        'You can find your stage names under **Data → Databases → [your database] → Stages**.',
       required: true,
     }),
     file_format_type: Property.StaticDropdown({
       displayName: 'File Format',
+      description: 'The file format of the data files in the stage.',
       required: true,
       defaultValue: 'CSV',
       options: {
         options: [
           { label: 'CSV', value: 'CSV' },
           { label: 'JSON', value: 'JSON' },
-          { label: 'Parquet', value: 'PARQUET' },
-          { label: 'Avro', value: 'AVRO' },
+          { label: 'PARQUET', value: 'PARQUET' },
+          { label: 'AVRO', value: 'AVRO' },
           { label: 'ORC', value: 'ORC' },
           { label: 'XML', value: 'XML' },
         ],
@@ -74,40 +52,35 @@ export const loadDataFromStageAction = createAction({
     file_pattern: Property.ShortText({
       displayName: 'File Pattern',
       description:
-        'Regex on file names. Empty: load every file under the stage path.',
-      placeholder: '.*\\.csv',
+        'Optional regular expression to load only files whose names match the pattern (e.g. `.*\\.csv` loads only `.csv` files, `sales_2024.*` loads files that start with `sales_2024`). Leave empty to load all files in the stage path.',
       required: false,
-    }),
-    on_error: Property.StaticDropdown({
-      displayName: 'On Error',
-      description: 'What to do when a row cannot be loaded.',
-      required: false,
-      defaultValue: 'ABORT_STATEMENT',
-      options: {
-        options: [
-          { label: 'Stop the load', value: 'ABORT_STATEMENT' },
-          { label: 'Skip bad rows', value: 'CONTINUE' },
-          { label: 'Skip the whole file', value: 'SKIP_FILE' },
-        ],
-      },
-    }),
-    csv_note: Property.MarkDown({
-      value:
-        'These options are for CSV files. Keep Skip Header Rows at 0 for other formats.',
-      variant: MarkdownVariant.INFO,
     }),
     skip_header: Property.Number({
       displayName: 'Skip Header Rows',
-      description: 'Rows to skip at the top of each file, 0 to 1000.',
+      description:
+        'Number of rows to skip at the top of each CSV file (e.g. `1` to skip a column-header row). Only applies to CSV files. Defaults to 0.',
       required: false,
       defaultValue: 0,
     }),
     error_on_column_count_mismatch: Property.Checkbox({
       displayName: 'Fail on Column Count Mismatch',
       description:
-        'Stop the load when a file has a different number of columns.',
+        'When enabled, the load fails if the number of columns in a file does not match the number of columns in the target table. Disable to allow files with fewer columns. Only applies to CSV files.',
       required: false,
       defaultValue: true,
+    }),
+    on_error: Property.StaticDropdown({
+      displayName: 'On Error',
+      description: 'What to do when a row fails validation during loading.',
+      required: false,
+      defaultValue: 'ABORT_STATEMENT',
+      options: {
+        options: [
+          { label: 'Abort statement (default)', value: 'ABORT_STATEMENT' },
+          { label: 'Continue (skip bad rows)', value: 'CONTINUE' },
+          { label: 'Skip file', value: 'SKIP_FILE' },
+        ],
+      },
     }),
   },
   async run(context) {

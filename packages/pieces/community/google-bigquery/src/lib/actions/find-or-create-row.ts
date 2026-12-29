@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { httpClient, HttpMethod } from '@activepieces/pieces-common';
 import {
   bigQueryAuth,
@@ -22,7 +18,7 @@ interface QueryResponse {
   jobComplete: boolean;
   schema?: { fields: BQField[] };
   rows?: BQRow[];
-  jobReference: { projectId: string; jobId: string; location?: string };
+  jobReference: { projectId: string; jobId: string };
 }
 
 interface InsertResponse {
@@ -36,7 +32,7 @@ export const findOrCreateRowAction = createAction({
   auth: bigQueryAuth,
   name: 'find_or_create_row',
   classification: 'WRITE',
-  displayName: 'Find or Create Row',
+  displayName: 'Find or Create Record',
   description:
     'Searches for a row matching a WHERE clause. If found, returns it. If not found, inserts the provided row data and returns that.',
   audience: 'both',
@@ -51,52 +47,23 @@ export const findOrCreateRowAction = createAction({
     table_id: tableIdProp,
     where_clause: Property.LongText({
       displayName: 'WHERE Clause',
-      description: 'SQL condition, without the WHERE keyword.',
-      placeholder: "email = 'jane@example.com'",
+      description:
+        'SQL condition to search for an existing row. Do not include WHERE. Example: `email = "user@example.com"`',
       required: true,
     }),
-    create_info: Property.MarkDown({
-      value: 'Inserted only when no row matches the condition.',
-      variant: MarkdownVariant.INFO,
-    }),
     create_data: Property.Json({
-      displayName: 'Column Values',
+      displayName: 'Row to Create (if not found)',
       description:
-        'JSON object, e.g. {"email": "jane@example.com", "name": "Jane"}',
+        'A JSON object of column/value pairs to insert if no matching row exists. Example: `{"email": "user@example.com", "name": "Alice"}`',
       required: true,
     }),
     location: Property.ShortText({
       displayName: 'Location',
       description:
-        'Where the dataset lives. Empty: detected from the tables used.',
-      placeholder: 'US',
+        'Dataset location (e.g. US, EU). Leave blank to use the default.',
       required: false,
-      advanced: true,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'file',
-      props: ['project_id', 'dataset_id', 'table_id'],
-    },
-    {
-      key: 'find',
-      display: 'section',
-      label: 'Row to Find',
-      icon: 'filter',
-      props: ['where_clause'],
-    },
-    {
-      key: 'create',
-      display: 'section',
-      label: 'Row to Create',
-      icon: 'text',
-      props: ['create_info', 'create_data'],
-    },
-  ],
   async run(context) {
     const {
       project_id,
@@ -133,7 +100,7 @@ export const findOrCreateRowAction = createAction({
         token,
         project_id as string,
         findResult.jobReference.jobId,
-        location || findResult.jobReference.location
+        (location as string) ?? undefined
       );
       findResult = { ...polled, jobReference: findResult.jobReference };
       schema = polled.schema?.fields ?? schema;

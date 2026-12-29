@@ -34,7 +34,6 @@ import {
 } from '@/lib/navigation-utils';
 
 import { captchaUtils } from '../utils/captcha-utils';
-import { SignInRefusal, signInRefusal } from '../utils/sign-in-refusal';
 
 import { TurnstileWidget } from './auth-landing/turnstile-widget';
 import { useCaptcha } from './auth-landing/use-captcha';
@@ -47,17 +46,13 @@ const SignInSchema = z.object({
 
 type SignInSchema = z.infer<typeof SignInSchema>;
 
-const SignInForm = ({
-  defaultEmail,
-  onForgotPassword,
-  onRefused,
-}: SignInFormProps) => {
+const SignInForm = ({ onForgotPassword }: SignInFormProps) => {
   const [showCheckYourEmailNote, setShowCheckYourEmailNote] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const form = useForm<SignInSchema>({
     resolver: zodResolver(SignInSchema),
     defaultValues: {
-      email: defaultEmail,
+      email: '',
       password: '',
     },
     mode: 'onChange',
@@ -138,12 +133,8 @@ const SignInForm = ({
             break;
           }
           case ErrorCode.SIGN_IN_METHOD_NOT_ALLOWED: {
-            signInRefusal.showEmailRefusal({
-              error,
-              email: form.getValues().email,
-              onRefused,
-              onUnreadable: (message) =>
-                form.setError('root.serverError', { message }),
+            form.setError('root.serverError', {
+              message: t("Your organization doesn't allow this sign-in method"),
             });
             break;
           }
@@ -302,7 +293,5 @@ SignInForm.displayName = 'SignIn';
 export { SignInForm };
 
 type SignInFormProps = {
-  defaultEmail: string;
   onForgotPassword?: () => void;
-  onRefused: (refusal: SignInRefusal) => void;
 };

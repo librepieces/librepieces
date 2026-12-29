@@ -18,10 +18,7 @@ export const deleteOpportunityAction = createAction({
     idempotent: false,
   },
   props: {
-    id: {
-      ...flowluCommon.opportunity_id(true),
-      description: 'The opportunity to delete permanently.',
-    },
+    id: flowluCommon.opportunity_id(true),
   },
   outputSchema: deletedEnvelopeOutputSchema,
   async run(context) {

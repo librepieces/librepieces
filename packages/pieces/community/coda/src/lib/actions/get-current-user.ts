@@ -9,7 +9,7 @@ export const getCurrentUserAction = createAction({
 	name: 'get_current_user',
 	classification: 'READ',
 	displayName: 'Get Current User',
-	description: 'Gets the Coda account and workspace behind the connection.',
+	description: 'Returns the Coda account and workspace that the connected API token belongs to.',
 	audience: 'both',
 	aiMetadata: {
 		description: 'Returns the name, login email and workspace of the Coda account behind this connection, and whether the token is limited to some docs. Use to confirm which account you are acting as. Read-only and idempotent.',

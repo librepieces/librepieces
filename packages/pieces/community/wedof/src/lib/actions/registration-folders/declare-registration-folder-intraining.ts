@@ -8,8 +8,8 @@ export const declareRegistrationFolderIntraining = createAction({
   auth: wedofAuth,
   name: 'declareRegistrationFolderIntraining',
   classification: 'WRITE',
-  displayName: 'Passer à « En formation » le dossier de formation',
-  description: "Enregistre l'entrée en formation du dossier de formation.",
+  displayName: "Passer un dossier de formation à l'état : En formation",
+  description: "Change l'état d'un dossier de formation vers : En formation",
   audience: 'both',
   aiMetadata: {
     description:
@@ -20,18 +20,15 @@ export const declareRegistrationFolderIntraining = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de formation',
       required: true,
     }),
     date: Property.DateTime({
-      displayName: "Date d'entrée en formation",
+      displayName: 'Entrée en formation le',
+      description: 'Date au format YYYY-MM-DD.',
       required: false,
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'entry', display: 'section', label: 'Entrée en formation', icon: 'calendar', props: ['date'] },
-  ],
   async run(context) {
     const message = {
       date: context.propsValue.date

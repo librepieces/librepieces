@@ -8,7 +8,8 @@ export const getCertificationFolder = createAction({
   name: 'getCertificationFolder',
   classification: 'READ',
   displayName: 'Récupérer un dossier de certification',
-  description: 'Récupère un dossier de certification à partir de son numéro.',
+  description:
+    'Récupérer un dossier de certification à partir de son n° de dossier',
   audience: 'both',
   aiMetadata: {
     description:
@@ -19,7 +20,7 @@ export const getCertificationFolder = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de certification',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de certification',
       required: true,
     }),
   },

@@ -3,10 +3,11 @@ import { ScrapelessValidator } from './utils/validator';
 
 export const scrapelessApiAuth = PieceAuth.SecretText({
   displayName: 'API Key',
-  description: 'Copy your API key from the API key settings in the [Scrapeless dashboard](https://app.scrapeless.com).',
+  description: `You can obtain your API key from [Dashboard](https://app.scrapeless.com).`,
   required: true,
   validate: async ({ auth }) => {
     try {
+      // Validate API key format first
       const formatValidation = await ScrapelessValidator.validateApiKey(auth);
       if (!formatValidation.isValid) {
         return {

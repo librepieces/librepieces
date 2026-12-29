@@ -23,52 +23,26 @@ export const findUser = createAction({
     organization_id: togglCommon.organization_id,
     search_term: Property.ShortText({
       displayName: 'Name or Email',
-      description: "Part of the user's name or email.",
-      placeholder: 'jane@example.com',
+      description: 'The name or email of the user to find.',
       required: false,
     }),
     active: Property.Checkbox({
       displayName: 'Active Users Only',
-      description: 'Only active users. Unchecked returns everyone.',
+      description: 'Return only active users.',
       required: false,
       defaultValue: true,
     }),
     page: Property.Number({
       displayName: 'Page Number',
-      description: 'Empty: first page on Classic, all results on Toggl 2.0.',
+      description: 'Page number for pagination.',
       required: false,
-      width: 'half',
     }),
     per_page: Property.Number({
       displayName: 'Items Per Page',
-      description: 'Results per page. Toggl 2.0: only with Page Number.',
+      description: 'Number of items per page.',
       required: false,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    {
-      key: 'where',
-      display: 'section',
-      label: 'Organization',
-      icon: 'users',
-      props: ['workspace_id', 'organization_id'],
-    },
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['search_term', 'active'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['page', 'per_page'],
-    },
-  ],
   outputSchema: togglOutputSchemas.userList,
   async run(context) {
     const { search_term, active, page, per_page } = context.propsValue;
@@ -102,7 +76,8 @@ export const findUser = createAction({
     });
     const queryParams: QueryParams = {};
     if (search_term) queryParams['search'] = search_term;
-    if (active) queryParams['active'] = 'true';
+    if (active !== undefined && active !== null)
+      queryParams['active'] = active.toString();
     if (page) queryParams['page'] = page.toString();
     if (per_page) queryParams['per_page'] = per_page.toString();
 

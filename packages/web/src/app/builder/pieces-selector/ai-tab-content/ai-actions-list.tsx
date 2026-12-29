@@ -12,7 +12,6 @@ import { useTelemetry } from '@/components/providers/telemetry-provider';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   PieceSelectorOperation,
-  pieceSelectorUtils,
   StepMetadataWithSuggestions,
   usePieceSearchContext,
 } from '@/features/pieces';
@@ -27,6 +26,16 @@ type AIPieceActionsListProps = {
   hidePieceIconAndDescription: boolean;
   stepMetadataWithSuggestions: StepMetadataWithSuggestions;
   operation: PieceSelectorOperation;
+};
+
+const ACTION_ICON_MAP: Record<string, string> = {
+  run_agent: 'https://cdn.activepieces.com/pieces/new-core/agent.svg',
+  generateImage: 'https://cdn.activepieces.com/pieces/new-core/image-ai.svg',
+  askAi: 'https://cdn.activepieces.com/pieces/new-core/text-ai.svg',
+  summarizeText: 'https://cdn.activepieces.com/pieces/new-core/text-ai.svg',
+  classifyText: 'https://cdn.activepieces.com/pieces/new-core/text-ai.svg',
+  extractStructuredData:
+    'https://cdn.activepieces.com/pieces/new-core/utility-ai.svg',
 };
 
 export const AIPieceActionsList: React.FC<AIPieceActionsListProps> = ({
@@ -54,9 +63,7 @@ export const AIPieceActionsList: React.FC<AIPieceActionsListProps> = ({
         {aiActions.map((item, index) => {
           const actionIcon =
             item.type === FlowActionType.PIECE
-              ? pieceSelectorUtils.getAiActionLogoUrl(
-                  item.actionOrTrigger.name,
-                ) ?? stepMetadataWithSuggestions.logoUrl
+              ? ACTION_ICON_MAP[item.actionOrTrigger.name]
               : 'https://cdn.activepieces.com/pieces/new-core/image-ai.svg';
           return (
             <AIActionItem

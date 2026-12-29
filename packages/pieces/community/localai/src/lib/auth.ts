@@ -13,7 +13,7 @@ export const localaiAuth = PieceAuth.CustomAuth({
         'The address of your LocalAI server, for example http://localhost:8080/v1. It must be reachable from Activepieces.',
       required: true,
     }),
-    access_token: PieceAuth.SecretText({
+    access_token: Property.ShortText({
       displayName: 'Access Token',
       description:
         'One of the API keys your server was started with (--api-keys or API_KEY). Leave empty if the server has no keys.',

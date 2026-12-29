@@ -18,6 +18,9 @@ async function getModifyTime({ client, file, protocol, directory, serverCanTimes
   if (!isNil(ftpFile.modifiedAt)) {
     return dayjs(ftpFile.modifiedAt).valueOf();
   }
+  if (ftpFile.type === FTPFileType.Directory) {
+    return null;
+  }
   if (!serverCanTimestamp) {
     return Date.now();
   }
@@ -32,10 +35,6 @@ async function getModifyTime({ client, file, protocol, directory, serverCanTimes
     return null;
   }
   throw error;
-}
-
-function isFolder(file: Client.FileInfo | FTPFileInfo): boolean {
-  return file.type === 'd' || file.type === FTPFileType.Directory;
 }
 
 async function serverCanTimestampEntries({ client, protocol, files }: { client: Client | FTPClient; protocol: string; files: (Client.FileInfo | FTPFileInfo)[] }): Promise<boolean> {
@@ -54,10 +53,9 @@ const polling: Polling<AppConnectionValueForAuthProperty<typeof sftpAuth>, { pat
     try {
       const protocolBackwardCompatibility = await getProtocolBackwardCompatibility(auth.props.protocol);
       client = await getClient(auth.props);
-      const entries: (Client.FileInfo | FTPFileInfo)[] = await client.list(propsValue.path);
-      const files = entries.filter(entry => !isFolder(entry));
+      const files = await client.list(propsValue.path);
 
-      const visibleFiles = propsValue.ignoreHiddenFiles ?
+      const visibleFiles: (Client.FileInfo | FTPFileInfo)[] = propsValue.ignoreHiddenFiles ?
         files.filter(file => !file.name.startsWith('.')) :
         files;
 

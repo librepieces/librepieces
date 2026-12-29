@@ -1,5 +1,11 @@
+import { createCustomApiCallAction } from '@activepieces/pieces-common';
 import { createPiece } from '@activepieces/pieces-framework';
 import { PieceCategory } from '@activepieces/pieces-framework';
+import {
+	getIntercomBaseUrl,
+	getIntercomRegion,
+	getIntercomToken,
+} from './lib/common';
 import { sendMessageAction } from './lib/actions/send-message.action';
 import crypto from 'node:crypto';
 import { noteAddedToConversation } from './lib/triggers/note-added-to-conversation';
@@ -80,7 +86,6 @@ import { listSegmentsAction } from './lib/actions/ai/list-segments';
 import { addNoteToContactAction } from './lib/actions/ai/add-note-to-contact';
 import { createConversationFromContactAction } from './lib/actions/ai/create-conversation-from-contact';
 import { createHelpCenterArticleAction } from './lib/actions/ai/create-help-center-article';
-import { intercomCustomApiCall } from './lib/actions/custom-api-call';
 
 export const intercom = createPiece({
 	displayName: 'Intercom',
@@ -97,7 +102,6 @@ export const intercom = createPiece({
 		'abuaboud',
 		'AdamSelene',
 		'HeleneGaspar',
-		'Talaljaber',
 	],
 	actions: [
 		addNoteToUserAction,
@@ -156,7 +160,18 @@ export const intercom = createPiece({
 		addNoteToContactAction,
 		createConversationFromContactAction,
 		createHelpCenterArticleAction,
-		intercomCustomApiCall,
+		createCustomApiCallAction({
+			baseUrl: (auth) => {
+				if (!auth) {
+					throw new Error('Connect Intercom first.');
+				}
+				return getIntercomBaseUrl(getIntercomRegion(auth));
+			},
+			auth: intercomAuth,
+			authMapping: async (auth) => ({
+				Authorization: `Bearer ${getIntercomToken(auth)}`,
+			}),
+		}),
 	],
 	triggers: [
 		contactRepliedTrigger,

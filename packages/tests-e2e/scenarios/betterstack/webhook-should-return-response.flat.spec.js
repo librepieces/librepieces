@@ -50,7 +50,6 @@ test('should handle webhook with return response', async ({ page }) => {
     .click();
   await page.getByTestId('pieces-search-input').fill('Catch Webhook');
   await page.getByText('Catch Webhook').click();
-  await page.getByRole('radio', { name: /^None/ }).click();
 
   // Grab webhook URL and build test URL
   const webhookUrl =

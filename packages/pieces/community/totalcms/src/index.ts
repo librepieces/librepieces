@@ -42,7 +42,7 @@ export const totalcms = createPiece({
   minimumSupportedRelease: '0.88.2',
   logoUrl: 'https://cdn.activepieces.com/pieces/totalcms.png',
   categories: [PieceCategory.MARKETING],
-  authors: ['joeworkman', 'kishanprmr', 'MoShizzle', 'abuaboud', 'Talaljaber'],
+  authors: ['joeworkman', 'kishanprmr', 'MoShizzle', 'abuaboud'],
   actions: [
     listCollectionsAction,
     getCollectionSchemaAction,
@@ -82,12 +82,6 @@ export const totalcms = createPiece({
         return `${totalcmsBaseUrl(auth.props.domain)}/api`;
       },
       auth: cmsAuth,
-      props: {
-        url: {
-          description: "Full URL, or a path relative to your site's /api address.",
-          placeholder: '/collections',
-        },
-      },
       authMapping: async (auth) => ({
         'X-API-Key': auth.props.apiKey.trim(),
       }),

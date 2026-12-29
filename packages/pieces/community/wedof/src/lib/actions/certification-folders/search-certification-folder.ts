@@ -8,8 +8,8 @@ export const searchCertificationFolder = createAction({
     auth: wedofAuth,
     name: 'searchCertificationFolder',
     classification: 'SEARCH',
-    displayName: 'Rechercher un ou plusieurs dossiers de certification',
-    description: 'Liste les dossiers de certification correspondant aux critères choisis.',
+    displayName: 'Rechercher un ou plusieurs dossiers de certifications',
+    description: 'Liste les dossiers de certifications en fonction des critères sélectionnés',
     audience: 'both',
     aiMetadata: {
       description:
@@ -19,13 +19,14 @@ export const searchCertificationFolder = createAction({
     props: {
         query: Property.ShortText({
             displayName: 'Recherche',
-            description: 'Nom, prénom, e-mail, téléphone, tags, commentaire ou n° du dossier.',
+            description: 'Permet d\'effectuer une recherche libre sur les champs nom du candidat, prénom du candidat, email du candidat, tags, commentaire, id du dossier de certification et phoneNumber',
             required: false
         }),
         period: wedofCommon.period,
         periodForm: Property.DynamicProperties({      
             auth: wedofAuth,
-            displayName: 'Dates de la période',      
+            description: '',      
+            displayName: 'ez',      
             required: true,      
             refreshers: ['period'],      
             props: async ({ period }) => {        
@@ -33,11 +34,13 @@ export const searchCertificationFolder = createAction({
                 const props: DynamicPropsValue = {};        
                 if (_period === 'custom') {          
                     props['since'] = Property.DateTime({            
-                        displayName: 'Date de début',            
+                        displayName: '(Période) Entre le',            
+                        description: 'Date au format YYYY-MM-DD',            
                         required: true,          
                     });          
                     props['until'] = Property.DateTime({            
-                        displayName: 'Date de fin',            
+                        displayName: "(Période) et jusqu'au",            
+                        description: 'Date au format YYYY-MM-DD',            
                         required: true,          
                     });        
                 } else if (          
@@ -51,8 +54,8 @@ export const searchCertificationFolder = createAction({
                                 },    
                             }),
         state: Property.StaticMultiSelectDropdown({
-            displayName: 'État du dossier de certification',
-            description: 'Ne garde que les dossiers dans ces états.',
+            displayName: 'Etat du dossier de certification',
+            description: 'Permet de n\'obtenir que les dossiers dans l\'état d\'obtention de la certification considéré. Plusieurs états peuvent être sélectionnés.',
             required: false,
             options: {
                 options: [
@@ -71,9 +74,8 @@ export const searchCertificationFolder = createAction({
         }),
         registrationFolderState: Property.StaticMultiSelectDropdown({
             displayName: 'État du dossier de formation',
-            description: 'Ne garde que les dossiers de formation dans ces états.',
+            description: 'Permet de n\'obtenir que les dossiers dans l\'état considéré. Plusieurs états peuvent être sélectionnés.',
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: 'notProcessed', label: 'Non traité' },
@@ -96,33 +98,32 @@ export const searchCertificationFolder = createAction({
             }
         }),
         sort: Property.StaticDropdown({
-            displayName: 'Critère de tri',
+            displayName: 'Tri sur critère',
+            description: 'Trie les résultats sur un critère',
             required: false,
-            width: 'half',
             options: {
                 options: [
-                    { value: 'stateLastUpdate', label: "Changement d'état" },
-                    { value: 'id', label: 'ID interne' },
+                    { value: 'stateLastUpdate', label: "Date du dernier changement d'état" },
+                    { value: 'id', label: 'ID de base de données' },
                     { value: 'successDate', label: 'Date de réussite' }
                 ]
             }
         }),
         order: Property.StaticDropdown({
-            displayName: 'Ordre de tri',
+            displayName: 'Ordre',
+            description: 'Tri les résultats par ordre ascendant ou descendant',
             required: false,
-            width: 'half',
             options: {
                 options: [
-                    { value: 'asc', label: 'Croissant' },
-                    { value: 'desc', label: 'Décroissant' }
+                    { value: 'asc', label: 'Ascendant' },
+                    { value: 'desc', label: 'Descendant' }
                 ]
             }
         }),
         cdcState: Property.StaticDropdown({
             displayName: 'État CDC',
-            description: 'Ne garde que les dossiers à cet état d\'accrochage.',
+            description: 'Permet de n\'obtenir que les dossiers dans l\'état considéré lié à l\'export des dossiers',
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: 'all', label: 'Tous' },
@@ -135,9 +136,8 @@ export const searchCertificationFolder = createAction({
         }),
         cdcExcluded: Property.StaticDropdown({
             displayName: "Exclus de l'accrochage",
-            description: "Ne garde que les dossiers exclus, ou non, de l'accrochage.",
+            description: "Permet de filtrer les dossiers de certification qui sont exclus de l'accrochage",
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: true, label: 'Oui' },
@@ -147,9 +147,8 @@ export const searchCertificationFolder = createAction({
         }),
         cdcCompliant: Property.StaticDropdown({
             displayName: 'Données apprenant complètes',
-            description: "Données apprenant requises pour l'accrochage complètes, ou non.",
+            description: "Permet de filtrer les dossiers de certification selon le fait qu'ils contiennent les données de l'apprenant obligatoires pour l'accrochage en cas d'obtention de la certification",
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: true, label: 'Oui' },
@@ -159,9 +158,8 @@ export const searchCertificationFolder = createAction({
         }),
         cdcToExport: Property.StaticDropdown({
             displayName: 'Inclus dans les prochains accrochages',
-            description: 'Inclus, ou non, dans les prochains accrochages.',
+            description: "Permet de filtrer les dossiers de certification qui devront être inclus dans les prochains exports pour l'accrochage",
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: true, label: 'Oui' },
@@ -170,19 +168,19 @@ export const searchCertificationFolder = createAction({
             }
         }),
         certifInfo: Property.Array({
-            displayName: 'N° certifInfo',
-            description: 'Ne garde que les dossiers de ces certifications.',
+            displayName: 'ID certification',
+            description: 'Permet de n\'obtenir que les dossiers liés à la certification considérée',
             required: false
         }),
         dataProvider: Property.StaticMultiSelectDropdown({
             displayName: 'Type de financement',
-            description: 'Ne garde que les dossiers de ces types de financement.',
+            description: 'Permet de n\'obtenir que les dossiers dans le type considéré. Plusieurs types peuvent être sélectionnés.',
             required: false,
             options: {
                 options: [
                     { value: 'cpf', label: 'CPF' },
                     { value: 'individual', label: 'Individuel' },
-                    { value: 'poleEmploi', label: 'France Travail' },
+                    { value: 'poleEmploi', label: 'Pôle Emploi' },
                     { value: 'company', label: 'Entreprise' },
                     { value: 'opco', label: 'OPCO' },
                     { value: 'opcoCfa', label: 'OPCO CFA' },
@@ -192,19 +190,19 @@ export const searchCertificationFolder = createAction({
             }
         }),
         siret: Property.Array({
-            displayName: "SIRET de l'organisme",
-            description: 'Ne garde que ces organismes. Saisissez all pour tous.',
+            displayName: 'SIRET',
+            description: 'Permet de n\'obtenir que les dossiers issus de l\'organisme de formation de siret considéré. Utilisez "all" pour récupérer tous les dossiers de tous les organismes.',
             required: false,
             defaultValue:['all']
         }),
         tags: Property.Array({
             displayName: 'Tags',
-            description: 'Ne garde que les dossiers portant ces tags.',
+            description: "Recherche libre sur les tags",
             required: false
         }),
         format: Property.StaticDropdown({
             displayName: 'Format de sortie',
-            description: 'JSON par défaut. CSV renvoie le fichier en texte brut.',
+            description: 'Permet d\'obtenir une liste des dossiers de certification au format json ou csv',
             required: false,
             defaultValue: 'json',
             options: {
@@ -215,29 +213,26 @@ export const searchCertificationFolder = createAction({
             }
         }),
         limit: Property.Number({
-            displayName: 'Nombre de résultats',
-            description: 'Maximum par page.',
+            displayName: 'Limite',
+            description: 'Nombre de dossiers de certification',
             defaultValue: 100,
-            required: false,
-            width: 'half'
+            required: false
         }),
         page: Property.Number({
-            displayName: 'N° de page',
+            displayName: 'Page',
+            description: 'Numéro de page de la requête',
             defaultValue: 1,
-            required: false,
-            width: 'half'
+            required: false
         }),
         cdcFile: Property.ShortText({
             displayName: 'Fichier CDC',
-            description: 'Ne garde que les dossiers exportés dans ce fichier XML d\'accrochage.',
-            required: false,
-            advanced: true
+            description: 'Permet de filtrer les dossiers de certification exportés sur un fichier XML lié à l\'accrochage',
+            required: false
         }),
         certificatePrintData: Property.StaticDropdown({
-            displayName: 'Données d\'impression du certificat',
-            description: "Parchemin en cours d'impression ou imprimé.",
+            displayName: 'Données d\'impression de certificat',
+            description: 'Permet de n\'obtenir que les dossiers pour lesquels un parchemin est en cours d\'impression ou a été imprimé',
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: true, label: 'Oui' },
@@ -247,15 +242,13 @@ export const searchCertificationFolder = createAction({
         }),
         columnId: Property.ShortText({
             displayName: 'ID de colonne',
-            description: 'Identifiant pour affichage personnalisé.',
-            required: false,
-            advanced: true
+            description: 'Identifiant pour affichage personnalisé',
+            required: false
         }),
         registrationFolderCompletionRate: Property.StaticDropdown({
-            displayName: "Taux d'assiduité",
-            description: "Ne garde que les dossiers dans cette tranche d'assiduité.",
+            displayName: "Taux d'avancement",
+            description: "Permet de n'obtenir que les dossiers dont le taux d'avancement choisi",
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: '>80', label: 'Supérieur à 80%' },
@@ -265,36 +258,33 @@ export const searchCertificationFolder = createAction({
         }),
         skillSets: Property.ShortText({
             displayName: 'Blocs de compétences',
-            description: 'Ne garde que les dossiers de ces blocs de compétences RNCP.',
-            required: false,
-            advanced: true
+            description: 'Permet de n\'obtenir que les dossiers liés à une certification RNCP pour les blocs de compétences considérés',
+            required: false
         }),
         survey: Property.StaticDropdown({
             displayName: "Questionnaire de suivi d'insertion professionnelle",
-            description: "Ne garde que les dossiers selon l'état de leur questionnaire.",
+            description: 'Permet de n\'obtenir que les dossiers pour lesquels un questionnaire doit être répondu ou a été répondu',
             required: false,
-            advanced: true,
             options: {
                 options: [
-                    { label: 'Début de cursus - questionnaire accessible (enquête créée)', value: 'initialExperienceStartDate',},
-                    { label: '6 mois - questionnaire accessible', value: 'sixMonthExperienceStartDate',},          
-                    { label: 'Au moins un an - questionnaire accessible', value: 'longTermExperienceStartDate',},          
-                    { label: 'Début de cursus - questionnaire répondu', value: 'initialExperienceAnsweredDate',},          
-                    { label: '6 mois - questionnaire répondu', value: 'sixMonthExperienceAnsweredDate',},          
-                    { label: 'Au moins un an - questionnaire répondu', value: 'longTermExperienceAnsweredDate',},
+                    { label: 'Questionnaire "Situation professionnelle en début de cursus" est accessible (Enquête créée)', value: 'initialExperienceStartDate',},
+                    { label: 'Questionnaire "Situation professionnelle de 6 mois" est accessible', value: 'sixMonthExperienceStartDate',},          
+                    { label: 'Questionnaire "Situation professionnelle au moins un an" est accessible', value: 'longTermExperienceStartDate',},          
+                    { label: 'Questionnaire "Situation professionnelle en début de cursus" répondu', value: 'initialExperienceAnsweredDate',},          
+                    { label: 'Questionnaire "Situation professionnelle de 6 mois" répondu', value: 'sixMonthExperienceAnsweredDate',},          
+                    { label: 'Questionnaire "Situation professionnelle au moins un an" répondu', value: 'longTermExperienceAnsweredDate',},
                 ]
             }
         }),
         metadata: Property.Array({
             displayName: 'Données personnalisées',
-            description: 'Paires clé - valeur, réservées au certificateur.',
+            description: 'tableau associatif clé - valeur, disponible uniquement pour le certificateur',
             required: false,
         }),
         messageState: Property.StaticDropdown({
             displayName: 'État du message',
-            description: 'Ne garde que les dossiers à cet état d\'envoi de message.',
+            description: 'Permet de n\'obtenir que les dossiers liés à l\'état d\'envoi d\'un message considéré',
             required: false,
-            advanced: true,
             options: {
                 options: [
                     { value: 'sent', label: 'Message envoyé' },
@@ -308,16 +298,10 @@ export const searchCertificationFolder = createAction({
         }),
         messageTemplate: Property.ShortText({
             displayName: 'Modèle de message',
-            description: "Ne garde que les dossiers ayant reçu un message de ce modèle.",
-            required: false,
-            advanced: true
+            description: "Permet de n'obtenir que les dossiers pour lequels un message issue du modèle considéré a été créé - par défaut aucun filtre",
+            required: false
         })
     },
-    propertyGroups: [
-        { key: 'search', display: 'section', label: 'Recherche', icon: 'filter', props: ['query', 'state', 'dataProvider', 'certifInfo', 'siret', 'tags', 'metadata'] },
-        { key: 'period', display: 'section', label: 'Dates', icon: 'calendar', props: ['period', 'periodForm'] },
-        { key: 'results', display: 'section', label: 'Tri et résultats', icon: 'sliders', props: ['sort', 'order', 'limit', 'page', 'format'] },
-    ],
     async run(context) {
         const props = context.propsValue;
         const params = {

@@ -8,7 +8,6 @@ import { ImportMemoryDialog } from '@/app/components/settings-hub/sections/memor
 import { useTelemetry } from '@/components/providers/telemetry-provider';
 import { Button } from '@/components/ui/button';
 import { chatApi } from '@/features/chat/lib/chat-api';
-import { chatQueryKeys } from '@/features/chat/lib/chat-query-keys';
 
 import { ChatCard } from './chat-card-primitives';
 
@@ -21,7 +20,7 @@ export function MemoryImportNudgeCard({
   const { capture } = useTelemetry();
   const [importOpen, setImportOpen] = useState(false);
   const { data } = useQuery({
-    queryKey: chatQueryKeys.memoryImportNudge(conversationId),
+    queryKey: MEMORY_IMPORT_NUDGE_QUERY_KEY,
     queryFn: chatApi.getMemoryImportNudge,
     staleTime: Infinity,
   });
@@ -30,7 +29,7 @@ export function MemoryImportNudgeCard({
     mutationFn: chatApi.claimMemoryImportNudge,
     onError: () =>
       queryClient.invalidateQueries({
-        queryKey: chatQueryKeys.memoryImportNudge(conversationId),
+        queryKey: MEMORY_IMPORT_NUDGE_QUERY_KEY,
         refetchType: 'none',
       }),
   });
@@ -38,7 +37,7 @@ export function MemoryImportNudgeCard({
 
   useEffect(() => {
     if (!eligible) return;
-    queryClient.setQueryData(chatQueryKeys.memoryImportNudge(conversationId), {
+    queryClient.setQueryData(MEMORY_IMPORT_NUDGE_QUERY_KEY, {
       eligible: false,
     });
     claim(undefined, {
@@ -106,3 +105,5 @@ export function MemoryImportNudgeCard({
     </ChatCard>
   );
 }
+
+const MEMORY_IMPORT_NUDGE_QUERY_KEY = ['memory-import-nudge'];

@@ -356,7 +356,6 @@ export async function getCardsInBoard(apikey: string, token: string, board_id: s
 		headers: {
 			Accept: 'application/json',
 		},
-		timeout: 30_000,
 	};
 
 	const response = await httpClient.sendRequest(request);
@@ -370,7 +369,6 @@ export async function getCardsInList(apikey: string, token: string, list_id: str
 		headers: {
 			Accept: 'application/json',
 		},
-		timeout: 30_000,
 	};
 
 	const response = await httpClient.sendRequest(request);

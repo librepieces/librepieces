@@ -7,6 +7,7 @@ import {
     createRpcServer,
     EngineContract,
     EngineResponse,
+    ERROR_MESSAGES_TO_REDACT,
     ForceReinstallPieceRequest,
     SandboxHeapUsage,
     WorkerNotifyContract,
@@ -14,7 +15,6 @@ import {
 } from '@activepieces/shared'
 import { io, type ManagerOptions, type Socket, type SocketOptions } from 'socket.io-client'
 import { flowRunProgressReporter } from './helper/flow-run-progress-reporter'
-import { loggingUtils } from './helper/logging-utils'
 import { pieceMemorySampler } from './helper/piece-memory-sampler'
 import { execute } from './operations'
 
@@ -85,7 +85,10 @@ export const workerSocket = {
 
         const originalError = console.error
         console.error = function (...args): void {
-            const sanitizedArgs = loggingUtils.redactConsoleErrorArgs(args)
+            let sanitizedArgs = [...args]
+            if (typeof args[0] === 'string' && ERROR_MESSAGES_TO_REDACT.some(m => args[0].includes(m))) {
+                sanitizedArgs = [sanitizedArgs[0], 'REDACTED']
+            }
             notifyClient?.stderr({ message: sanitizedArgs.join(' ') + '\n' })
             originalError.apply(console, sanitizedArgs)
         }

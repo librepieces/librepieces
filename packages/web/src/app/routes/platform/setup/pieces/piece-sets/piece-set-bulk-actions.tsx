@@ -1,10 +1,20 @@
 import { PieceMetadataModelSummary } from '@activepieces/pieces-framework';
-import { PieceSet, UpdatePieceSetRequestBody } from '@activepieces/shared';
+import {
+  ComponentSelection,
+  PieceSet,
+  UpdatePieceSetRequestBody,
+} from '@activepieces/shared';
 import { t } from 'i18next';
-import { Ban } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { pieceSetMutations } from '@/features/piece-sets';
 import { AdminControl, adminControl } from '@/lib/admin-control';
 
@@ -21,26 +31,33 @@ export const BulkPieceSetActions = ({
   resetSelection: () => void;
 }) => {
   const { mutate: updateSet } = pieceSetMutations.useUpdatePieceSet();
-  const [requestToConfirm, setRequestToConfirm] =
-    useState<UpdatePieceSetRequestBody | null>(null);
+  const [updateToConfirm, setUpdateToConfirm] = useState<BulkUpdate | null>(
+    null,
+  );
+  const selectedPiecesNames = selectedPieces.map((piece) => piece.name);
+  const requestToConfirm = updateToConfirm
+    ? buildUpdateRequest({
+        pieceSet,
+        pieceNames: selectedPiecesNames,
+        update: updateToConfirm,
+      })
+    : null;
 
   const save = (request: UpdatePieceSetRequestBody) => {
     updateSet({ id: pieceSet.id, request });
     resetSelection();
   };
 
-  const removeSelected = () => {
-    const request: UpdatePieceSetRequestBody = {
-      pieces: pieceSetInclusionUtils.setPiecesIncluded({
-        pieces: pieceSet.config.pieces,
-        pieceNames: selectedPieces.map((piece) => piece.name),
-        included: false,
-      }),
-    };
+  const applyUpdate = (update: BulkUpdate) => {
+    const request = buildUpdateRequest({
+      pieceSet,
+      pieceNames: selectedPiecesNames,
+      update,
+    });
     if (
       pieceSetInclusionUtils.hasExcludedRequiredActions({ pieceSet, request })
     ) {
-      setRequestToConfirm(request);
+      setUpdateToConfirm(update);
       return;
     }
     save(request);
@@ -48,15 +65,43 @@ export const BulkPieceSetActions = ({
 
   return (
     <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm">
+            <Eye className="mr-1 size-4" />
+            {t('Include')}
+            <ChevronDown className="ml-1 size-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem
+            {...adminControl(AdminControl.PIECE_SETS_INCLUDE_RUN)}
+            onSelect={() => applyUpdate('actionsAndTriggers')}
+          >
+            {t('Actions and triggers')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            {...adminControl(AdminControl.PIECE_SETS_INCLUDE_RUN)}
+            onSelect={() => applyUpdate('actions')}
+          >
+            {t('Actions only')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            {...adminControl(AdminControl.PIECE_SETS_INCLUDE_RUN)}
+            onSelect={() => applyUpdate('triggers')}
+          >
+            {t('Triggers only')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button
         {...adminControl(AdminControl.PIECE_SETS_EXCLUDE_RUN)}
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="text-danger-11"
-        onClick={removeSelected}
+        onClick={() => applyUpdate('excluded')}
       >
-        <Ban className="size-4" />
-        {t('Block')}
+        <EyeOff className="mr-1 size-4" />
+        {t('Exclude')}
       </Button>
       <ConfirmExcludingRequiredActionsDialog
         excludedRequiredActions={
@@ -67,15 +112,58 @@ export const BulkPieceSetActions = ({
               })
             : null
         }
-        reason="removePieces"
+        reason={
+          updateToConfirm === 'excluded' ? 'removePieces' : 'excludeActions'
+        }
         onConfirm={() => {
+          setUpdateToConfirm(null);
           if (requestToConfirm) {
             save(requestToConfirm);
           }
-          setRequestToConfirm(null);
         }}
-        onCancel={() => setRequestToConfirm(null)}
+        onCancel={() => setUpdateToConfirm(null)}
       />
     </>
   );
 };
+
+function buildUpdateRequest({
+  pieceSet,
+  pieceNames,
+  update,
+}: {
+  pieceSet: PieceSet;
+  pieceNames: string[];
+  update: BulkUpdate;
+}): UpdatePieceSetRequestBody {
+  const pieces = pieceSetInclusionUtils.setPiecesIncluded({
+    pieces: pieceSet.config.pieces,
+    pieceNames,
+    included: update !== 'excluded',
+  });
+  if (update === 'excluded') {
+    return { pieces };
+  }
+  const showAll = selectionPerPiece({ pieceNames, selection: { mode: 'all' } });
+  const showNone = selectionPerPiece({
+    pieceNames,
+    selection: { mode: 'selected', selected: [] },
+  });
+  return {
+    pieces,
+    actions: update === 'triggers' ? showNone : showAll,
+    triggers: update === 'actions' ? showNone : showAll,
+  };
+}
+
+function selectionPerPiece({
+  pieceNames,
+  selection,
+}: {
+  pieceNames: string[];
+  selection: ComponentSelection;
+}): Record<string, ComponentSelection> {
+  return Object.fromEntries(pieceNames.map((name) => [name, selection]));
+}
+
+type BulkUpdate = 'actionsAndTriggers' | 'actions' | 'triggers' | 'excluded';

@@ -1,6 +1,5 @@
 import {
   createTrigger,
-  MarkdownVariant,
   Property,
   TriggerStrategy,
 } from '@activepieces/pieces-framework';
@@ -18,17 +17,24 @@ export const newTag = createTrigger({
   name: 'new_tag',
   classification: 'READ',
   displayName: 'New Tag',
-  description: 'Fires when a new tag is created in a workspace.',
+  description: 'Triggers when a new tag is created',
   aiMetadata: {
     description: 'Fires when a tag is created in the workspace, delivering the tag. Needs a webhook created manually in Toggl. Classic only.',
   },
   props: {
     workspace_id: togglCommon.workspace_id,
     setupInstructions: Property.MarkDown({
-      value: generateTogglWebhookInstructions({
-        eventName: TOGGL_WEBHOOK_EVENTS.TAG_CREATED,
-      }),
-      variant: MarkdownVariant.INFO,
+      value: generateTogglWebhookInstructions(
+        TOGGL_WEBHOOK_EVENTS.TAG_CREATED,
+        'New Tag',
+        'Create a test tag to ensure events are received',
+        `This trigger will fire when tags are created and will include:
+- Tag ID and details
+- Tag name
+- Workspace information
+- Creation timestamp
+- Creator information`
+      ),
     }),
   },
   sampleData: {

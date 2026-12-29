@@ -24,24 +24,13 @@ export const piecesZohoDesk = createPiece({
 		createCustomApiCallAction({
 			baseUrl: (auth) => (auth ? zohoDeskClient.baseUrl({ auth }) : ''),
 			auth: zohoDeskAuth,
-			props: {
-				url: {
-					description: 'Full URL, or a path relative to https://desk.<your Location>/api/v1.',
-					placeholder: '/tickets',
-				},
-			},
-			authMapping: async (auth, propsValue) => {
-				const orgId = propsValue['orgId'];
-				const hasOrgId = (typeof orgId === 'string' && orgId !== '') || typeof orgId === 'number';
-				return {
-					Authorization: `Zoho-oauthtoken ${auth.access_token}`,
-					...(hasOrgId ? { orgId: String(orgId) } : {}),
-				};
-			},
+			authMapping: async (auth) => ({
+				Authorization: `Zoho-oauthtoken ${auth.access_token}`,
+			}),
 			extraProps: {
 				orgId: zohoDeskProps.orgId({
-					displayName: 'Organization',
-					description: 'Sent as the orgId header; most Zoho Desk endpoints require it.',
+					displayName: 'Organization ID',
+					description: 'Select organization ID to include in auth headers.',
 					required: false,
 				}),
 			},

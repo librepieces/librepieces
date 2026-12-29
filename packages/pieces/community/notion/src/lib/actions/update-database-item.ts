@@ -1,15 +1,16 @@
 import {
   createAction,
+  DynamicPropsValue,
   MarkdownVariant,
   Property,
 } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
+import { NotionFieldMapping } from '../common/models';
 
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionUtils } from '../common/utils';
-import { notionProps } from '../common/props';
+import { getNotionToken, notionCommon } from '../common';
 import { updateDatabaseItemActionOutputSchema } from '../output-schemas';
-export const updateDatabaseItemAction = createAction({
+export const updateDatabaseItem = createAction({
   auth: notionAuth,
   name: 'update_database_item',
   classification: 'WRITE',
@@ -38,17 +39,14 @@ export const updateDatabaseItemAction = createAction({
     },
   ],
   props: {
-    database_id: notionProps.databaseId({ required: true }),
-    database_item_id: notionProps.databaseItemId({ required: true }),
+    database_id: notionCommon.database_id,
+    database_item_id: notionCommon.database_item_id,
     changes_info: Property.MarkDown({
       value:
-        'Empty fields keep their current value. Leave a checkbox empty to keep it as it is.',
+        'Empty fields keep their current value. Checkboxes are always saved as shown.',
       variant: MarkdownVariant.INFO,
     }),
-    databaseFields: notionProps.databaseFields({
-      required: true,
-      checkboxAsChoice: true,
-    }),
+    databaseFields: notionCommon.databaseFields,
   },
   outputSchema: updateDatabaseItemActionOutputSchema,
   async run(context) {
@@ -57,16 +55,30 @@ export const updateDatabaseItemAction = createAction({
 
     if (!database_item_id) throw new Error('Item ID is required');
 
-    const client = notionClient.create({ auth: context.auth });
-    const { properties } = await client.databases.retrieve({
-      database_id,
+    const notionFields: DynamicPropsValue = {};
+
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
+    const { properties } = await notion.databases.retrieve({
+      database_id: database_id as unknown as string,
     });
 
-    const notionFields = notionUtils.toNotionProperties({
-      databaseFields,
-      properties,
+    Object.keys(databaseFields).forEach((key) => {
+      const value = databaseFields[key];
+      if (
+        value !== '' &&
+        value !== undefined &&
+        value !== null &&
+        !(Array.isArray(value) && value.length === 0)
+      ) {
+        const fieldType: string = properties[key].type;
+        notionFields[key] =
+          NotionFieldMapping[fieldType].buildNotionType(value);
+      }
     });
-    return await client.pages.update({
+    return await notion.pages.update({
       page_id: database_item_id,
       properties: notionFields,
     });

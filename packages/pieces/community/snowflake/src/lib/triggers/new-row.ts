@@ -25,7 +25,7 @@ const props = {
     auth: snowflakeAuth,
     displayName: 'Created At Column',
     description:
-      'Timestamp column set when a row is inserted, like CREATED_AT.',
+      'Select the column that stores when each row was inserted (e.g. `CREATED_AT`, `INSERT_TIME`). Only rows with a timestamp in this column newer than the last check will fire the trigger.',
     refreshers: ['table'],
     required: true,
     options: async ({ auth, table }) => {
@@ -57,7 +57,7 @@ export const newRowTrigger = createTrigger({
   classification: 'READ',
   displayName: 'New Row',
   description:
-    'Fires for each row whose created-at time is newer than the last check.',
+    'Triggers when a new row is inserted into the selected table. Uses a timestamp column you choose to detect rows added since the last check.',
   aiMetadata: {
     description:
       'Fires once per row whose chosen "created at" timestamp is later than the newest one already seen, oldest first, up to 1000 rows per poll (all rows sharing one exact timestamp are sent together, up to 10,000) (the rest follow on the next poll). Rows with an empty timestamp, or inserted with a timestamp older than the last seen one, never fire.',

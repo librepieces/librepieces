@@ -10,30 +10,25 @@ export const getPageContent = createAction({
 	outputSchema: getpagecontentOutputSchema,
 	classification: 'READ',
 	displayName: 'Get Page Content',
-	description: "Gets a page's content, and optionally its child pages.",
+	description: 'Get page content and optionally all its descendants',
 	audience: 'human',
-	propertyGroups: [
-		{ key: 'source', display: 'section', label: 'Page to Read', icon: 'file', props: ['pageId'] },
-		{ key: 'children', display: 'section', label: 'Child Pages', icon: 'inbox', props: ['includeDescendants', 'dynamic'] },
-	],
 	aiMetadata: { description: 'Fetches a single Confluence page (title and storage-format body) by its page ID; when "include descendants" is enabled it additionally walks the page tree and returns child pages recursively up to a configurable max depth. Use to read the full content of a known page, optionally including its sub-pages. Requires the numeric page ID (from the page URL); read-only and idempotent.', idempotent: true },
 	auth: confluenceAuth,
 	props: {
 		pageId: Property.ShortText({
 			displayName: 'Page ID',
-			description: 'The number after /pages/ in the page URL.',
-			placeholder: '123456789',
+			description: 'Get this from the page URL of your Confluence Cloud',
 			required: true,
 		}),
 		includeDescendants: Property.Checkbox({
-			displayName: 'Include Child Pages',
-			description: 'Also fetch child pages, up to 25 under each page.',
+			displayName: 'Include Descendants ?',
+			description: 'If checked, will fetch all child pages recursively.',
 			required: false,
 			defaultValue: false,
 		}),
 		dynamic: Property.DynamicProperties({
 			auth: confluenceAuth,
-			displayName: 'Depth',
+			displayName: 'Dynamic Properties',
 			refreshers: ['includeDescendants'],
 			required: true,
 			props: async ({ includeDescendants }) => {
@@ -43,7 +38,7 @@ export const getPageContent = createAction({
 				const fields: DynamicPropsValue = {
 					maxDepth: Property.Number({
 						displayName: 'Maximum Depth',
-						description: 'Levels to fetch, counting this page. 2 fetches its direct children.',
+						description: 'Maximum depth of child pages to fetch.',
 						required: true,
 						defaultValue: 5,
 					}),

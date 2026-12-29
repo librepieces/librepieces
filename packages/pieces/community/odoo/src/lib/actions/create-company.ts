@@ -4,24 +4,28 @@ import { odooAuth } from '../auth';
 import { odooRpc } from '../common/client';
 
 export default createAction({
-    name: 'create_company',
+    name: 'create_company', // Must be a unique across the piece, this shouldn't be changed.
     classification: 'WRITE',
     auth: odooAuth,
-    displayName: 'Create or Update Company',
-    description: 'Updates the company with this exact name, or creates it.',
+    displayName: 'Create company',
+    description: 'Create/Update company on Odoo',
     audience: 'human',
     aiMetadata: { description: 'Upserts a company partner (res.partner with is_company set) in Odoo by name: it searches for a company with the same name, updating it if found or creating one otherwise, setting phone and email. Use to add or refresh a company record. Not idempotent in effect — the first call may create a record and matching is by exact name.', idempotent: false },
     props: {
+        // Properties to ask from the user, in this ask we will take number of
         name: Property.ShortText({
             displayName: 'Company Name',
+            description: undefined,
             required: true,
         }),
         phone: Property.ShortText({
-            displayName: 'Phone',
+            displayName: 'Company Phone',
+            description: undefined,
             required: true,
         }),
         email: Property.ShortText({
-            displayName: 'Email',
+            displayName: 'Company E-mail',
+            description: undefined,
             required: true,
         })
     },
@@ -35,7 +39,8 @@ export default createAction({
         })
 
         try {
-            await odoo.connect();
+            const uid = await odoo.connect();
+            console.log("Connected to Odoo server. Uid: ", uid);
             const c = await odoo.saveCompany({
                 name: context.propsValue['name'],
                 phone: context.propsValue['phone'],

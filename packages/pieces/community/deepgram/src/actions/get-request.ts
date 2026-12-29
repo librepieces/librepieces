@@ -26,8 +26,7 @@ export const getRequestAction = createAction({
     requestId: Property.ShortText({
       displayName: 'Request ID',
       description:
-        'The request ID a Deepgram transcription or speech step returned.',
-      placeholder: '3c8f2b5e-1d2a-4f6b-9c7e-2a1b3c4d5e6f',
+        'The request ID returned by a Deepgram action, for example Create Transcription (Callback).',
       required: true,
     }),
   },

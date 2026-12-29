@@ -7,8 +7,8 @@ export const refuseCertificationFolder = createAction({
   auth: wedofAuth,
   name: 'refuseCertificationFolder',
   classification: 'WRITE',
-  displayName: 'Passer à « Refusé » le dossier de certification',
-  description: "Enregistre le refus de l'inscription au dossier de certification.",
+  displayName: 'Passer un dossier de certification à l’état : Refuser',
+  description: "Change l'état d'un dossier de certification vers : Refuser",
   audience: 'both',
   aiMetadata: {
     description:
@@ -19,19 +19,14 @@ export const refuseCertificationFolder = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de certification',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de certification',
       required: true,
     }),
     comment: Property.LongText({
       displayName: 'Commentaire',
-      description: "Note libre enregistrée avec le changement d'état.",
       required: false,
-      advanced: true,
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-  ],
   async run(context) {
     const message = {
       comment: context.propsValue.comment,

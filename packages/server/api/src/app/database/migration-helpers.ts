@@ -54,7 +54,6 @@ async function createIndexConcurrently({
     table,
     columns,
     where,
-    using,
     unique = false,
 }: {
     queryRunner: QueryRunner
@@ -62,16 +61,14 @@ async function createIndexConcurrently({
     table: string
     columns: string
     where?: string
-    using?: 'GIN'
     unique?: boolean
 }): Promise<void> {
     const uniqueClause = unique ? 'UNIQUE ' : ''
     const whereClause = where ? ` WHERE ${where}` : ''
-    const usingClause = using ? `USING ${using} ` : ''
 
     if (isPGlite()) {
         await queryRunner.query(
-            `CREATE ${uniqueClause}INDEX IF NOT EXISTS "${name}" ON "${table}" ${usingClause}(${columns})${whereClause}`,
+            `CREATE ${uniqueClause}INDEX IF NOT EXISTS "${name}" ON "${table}" (${columns})${whereClause}`,
         )
         return
     }
@@ -93,7 +90,7 @@ async function createIndexConcurrently({
     }
 
     await queryRunner.query(
-        `CREATE ${uniqueClause}INDEX CONCURRENTLY "${name}" ON "${table}" ${usingClause}(${columns})${whereClause}`,
+        `CREATE ${uniqueClause}INDEX CONCURRENTLY "${name}" ON "${table}" (${columns})${whereClause}`,
     )
 }
 

@@ -28,8 +28,7 @@ export const attachFileAction = createAction({
     }),
     file_name: Property.ShortText({
       displayName: 'File Name',
-      description: 'Empty: keep the original name.',
-      placeholder: 'contract.pdf',
+      description: 'Optional. For example contract.pdf. Leave empty to keep the original name.',
       required: false,
     }),
   },

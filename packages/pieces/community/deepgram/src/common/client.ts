@@ -347,7 +347,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export const deepgramClient = {
   request,
-  verifiedTls,
   authHeader,
   buildUrl,
   audioUploadBody,

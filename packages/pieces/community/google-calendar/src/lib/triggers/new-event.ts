@@ -13,7 +13,6 @@ import {
   googleCalendarAuth,
   GoogleCalendarAuthValue,
 } from '../common';
-import { eventText } from '../common/event-text';
 import {
   stopWatchEvent,
   watchEvent,
@@ -52,12 +51,16 @@ function matchesFilters(
     }
   }
 
-  const searchTerm = eventText.normalizeTerm(search_filter);
-  if (searchTerm !== '') {
+  if (search_filter && search_filter.trim()) {
+    const searchTerm = search_filter.toLowerCase().trim();
+    const summary = (event.summary || '').toLowerCase();
+    const description = (event.description || '').toLowerCase();
+    const location = (event.location || '').toLowerCase();
+
     const matchesSearch =
-      eventText.fieldIncludes({ value: event.summary, searchTerm }) ||
-      eventText.includesText({ text: event.description, searchTerm }) ||
-      eventText.fieldIncludes({ value: event.location, searchTerm });
+      summary.includes(searchTerm) ||
+      description.includes(searchTerm) ||
+      location.includes(searchTerm);
 
     if (!matchesSearch) {
       return false;

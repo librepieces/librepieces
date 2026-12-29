@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { togglTrackAuth } from '../auth';
 import { togglCommon } from '../common';
 import { togglApi } from '../common/client';
@@ -24,49 +20,30 @@ export const updateClient = createAction({
   props: {
     workspace_id: togglCommon.workspace_id,
     client_id: togglCommon.required_client_id,
-    changes_info: Property.MarkDown({
-      value: 'Fields left empty keep their current value.',
-      variant: MarkdownVariant.INFO,
-    }),
     name: Property.ShortText({
       displayName: 'New Name',
-      description: 'New name for the client.',
-      placeholder: 'Acme Inc.',
+      description: 'Leave empty to keep the current name.',
       required: false,
     }),
     notes: Property.LongText({
       displayName: 'Notes',
-      description: 'New notes. Toggl Track (Classic) only.',
+      description:
+        'Leave empty to keep the current notes. Toggl Track (Classic) only.',
       required: false,
     }),
     clear_notes: Property.Checkbox({
       displayName: 'Clear Notes',
-      description: 'Remove the current notes. Toggl Track (Classic) only.',
+      description: 'Remove the notes. Toggl Track (Classic) only.',
       required: false,
       defaultValue: false,
     }),
     external_reference: Property.ShortText({
       displayName: 'External Reference',
-      description: 'New ID from another system. Toggl Track (Classic) only.',
+      description:
+        'Leave empty to keep the current value. Toggl Track (Classic) only.',
       required: false,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'client',
-      display: 'section',
-      label: 'Client to update',
-      icon: 'user',
-      props: ['workspace_id', 'client_id'],
-    },
-    {
-      key: 'changes',
-      display: 'section',
-      label: 'Changes',
-      icon: 'sliders',
-      props: ['changes_info', 'name', 'notes', 'clear_notes', 'external_reference'],
-    },
-  ],
   outputSchema: togglOutputSchemas.client,
   async run(context) {
     const { name, notes, clear_notes, external_reference } =

@@ -22,7 +22,7 @@ export const deleteRowsAction = createAction({
 		tableIdOrName: codaProps.tableIdOrName(),
 		rowIds: Property.Array({
 			displayName: 'Row IDs',
-			description: 'Each ID starts with "i-". Up to 500 per run.',
+			description: 'IDs of the rows to delete (they start with "i-").',
 			required: true,
 		}),
 		waitForCompletion: codaProps.waitForCompletion(),

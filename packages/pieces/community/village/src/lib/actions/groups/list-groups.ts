@@ -1,8 +1,6 @@
 import { createAction } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const listGroups = createAction({
   auth: villageAuth,
@@ -17,14 +15,13 @@ export const listGroups = createAction({
       'Read-only listing of every group you currently belong to, useful for discovering group_ids needed by Leave Group or Create or Update Group. Takes no input. Pure query, safe to retry.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.listGroups,
   props: {},
   async run(context) {
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.GET,
-      path: `/v2/groups`,
+      url: `${VILLAGE_API_BASE_URL}/v2/groups`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
     });
-    return response;
+    return response.body;
   },
 });

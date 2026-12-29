@@ -28,7 +28,7 @@ export const surrealdbAuth = PieceAuth.CustomAuth({
       description:
         'As string indicating the username of the database to connect to.',
     }),
-    password: PieceAuth.SecretText({
+    password: Property.ShortText({
       displayName: 'Password',
       required: true,
       description:

@@ -207,7 +207,6 @@ export const shortIoClient = {
   errorStatus,
   rethrowWithHint,
   getApiKey,
-  verifiedTls,
 };
 
 type RawResponse = { status: number; body: unknown; headers: unknown };

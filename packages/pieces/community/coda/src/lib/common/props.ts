@@ -5,7 +5,7 @@ import { codaAuth } from '../auth';
 
 export const docIdDropdown = Property.Dropdown({
 	auth: codaAuth,
-	displayName: 'Doc',
+	displayName: 'Document',
 	required: true,
 	refreshers: [],
 	options: async ({ auth }) => {
@@ -59,7 +59,7 @@ export const tableIdDropdown = Property.Dropdown({
 		if (!auth || !docId) {
 			return {
 				disabled: true,
-				placeholder: !auth ? 'Connect your Coda account first.' : 'Select a doc first.',
+				placeholder: !auth ? 'Connect your Coda account first.' : 'Select a document first.',
 				options: [],
 			};
 		}
@@ -102,7 +102,7 @@ export const tableIdDropdown = Property.Dropdown({
 export const tableRowsDynamicProps = Property.DynamicProperties({
 	auth: codaAuth,
 	displayName: 'Row Data',
-	description: 'One field per editable column. Empty fields are left out.',
+	description: 'Define the data for the new row based on table columns.',
 	required: true,
 	refreshers: ['docId', 'tableId'],
 	props: async ({ tableId, auth, docId }) => {
@@ -145,27 +145,18 @@ export const tableRowsDynamicProps = Property.DynamicProperties({
 	},
 });
 
-export const columnIdsDropdown = ({
-	displayName,
-	description,
-	singleSelect = true,
-}: {
-	displayName: string;
-	description?: string;
-	singleSelect?: boolean;
-}) => {
+export const columnIdsDropdown = (displayName: string, singleSelect = true) => {
 	const dropdownType = singleSelect ? Property.Dropdown : Property.MultiSelectDropdown;
 	return dropdownType({
 		auth: codaAuth,
 		displayName,
-		description,
 		required: true,
 		refreshers: ['docId', 'tableId'],
 		options: async ({ auth, docId, tableId }) => {
 			if (!auth || !docId || !tableId) {
 				return {
 					disabled: true,
-					placeholder: !auth ? 'Connect your Coda account first.' : 'Select a doc and table first.',
+					placeholder: !auth ? 'Connect your Coda account first.' : 'Select a document and table first.',
 					options: [],
 				};
 			}

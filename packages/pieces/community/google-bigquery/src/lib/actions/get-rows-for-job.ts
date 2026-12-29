@@ -25,7 +25,7 @@ export const getRowsForJobAction = createAction({
   auth: bigQueryAuth,
   name: 'get_rows_for_job',
   classification: 'READ',
-  displayName: 'Get Query Results',
+  displayName: 'Get Rows for Job Completed',
   description:
     'Retrieves the result rows from a completed BigQuery query job by Job ID. Use this after a "Query Job Completed" trigger to fetch the full result set.',
   audience: 'both',
@@ -39,23 +39,21 @@ export const getRowsForJobAction = createAction({
     job_id: Property.ShortText({
       displayName: 'Job ID',
       description:
-        'From the Query Job Completed trigger or a Run a Query step.',
-      placeholder: 'bquxjob_1a2b3c4d_18c5e6f7a8b',
+        'The BigQuery job ID to fetch results for. This is returned by the "Query Job Completed" trigger or a "Run a Query" action.',
       required: true,
     }),
     max_results: Property.Number({
       displayName: 'Max Rows',
-      description: 'Up to 10,000 rows; 1,000 when empty.',
+      description:
+        'Maximum number of rows to return (up to 10,000). Default: 1,000.',
       required: false,
       defaultValue: 1000,
     }),
     location: Property.ShortText({
       displayName: 'Location',
       description:
-        'Where the job ran; the trigger outputs it. Needed outside US and EU.',
-      placeholder: 'europe-west1',
+        'Dataset location where the job ran (e.g. US, EU). Leave blank for US.',
       required: false,
-      advanced: true,
     }),
   },
   async run(context) {

@@ -16,25 +16,13 @@ export const newTaskTrigger = createTrigger({
       'Fires once for each new Flowlu task created after the trigger was turned on, optionally only tasks that are assigned to one user or in one project when Flowlu is next polled. Tasks that existed before the trigger was turned on never fire, even if they are reassigned later. Each run carries one task record.',
   },
   props: {
-    responsible_id: {
-      ...flowluCommon.user_id(false, 'Assignee'),
-      description: 'Only tasks assigned to this user.',
-    },
+    responsible_id: flowluCommon.user_id(false, 'Assignee'),
     project_id: flowluCommon.project_id(
       false,
       'Project',
       'Only tasks in this project.'
     ),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['responsible_id', 'project_id'],
-    },
-  ],
   type: TriggerStrategy.POLLING,
   ...flowluPollingHooks({
     source: { module: 'task', entity: 'tasks' },

@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const leaveTeam = createAction({
   auth: villageAuth,
@@ -10,14 +8,13 @@ export const leaveTeam = createAction({
   classification: 'DESTRUCTIVE',
   displayName: 'Leave Team',
   description:
-    'Leave a team you are a member of. Village refuses to let the last member of a team leave (it would delete the team), and admins of paid teams cannot leave — use Cancel Plan instead.',
+    'Leave a team you are a member of. If you are the last member of a non-paid team, the team is deleted. Admins of paid teams cannot leave — use Cancel Plan instead.',
   audience: 'both',
   aiMetadata: {
     description:
-      'Remove the authenticated user from a team by team ID. Not idempotent: leaving the same team again fails since membership is already gone. The last member of a team cannot leave this way (Village answers 409), and admins of paid teams cannot leave either.',
+      'Remove the authenticated user from a team by team ID. Not idempotent: leaving the same team again fails since membership is already gone, and leaving as the last member of a non-paid team deletes the team. Admins of paid teams cannot leave this way.',
     idempotent: false,
   },
-  outputSchema: villageSchemas.leaveTeam,
   props: {
     team_id: Property.ShortText({
       displayName: 'Team ID',
@@ -28,12 +25,12 @@ export const leaveTeam = createAction({
   async run(context) {
     const { team_id } = context.propsValue;
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/teams/leave`,
+      url: `${VILLAGE_API_BASE_URL}/v2/teams/leave`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body: { team_id },
     });
-    return response;
+    return response.body;
   },
 });

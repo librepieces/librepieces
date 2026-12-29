@@ -7,14 +7,7 @@ import {
 } from '@activepieces/shared';
 import dayjs from 'dayjs';
 import { t } from 'i18next';
-import {
-  Globe,
-  Key,
-  ListChecks,
-  ShieldCheck,
-  Sparkles,
-  TriangleAlert,
-} from 'lucide-react';
+import { Globe, Key, ListChecks, ShieldCheck, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 import {
@@ -24,12 +17,7 @@ import {
 } from '@/app/components/admin';
 import { DataFetchErrorState } from '@/components/custom/data-fetch-error-state';
 import { RefreshFailedNote } from '@/components/custom/refresh-failed-note';
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SkeletonList } from '@/components/ui/skeleton';
 import {
   embedSubdomainQueries,
@@ -44,7 +32,7 @@ import { sampleData } from '../../sample-data';
 import { Stepper, StepKind, StepDef } from './stepper';
 import { AllowedDomainsStep } from './steps/allowed-domains-step';
 import { DnsStep } from './steps/dns-step';
-import { HostnameStep, RemoveEmbedDomainButton } from './steps/hostname-step';
+import { HostnameStep } from './steps/hostname-step';
 import { SigningKeysStep } from './steps/signing-keys-step';
 
 const EmbedPage = () => {
@@ -150,30 +138,7 @@ const EmbedPage = () => {
     (displayedStep?.kind === 'hostname' || displayedStep?.kind === 'dns');
 
   return (
-    <AdminPage
-      width="content"
-      lockedNotice={
-        isSample && isCloud && subdomain ? (
-          <Alert
-            variant="warning"
-            className="has-data-[slot=alert-action]:pr-40"
-          >
-            <TriangleAlert className="size-4" />
-            <AlertTitle>
-              {t('{hostname} is still set as your embed domain', {
-                hostname: subdomain.hostname,
-              })}
-            </AlertTitle>
-            <AlertDescription>
-              {t('Links already use the default domain.')}
-            </AlertDescription>
-            <AlertAction className="top-1/2 right-4 -translate-y-1/2">
-              <RemoveEmbedDomainButton hostname={subdomain.hostname} />
-            </AlertAction>
-          </Alert>
-        ) : undefined
-      }
-    >
+    <AdminPage width="content">
       <AdminPageHeader
         title={t('Embed Onboarding')}
         description={

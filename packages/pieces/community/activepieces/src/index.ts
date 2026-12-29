@@ -23,6 +23,8 @@ export const activepieces = createPiece({
       auth: activePieceAuth,
       props: {
         url: {
+          description:
+            "Full URL, or a path relative to your connection's Base URL.",
           placeholder: '/projects',
         },
       },

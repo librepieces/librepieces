@@ -9,13 +9,12 @@ import {
   AppConnectionValueForAuthProperty,
 } from '@activepieces/pieces-framework';
 import dayjs from 'dayjs';
+import { getPages, NotionAuthValue } from '../common';
 import { notionAuth } from '../auth';
-import { notionApi } from '../common/api';
-import { notionClient } from '../common/client';
-import { notionUtils } from '../common/utils';
 import { updatedPageTriggerOutputSchema } from '../output-schemas';
+import { enrichPage } from '../common/enrich-page';
 
-export const updatedPageTrigger = createTrigger({
+export const updatedPage = createTrigger({
   auth: notionAuth,
   name: 'updated_page',
   classification: 'READ',
@@ -166,15 +165,27 @@ const polling: Polling<
       lastEditedDate = dayjs(lastUpdatedEpochMS).toDate();
     }
 
-    const items = await notionApi.listPages({
-      client: notionClient.create({ auth }),
-      editedAfter: lastEditedDate,
-    });
-    return items.map((item) => {
+    const items = await getUpdatedPages(auth, lastEditedDate);
+    return items.map((item: any) => {
+      const page = item as { last_edited_time: string; id: string };
       return {
-        id: item.id + '|' + dayjs(item.last_edited_time).valueOf(),
-        data: notionUtils.enrichPage(item),
+        id: page.id + '|' + dayjs(page.last_edited_time).valueOf(),
+        data: enrichPage(item),
       };
     });
   },
+};
+
+const getUpdatedPages = async (
+  authentication: NotionAuthValue,
+  startDate?: Date
+) => {
+  const searchOptions = startDate ? { editedAfter: startDate } : undefined;
+  const sortOptions = {
+    property: 'last_edited_time',
+    direction: 'descending' as const,
+  };
+
+  const pages = await getPages(authentication, searchOptions, sortOptions);
+  return pages;
 };

@@ -76,7 +76,8 @@ export const newColumnTrigger = createTrigger({
   auth: snowflakeAuth,
   name: 'new_column',
   displayName: 'New Column',
-  description: 'Fires when a column is added to the selected table.',
+  description:
+    'Triggers when a new column is added to the selected table. Checked by polling every few minutes.',
   classification: 'READ',
   outputSchema: newColumnOutputSchema,
   aiMetadata: {

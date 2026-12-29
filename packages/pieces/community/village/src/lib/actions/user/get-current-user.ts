@@ -1,8 +1,6 @@
 import { createAction } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const getCurrentUser = createAction({
   auth: villageAuth,
@@ -17,14 +15,13 @@ export const getCurrentUser = createAction({
       'Fetch the authenticated user\'s own profile, including their ID and a sync-completion flag. Read-only and idempotent. Use to confirm the token is valid and to check whether the user\'s network data has finished syncing before relying on graph queries.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.getCurrentUser,
   props: {},
   async run(context) {
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.GET,
-      path: `/v2/user/me`,
+      url: `${VILLAGE_API_BASE_URL}/v2/user/me`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
     });
-    return response;
+    return response.body;
   },
 });

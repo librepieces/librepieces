@@ -27,7 +27,7 @@ import {
   AirtableView,
   ResolvedField,
 } from './models';
-import { chunk, isNil } from '@activepieces/pieces-framework';
+import { isNil } from '@activepieces/pieces-framework';
 import { airtableAuth } from '../auth';
 
 const MAX_FIND_RECORDS = 1000;
@@ -39,8 +39,6 @@ const TRIGGER_RATE_LIMIT_RETRIES = 0;
 const VENDOR_REASON_MAX_LENGTH = 300;
 const FIELD_ID_PATTERN = /^fld[A-Za-z0-9]{14}$/;
 const TRIGGER_REQUEST_TIMEOUT_MS = 30000;
-const WORKSPACE_LOOKUP_BATCH_SIZE = 10;
-const WORKSPACE_LOOKUP_BATCH_INTERVAL_MS = 200;
 const ATTACHMENT_HINT = 'A file URL, a list of URLs, or attachments mapped from another record.';
 const COLLABORATOR_HINT = 'A user ID (starts with usr) or the email of a collaborator on the base.';
 const DROPDOWN_PLACEHOLDERS: Record<TableLookupFailure, string> = {
@@ -150,25 +148,6 @@ async function fetchAllBases({
   return allBases;
 }
 
-async function fetchWorkspaceIds({ token, bases }: { token: string; bases: AirtableBase[] }): Promise<string[]> {
-  const results: PromiseSettledResult<AirtableBase>[] = [];
-  const batches = chunk(bases, WORKSPACE_LOOKUP_BATCH_SIZE);
-  for (const [index, batch] of batches.entries()) {
-    const started = Date.now();
-    results.push(...(await Promise.allSettled(batch.map((base) => fetchBase({ token, baseId: base.id })))));
-    const wait = WORKSPACE_LOOKUP_BATCH_INTERVAL_MS - (Date.now() - started);
-    if (wait > 0 && index < batches.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-  }
-  const found = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
-  const firstFailure = results.find((result) => result.status === 'rejected');
-  if (found.length === 0 && firstFailure?.status === 'rejected') {
-    throw firstFailure.reason;
-  }
-  return [...new Set(found.flatMap((base) => (base.workspaceId ? [base.workspaceId] : [])))];
-}
-
 async function fetchBase({
   token,
   baseId,
@@ -207,7 +186,7 @@ async function listRecords({
   do {
     const request: HttpRequest = {
       method: HttpMethod.GET,
-      url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}`,
+      url: `https://api.airtable.com/v0/${baseId}/${tableId}`,
       authentication: {
         type: AuthenticationType.BEARER_TOKEN,
         token,
@@ -542,7 +521,7 @@ async function createRecord({
 }: Params) {
   const request: HttpRequest = {
     method: HttpMethod.POST,
-    url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}`,
+    url: `https://api.airtable.com/v0/${baseId}/${tableId}`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token,
@@ -596,7 +575,7 @@ async function findRecord({
   do {
     const request: HttpRequest = {
       method: HttpMethod.GET,
-      url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}`,
+      url: `https://api.airtable.com/v0/${baseId}/${tableId}`,
       authentication: {
         type: AuthenticationType.BEARER_TOKEN,
         token,
@@ -631,7 +610,7 @@ async function updateRecord({
 }: Params) {
   const request: HttpRequest = {
     method: HttpMethod.PATCH,
-    url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}/${encodeURIComponent(recordId ?? '')}`,
+    url: `https://api.airtable.com/v0/${baseId}/${tableId}/${recordId}`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token,
@@ -659,7 +638,7 @@ async function deleteRecord({
 }: Params) {
   const request: HttpRequest = {
     method: HttpMethod.DELETE,
-    url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}/${encodeURIComponent(recordId ?? '')}`,
+    url: `https://api.airtable.com/v0/${baseId}/${tableId}/${recordId}`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token,
@@ -694,7 +673,7 @@ async function getRecordById({
 }: Params) {
   const request: HttpRequest = {
     method: HttpMethod.GET,
-    url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}/${encodeURIComponent(recordId ?? '')}`,
+    url: `https://api.airtable.com/v0/${baseId}/${tableId}/${recordId}`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token,
@@ -738,7 +717,7 @@ async function addCommentToRecord({
 
   const request: HttpRequest = {
     method: HttpMethod.POST,
-    url: `https://api.airtable.com/v0/${baseId}/${encodeURIComponent(tableId)}/${encodeURIComponent(recordId ?? '')}/comments`,
+    url: `https://api.airtable.com/v0/${baseId}/${tableId}/${recordId}/comments`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token,
@@ -995,7 +974,7 @@ export const airtableCommon = {
     auth: airtableAuth,
     displayName: 'Workspace',
     description:
-      "Listed by ID because Airtable has no workspace name API. A workspace with no bases isn't listed: use ƒ and paste its ID (starts with wsp).",
+      'Listed by ID because Airtable has no workspace name API.',
     required: true,
     refreshers: [],
     options: async ({ auth }) => {
@@ -1012,12 +991,22 @@ export const airtableCommon = {
           token: auth.secret_text,
         });
 
-        const workspaceIds = await fetchWorkspaceIds({ token: auth.secret_text, bases });
+        const workspacePromises = bases.map((base) =>
+          fetchBase({ token: auth.secret_text, baseId: base.id })
+        );
+        const basesWithWorkspaces = await Promise.all(workspacePromises);
+
+        const workspaces = basesWithWorkspaces.reduce((acc, base) => {
+          if (base.workspaceId) {
+            acc[base.workspaceId] = base.workspaceId;
+          }
+          return acc;
+        }, {} as Record<string, string>);
 
         return {
           disabled: false,
-          options: workspaceIds.map((id) => ({
-            label: id,
+          options: Object.entries(workspaces).map(([id, name]) => ({
+            label: name,
             value: id,
           })),
         };

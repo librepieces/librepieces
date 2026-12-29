@@ -14,12 +14,11 @@ export const createLeadListAction = createAction({
   props: {
     name: Property.ShortText({
       displayName: 'List Name',
-      placeholder: 'Webinar signups',
       required: true,
     }),
     has_enrichment_task: Property.Checkbox({
       displayName: 'Enable Enrichment',
-      description: "Runs Instantly's enrichment on every lead added to this list.",
+      description: 'Whether this list runs the enrichment process on every added lead or not.',
       required: false,
       defaultValue: false,
     }),

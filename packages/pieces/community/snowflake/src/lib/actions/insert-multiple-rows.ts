@@ -9,7 +9,8 @@ export const insertMultipleRowsAction = createAction({
   name: 'insert_multiple_rows',
   classification: 'WRITE',
   displayName: 'Insert Multiple Rows',
-  description: 'Insert several rows into a table in one statement.',
+  description:
+    'Insert multiple rows into a Snowflake table in a single operation.',
   audience: 'human',
   aiMetadata: {
     description:
@@ -25,7 +26,9 @@ export const insertMultipleRowsAction = createAction({
     rows: Property.Array({
       displayName: 'Rows',
       description:
-        'One JSON object per row; keys must match column names, case included.',
+        'One item per row. Each item must be a JSON object with column names as keys. ' +
+        'Example: `{"name": "Alice", "age": 30}`. ' +
+        'When mapping from a previous step, pass the entire array directly. Object or array values are stored as JSON (VARIANT).',
       required: true,
     }),
   },

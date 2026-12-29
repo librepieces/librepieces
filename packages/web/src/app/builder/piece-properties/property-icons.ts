@@ -1,6 +1,5 @@
 import {
   AlignLeft,
-  Bell,
   Calendar,
   Code2,
   FileText,
@@ -42,7 +41,6 @@ const ICON_MAP: Record<string, LucideIcon> = {
   tag: Tag,
   inbox: Inbox,
   calendar: Calendar,
-  bell: Bell,
   trash: Trash2,
   filter: Filter,
   sliders: SlidersHorizontal,

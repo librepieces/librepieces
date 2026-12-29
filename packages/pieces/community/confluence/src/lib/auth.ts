@@ -3,25 +3,23 @@ import { AppConnectionType, PieceAuth, Property, tryCatch } from '@activepieces/
 import { confluenceApi } from './common/api';
 
 export const confluenceAuth = PieceAuth.CustomAuth({
-  description: 'Create an API token at https://id.atlassian.com/manage-profile/security/api-tokens, then enter it below with your Atlassian account email and your Confluence domain.',
+  description: 'Please refer to this guide to get your api credentials: https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account',
   required: true,
   props: {
     username: Property.ShortText({
       displayName: 'Account Email',
       required: true,
-      description: 'The email you sign in to Atlassian with.',
-      placeholder: 'you@example.com',
+      description: 'Account email for basic auth',
     }),
     password: PieceAuth.SecretText({
-      displayName: 'API Token',
+      displayName: 'API token',
       required: true,
-      description: 'The token you created in your Atlassian account settings.',
+      description: 'API token for basic auth',
     }),
     confluenceDomain: Property.ShortText({
       displayName: 'Confluence Domain',
       required: true,
-      description: 'The domain your Confluence site runs on.',
-      placeholder: 'https://your-domain.atlassian.net',
+      description: 'Example value - https://your-domain.atlassian.net (without trailing slash)',
     }),
   },
   validate: async ({ auth }) => {

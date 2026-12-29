@@ -4,7 +4,6 @@ import {
   DropdownState,
   DynamicPropsValue,
   Property,
-  tryCatch,
 } from '@activepieces/pieces-framework';
 import { vtigerAuth } from './auth';
 import { isRecord, vtigerRest, VtigerCredentials } from './rest-client';
@@ -57,8 +56,8 @@ export async function listModuleNames(creds: VtigerCredentials): Promise<string[
 
 export const elementTypeProperty = Property.Dropdown({
   auth: vtigerAuth,
-  displayName: 'Module',
-  description: 'The Vtiger module, such as Contacts or Leads.',
+  displayName: 'Module Type',
+  description: 'The module / element type',
   required: true,
   refreshers: [],
   options: async ({ auth }) => {
@@ -66,7 +65,7 @@ export const elementTypeProperty = Property.Dropdown({
       return {
         disabled: true,
         options: [],
-        placeholder: 'Connect your Vtiger account first.',
+        placeholder: 'Please setup authentication to continue',
       };
     }
     try {
@@ -88,8 +87,8 @@ export const elementTypeProperty = Property.Dropdown({
 export const recordIdProperty = () =>
   Property.DynamicProperties({
     auth: vtigerAuth,
-    displayName: 'Record to Use',
-    description: 'Pick the module first; its records load here.',
+    displayName: 'Record Fields',
+    description: 'Add new fields to be created in the new record',
     required: true,
     refreshers: ['elementType'],
     props: async ({ auth, elementType }) => {
@@ -97,53 +96,31 @@ export const recordIdProperty = () =>
       if (!auth || module === '') {
         return {};
       }
-      const { data: options, error } = await tryCatch(() => loadRecordOptions({ creds: auth.props, module }));
-      if (error) {
-        return recordIdField({
-          options: {
-            disabled: true,
-            options: [],
-            placeholder: `Could not load records: ${errorText(error)}`,
-          },
-        });
-      }
-      return recordIdField({ options: { options } });
+      const name = assertModuleName(module);
+      const session = await vtwsLogin(auth.props);
+      const records = await vtwsQuery<Record<string, unknown>>({
+        creds: auth.props,
+        session,
+        query: `SELECT * FROM ${name} LIMIT ${DROPDOWN_RECORD_CAP};`,
+      });
+      const label = moduleLabeler({ creds: auth.props, module: name });
+      const options = await Promise.all(
+        records.map(async (r) => ({
+          label: (await label(r)) || textOf(r['id']),
+          value: textOf(r['id']),
+        }))
+      );
+      const fields: DynamicPropsValue = {
+        id: Property.StaticDropdown<string>({
+          displayName: 'Id',
+          description: `The record's id. Only the first ${DROPDOWN_RECORD_CAP} records of the module are listed; use an expression to pass another id.`,
+          required: true,
+          options: { options },
+        }),
+      };
+      return fields;
     },
   });
-
-async function loadRecordOptions({
-  creds,
-  module,
-}: {
-  creds: VtigerCredentials;
-  module: string;
-}): Promise<{ label: string; value: string }[]> {
-  const name = assertModuleName(module);
-  const session = await vtwsLogin(creds);
-  const records = await vtwsQuery<Record<string, unknown>>({
-    creds,
-    session,
-    query: `SELECT * FROM ${name} LIMIT ${DROPDOWN_RECORD_CAP};`,
-  });
-  const label = moduleLabeler({ creds, module: name });
-  return Promise.all(
-    records.map(async (r) => ({
-      label: (await label(r)) || textOf(r['id']),
-      value: textOf(r['id']),
-    }))
-  );
-}
-
-function recordIdField({ options }: { options: DropdownState<string> }): DynamicPropsValue {
-  return {
-    id: Property.StaticDropdown<string>({
-      displayName: 'Record',
-      description: `Lists the first ${DROPDOWN_RECORD_CAP} records; use an expression for any other.`,
-      required: true,
-      options,
-    }),
-  };
-}
 
 export async function getRecordReference({
   auth,
@@ -185,8 +162,8 @@ export async function getRecordReference({
 export const recordProperty = () =>
   Property.DynamicProperties({
     auth: vtigerAuth,
-    displayName: 'Fields',
-    description: 'Fields for the new record. Required ones come first.',
+    displayName: 'Record Fields',
+    description: 'Add new fields to be created in the new record',
     required: true,
     refreshers: ['elementType'],
     props: async ({ auth, elementType }) => {
@@ -219,27 +196,25 @@ export async function describeFields({
 
 export function buildFieldProps({
   fields,
+  elementType,
   defaultValue,
   skipMandatory,
   skipFields,
   references,
-  skipBooleans = false,
 }: {
   fields: Field[];
+  elementType: string;
   defaultValue: Record<string, unknown>;
   skipMandatory: boolean;
   skipFields: string[];
   references: Record<string, DropdownState<string>>;
-  skipBooleans?: boolean;
 }): DynamicPropsValue {
-  const usable = fields.filter(
-    (field) => !skipFields.includes(field.name) && !(skipBooleans && field.type.name === 'boolean')
-  );
+  const usable = fields.filter((field) => !skipFields.includes(field.name));
   const mandatory = usable.filter((field) => field.mandatory);
   const optional = usable.filter((field) => !field.mandatory);
   const selected = [...mandatory, ...optional.slice(0, Math.max(0, FIELD_PROP_CAP - mandatory.length + 1))];
   return selected.reduce<DynamicPropsValue>((acc, field) => {
-    const prop = fieldProp({ field, defaultValue, skipMandatory, references });
+    const prop = fieldProp({ field, elementType, defaultValue, skipMandatory, references });
     return prop === undefined ? acc : { ...acc, [field.name]: prop };
   }, {});
 }
@@ -250,18 +225,16 @@ export const generateElementFields = async ({
   defaultValue,
   skipMandatory = false,
   skipFields = ['id', 'modifiedtime', 'createdtime', 'modifiedby', 'created_user_id'],
-  skipBooleans = false,
 }: {
   auth: VTigerAuthValue;
   elementType: string;
   defaultValue: Record<string, unknown>;
   skipMandatory?: boolean;
   skipFields?: string[];
-  skipBooleans?: boolean;
 }): Promise<DynamicPropsValue> => {
   const fields = await describeFields({ creds: auth.props, module: elementType });
   const references = await loadReferences({ auth, fields, skipFields });
-  return buildFieldProps({ fields, defaultValue, skipMandatory, skipFields, references, skipBooleans });
+  return buildFieldProps({ fields, elementType, defaultValue, skipMandatory, skipFields, references });
 };
 
 async function loadReferences({
@@ -292,11 +265,13 @@ async function loadReferences({
 
 function fieldProp({
   field,
+  elementType,
   defaultValue,
   skipMandatory,
   references,
 }: {
   field: Field;
+  elementType: string;
   defaultValue: Record<string, unknown>;
   skipMandatory: boolean;
   references: Record<string, DropdownState<string>>;
@@ -304,7 +279,7 @@ function fieldProp({
   const required = skipMandatory ? false : field.mandatory;
   const params = {
     displayName: field.label,
-    description: `API name: ${field.name}`,
+    description: `Field ${field.name} of object type ${elementType}`,
     required,
   };
   const current = defaultValue[field.name];
@@ -334,14 +309,16 @@ function fieldProp({
   }
   if (typeName === 'boolean') {
     return Property.Checkbox({
-      ...params,
+      displayName: field.label,
+      description: `The fields to fill in the object type ${elementType}`,
       required,
       defaultValue: current === true || current === '1' || current === 1,
     });
   }
   if (['date', 'datetime', 'time'].includes(typeName)) {
     return Property.DateTime({
-      ...params,
+      displayName: field.label,
+      description: `The fields to fill in the object type ${elementType}`,
       defaultValue: textDefault(current),
       required,
     });

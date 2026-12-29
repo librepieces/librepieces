@@ -8,7 +8,7 @@ export const createPartnership = createAction({
   name: 'createPartnership',
   classification: 'WRITE',
   displayName: "Créer un partenariat",
-  description: "Crée un partenariat entre une certification et un organisme partenaire.",
+  description: "Permet de créer un nouveau partenariat avec le SIRET fourni",
   audience: 'both',
   aiMetadata: {
     description:
@@ -16,25 +16,20 @@ export const createPartnership = createAction({
     idempotent: false,
   },
 
-  propertyGroups: [
-    { key: 'partnership', display: 'section', label: 'Partenariat', icon: 'users', props: ['certifInfo', 'siret'] },
-  ],
   props: {
     certifInfo: Property.ShortText({
-      displayName: 'N° certifInfo',
-      description: 'Identifiant certifInfo de la certification.',
-      required: true,
-      width: 'half',
-    }),
+          displayName: 'N° certifInfo',
+          description:
+            'Sélectionner le {certifInfo} de la certification considérée', 
+        required: true, 
+        }),
     siret: Property.ShortText({
-      displayName: 'SIRET du partenaire',
-      description: "SIRET à 14 chiffres de l'organisme partenaire.",
-      placeholder: '12345678900012',
+      displayName: 'N° siret',
+      description: 'Le numéro SIRET du partenaire',
       required: true,
-      width: 'half',
     }),
   },
-
+  
   async run(context) {
     return (
       await httpClient.sendRequest({

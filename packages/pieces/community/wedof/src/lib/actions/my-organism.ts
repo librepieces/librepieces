@@ -8,7 +8,7 @@ export const myOrganism = createAction({
     name: 'myOrganism',
     classification: 'READ',
     displayName: "Récupérer mon organisme",
-    description: "Récupère les détails de l'organisme lié à la clé API.",
+    description: "Récupérer mon organisme et afficher ses détails",
     audience: 'both',
     aiMetadata: {
         description:

@@ -4,18 +4,16 @@ import { AppConnectionType, PieceAuth, Property, tryCatch } from '@activepieces/
 import { flowiseApi } from './common/api';
 
 export const flowiseAuth = PieceAuth.CustomAuth({
-	description:
-		'Connect your Flowise instance.\n\n1. **Base URL**: the address you open Flowise at, for example `https://flowise.example.com`.\n2. **API Key**: in Flowise, open **API Keys** and copy a key.',
+	description: 'Enter your Flowise URL and API Key',
 	props: {
 		base_url: Property.ShortText({
 			displayName: 'Base URL',
-			description: 'The address you open Flowise at, without /api/v1.',
-			placeholder: 'https://flowise.example.com',
+			description: 'Enter the base URL',
 			required: true,
 		}),
 		access_token: PieceAuth.SecretText({
 			displayName: 'API Key',
-			description: 'Copy it from API Keys in Flowise.',
+			description: 'Enter the API Key',
 			required: true,
 		}),
 	},

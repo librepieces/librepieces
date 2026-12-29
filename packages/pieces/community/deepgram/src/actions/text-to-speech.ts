@@ -1,8 +1,4 @@
-import {
-  MarkdownVariant,
-  Property,
-  createAction,
-} from '@activepieces/pieces-framework';
+import { Property, createAction } from '@activepieces/pieces-framework';
 import { deepgramAuth } from '../common/auth';
 import { deepgramProps } from '../common/props';
 import { deepgramSpeech } from '../common/speech';
@@ -29,86 +25,58 @@ export const textToSpeechAction = createAction({
       required: true,
     }),
     model: deepgramProps.ttsVoice({
-      description: 'Empty: aura-asteria-en. Aura-2 voices sound more natural.',
+      description:
+        'Leave empty for aura-asteria-en. Aura-2 voices sound more natural and cover more languages.',
     }),
     encoding: Property.StaticDropdown({
       displayName: 'Output Format',
-      description: 'The audio file type to create.',
       required: false,
       defaultValue: 'mp3',
       options: {
         disabled: false,
         options: [
-          { label: 'MP3', value: 'mp3' },
-          { label: 'Linear PCM 16-bit', value: 'linear16' },
-          { label: 'FLAC', value: 'flac' },
-          { label: 'μ-law', value: 'mulaw' },
-          { label: 'A-law', value: 'alaw' },
-          { label: 'Opus', value: 'opus' },
-          { label: 'AAC', value: 'aac' },
+          { label: 'linear16', value: 'linear16' },
+          { label: 'flac', value: 'flac' },
+          { label: 'mulaw', value: 'mulaw' },
+          { label: 'alaw', value: 'alaw' },
+          { label: 'mp3', value: 'mp3' },
+          { label: 'opus', value: 'opus' },
+          { label: 'aac', value: 'aac' },
         ],
       },
-    }),
-    outputInfo: Property.MarkDown({
-      value:
-        'Container, Sample Rate and Bit Rate depend on the format. Leave them empty for defaults.',
-      variant: MarkdownVariant.INFO,
     }),
     container: Property.StaticDropdown({
       displayName: 'Container',
       description:
-        'Only for Linear PCM, μ-law and A-law. Empty: WAV, which adds a file header.',
+        'For linear16, mulaw and alaw only. WAV (default) adds a file header; None returns raw audio for telephony systems.',
       required: false,
       options: {
         disabled: false,
         options: [
           { label: 'WAV', value: 'wav' },
-          { label: 'Raw Audio', value: 'none' },
+          { label: 'None (raw audio)', value: 'none' },
         ],
       },
     }),
     sampleRate: Property.Number({
-      displayName: 'Sample Rate',
+      displayName: 'Sample Rate (Hz)',
       description:
-        'In hertz. linear16 and flac: 8000-48000; mulaw and alaw: 8000 or 16000.',
+        'Optional. linear16: 8000-48000 (default 24000); mulaw/alaw: 8000 or 16000; flac: 8000-48000. Not used for mp3, opus or aac.',
       required: false,
     }),
     bitRate: Property.Number({
-      displayName: 'Bit Rate',
+      displayName: 'Bit Rate (bps)',
       description:
-        'In bits per second. mp3: 32000 or 48000; opus: 4000-650000; aac: 4000-192000.',
+        'Optional. mp3: 32000 or 48000; opus: 4000-650000; aac: 4000-192000.',
       required: false,
     }),
     speed: Property.Number({
       displayName: 'Speed',
       description:
-        'From 0.5 to 1.5, where 1 is normal. Not every voice supports it.',
+        'Speaking rate from 0.5 to 1.5 (1 is normal). Not supported by every voice.',
       required: false,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'text',
-      display: 'section',
-      label: 'Text',
-      icon: 'text',
-      props: ['text'],
-    },
-    {
-      key: 'voice',
-      display: 'section',
-      label: 'Voice',
-      icon: 'user',
-      props: ['model', 'speed'],
-    },
-    {
-      key: 'output',
-      display: 'section',
-      label: 'Output',
-      icon: 'file',
-      props: ['encoding', 'outputInfo', 'container', 'sampleRate', 'bitRate'],
-    },
-  ],
   async run(context) {
     const { text, model, encoding, container, sampleRate, bitRate, speed } =
       context.propsValue;

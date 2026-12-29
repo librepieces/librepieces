@@ -1,12 +1,20 @@
-import { AppConnectionType, PieceAuth, Property, tryCatch } from '@activepieces/pieces-framework';
-import { googleDocsClient } from './common/client';
+import { AppConnectionValueForAuthProperty, PieceAuth, Property } from '@activepieces/pieces-framework';
+import { AppConnectionType } from '@activepieces/pieces-framework';
+import { JWT, OAuth2Client } from 'google-auth-library';
+
+export const googleDocsScopes = [
+	'https://www.googleapis.com/auth/documents',
+	'https://www.googleapis.com/auth/drive.readonly',
+	'https://www.googleapis.com/auth/drive',
+	'email',
+];
 
 export const googleDocsAuth = [PieceAuth.OAuth2({
 	description: '',
 	authUrl: 'https://accounts.google.com/o/oauth2/auth',
 	tokenUrl: 'https://oauth2.googleapis.com/token',
 	required: true,
-	scope: googleDocsClient.scopes,
+	scope: googleDocsScopes,
 }), PieceAuth.CustomAuth({
 	displayName: 'Service Account (Advanced)',
 	description: `Connect with a Google Cloud service account.
@@ -18,7 +26,7 @@ export const googleDocsAuth = [PieceAuth.OAuth2({
 4. Share each document with the service account's email, or set up [domain-wide delegation](https://support.google.com/a/answer/162106) and fill in **User Email** below.`,
 	required: true,
 	props: {
-		serviceAccount: PieceAuth.SecretText({
+		serviceAccount: Property.LongText({
 			displayName: 'Service Account JSON Key',
 			required: true,
 			description: 'Paste the full contents of the downloaded key file.',
@@ -30,18 +38,15 @@ export const googleDocsAuth = [PieceAuth.OAuth2({
 		}),
 	},
 	validate: async ({ auth }) => {
-		const { error } = await tryCatch(() =>
-			googleDocsClient.getAccessToken({
-				auth: {
-					type: AppConnectionType.CUSTOM_AUTH,
-					props: { ...auth },
-				},
-			}),
-		);
-		if (error) {
+		try {
+			await getAccessToken({
+				type: AppConnectionType.CUSTOM_AUTH,
+				props: { ...auth },
+			});
+		} catch (e) {
 			return {
 				valid: false,
-				error: error.message,
+				error: (e as Error).message,
 			};
 		}
 		return {
@@ -49,3 +54,38 @@ export const googleDocsAuth = [PieceAuth.OAuth2({
 		};
 	},
 })];
+
+export type GoogleDocsAuthValue = AppConnectionValueForAuthProperty<typeof googleDocsAuth>;
+
+export async function createGoogleClient(auth: GoogleDocsAuthValue): Promise<OAuth2Client> {
+	if (auth.type === AppConnectionType.CUSTOM_AUTH) {
+		let serviceAccount;
+		try {
+			serviceAccount = JSON.parse(auth.props.serviceAccount);
+		} catch {
+			throw new Error('Invalid Service Account JSON Key. Please provide a valid JSON string.');
+		}
+		return new JWT({
+			email: serviceAccount.client_email,
+			key: serviceAccount.private_key,
+			scopes: googleDocsScopes,
+			subject: auth.props.userEmail,
+		});
+	}
+	const authClient = new OAuth2Client();
+	authClient.setCredentials({ access_token: auth.access_token });
+	return authClient;
+}
+
+export const getAccessToken = async (auth: GoogleDocsAuthValue): Promise<string> => {
+	if (auth.type === AppConnectionType.CUSTOM_AUTH) {
+		const googleClient = await createGoogleClient(auth);
+		const response = await googleClient.getAccessToken();
+		if (response.token) {
+			return response.token;
+		} else {
+			throw new Error('Could not retrieve access token from service account json');
+		}
+	}
+	return auth.access_token;
+};

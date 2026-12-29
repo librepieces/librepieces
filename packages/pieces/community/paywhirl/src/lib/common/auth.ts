@@ -13,7 +13,7 @@ export const paywhirlAuth = PieceAuth.CustomAuth({
       description: 'Your Paywhirl API Key',
       required: true,
     }),
-    api_secret: PieceAuth.SecretText({
+    api_secret: Property.ShortText({
       displayName: 'API Secret',
       description: 'Your Paywhirl API Secret',
       required: true,

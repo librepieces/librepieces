@@ -1,5 +1,4 @@
 import { DropdownState, Property, tryCatch } from '@activepieces/pieces-framework';
-import type { Client } from '@microsoft/microsoft-graph-client';
 
 import { microsoftOneNoteAuth } from '../auth';
 import { microsoftOneNoteClient } from './client';
@@ -22,19 +21,16 @@ function notebookId<R extends boolean>({
         return disabledOptions({ placeholder: 'Connect your account first' });
       }
       const client = microsoftOneNoteClient.create({ auth });
-      const { data: notebooks, error } = await tryCatch<Notebook[]>(() =>
-        listAll<Notebook>({ client, path: '/me/onenote/notebooks', select: 'id,displayName' }),
+      const { data: response, error } = await tryCatch<MicrosoftOneNoteList<Notebook>>(() =>
+        client.api('/me/onenote/notebooks').get(),
       );
       if (error) {
         return disabledOptions({ placeholder: 'Failed to load notebooks' });
       }
-      if (notebooks.length === 0) {
-        return { disabled: false, options: [], placeholder: 'No notebooks found' };
-      }
       return {
         disabled: false,
-        options: notebooks.map((notebook) => ({
-          label: notebook.displayName || 'Untitled notebook',
+        options: response.value.map((notebook) => ({
+          label: notebook.displayName ?? '',
           value: notebook.id ?? '',
         })),
       };
@@ -61,23 +57,16 @@ function sectionId<R extends boolean>({
         return disabledOptions({ placeholder: 'Select a notebook first' });
       }
       const client = microsoftOneNoteClient.create({ auth });
-      const { data: sections, error } = await tryCatch<OnenoteSection[]>(() =>
-        listAll<OnenoteSection>({
-          client,
-          path: `/me/onenote/notebooks/${String(notebook_id)}/sections`,
-          select: 'id,displayName',
-        }),
+      const { data: response, error } = await tryCatch<MicrosoftOneNoteList<OnenoteSection>>(() =>
+        client.api(`/me/onenote/notebooks/${String(notebook_id)}/sections`).get(),
       );
       if (error) {
         return disabledOptions({ placeholder: 'Failed to load sections' });
       }
-      if (sections.length === 0) {
-        return { disabled: false, options: [], placeholder: 'No sections found' };
-      }
       return {
         disabled: false,
-        options: sections.map((section) => ({
-          label: section.displayName || 'Untitled section',
+        options: response.value.map((section) => ({
+          label: section.displayName ?? '',
           value: section.id ?? '',
         })),
       };
@@ -104,23 +93,16 @@ function pageId<R extends boolean>({
         return disabledOptions({ placeholder: 'Select a section first' });
       }
       const client = microsoftOneNoteClient.create({ auth });
-      const { data: pages, error } = await tryCatch<OnenotePage[]>(() =>
-        listAll<OnenotePage>({
-          client,
-          path: `/me/onenote/sections/${String(section_id)}/pages`,
-          select: 'id,title',
-        }),
+      const { data: response, error } = await tryCatch<MicrosoftOneNoteList<OnenotePage>>(() =>
+        client.api(`/me/onenote/sections/${String(section_id)}/pages`).get(),
       );
       if (error) {
         return disabledOptions({ placeholder: 'Failed to load pages' });
       }
-      if (pages.length === 0) {
-        return { disabled: false, options: [], placeholder: 'No pages found' };
-      }
       return {
         disabled: false,
-        options: pages.map((page) => ({
-          label: page.title || 'Untitled page',
+        options: response.value.map((page) => ({
+          label: page.title ?? '',
           value: page.id ?? '',
         })),
       };
@@ -132,50 +114,7 @@ function disabledOptions({ placeholder }: { placeholder: string }): DropdownStat
   return { disabled: true, options: [], placeholder };
 }
 
-async function listAll<T>({
-  client,
-  path,
-  select,
-}: {
-  client: Client;
-  path: string;
-  select: string;
-}): Promise<T[]> {
-  const firstPage: MicrosoftOneNoteList<T> = await client.api(path).select(select).top(100).get();
-  return collectRemainingPages<T>({
-    client,
-    items: firstPage.value,
-    nextLink: firstPage['@odata.nextLink'],
-    requestsMade: 1,
-  });
-}
-
-async function collectRemainingPages<T>({
-  client,
-  items,
-  nextLink,
-  requestsMade,
-}: {
-  client: Client;
-  items: T[];
-  nextLink: string | undefined;
-  requestsMade: number;
-}): Promise<T[]> {
-  if (!nextLink || requestsMade >= MAX_PAGES) {
-    return items;
-  }
-  const nextPage: MicrosoftOneNoteList<T> = await client.api(nextLink).get();
-  return collectRemainingPages<T>({
-    client,
-    items: [...items, ...nextPage.value],
-    nextLink: nextPage['@odata.nextLink'],
-    requestsMade: requestsMade + 1,
-  });
-}
-
 export const microsoftOneNoteProps = { notebookId, sectionId, pageId };
-
-const MAX_PAGES = 10;
 
 export type PropParams<R extends boolean> = {
   required: R;

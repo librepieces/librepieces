@@ -67,19 +67,19 @@ export const tableHooks = {
     const queryClient = useQueryClient();
     const [searchParams] = useSearchParams();
     return useMutation({
-      mutationFn: async (data: { name: string; projectId?: string }) => {
+      mutationFn: async (data: { name: string }) => {
         return tableHooks.createTableWithDefaults({
           name: data.name,
           folderId,
-          projectId: data.projectId ?? projectId,
+          projectId,
         });
       },
       onSuccess: (table) => {
         queryClient.invalidateQueries({
-          queryKey: queryKeys(searchParams, table.projectId),
+          queryKey: queryKeys(searchParams, projectId),
         });
         navigate(
-          `/projects/${table.projectId}/tables/${table.id}?${NEW_TABLE_QUERY_PARAM}=true`,
+          `/projects/${projectId}/tables/${table.id}?${NEW_TABLE_QUERY_PARAM}=true`,
         );
       },
     });

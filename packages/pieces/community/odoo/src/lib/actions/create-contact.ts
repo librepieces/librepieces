@@ -4,44 +4,39 @@ import { odooAuth } from '../auth';
 import { odooRpc } from '../common/client';
 
 export default createAction({
-    name: 'create_contact',
+    name: 'create_contact', // Must be a unique across the piece, this shouldn't be changed.
     classification: 'WRITE',
     auth: odooAuth,
-    displayName: 'Create or Update Contact',
-    description: 'Updates the person with this exact name, or creates them.',
+    displayName: 'Create contact',
+    description: 'Create/Update contact on Odoo',
     audience: 'human',
     aiMetadata: { description: 'Upserts an individual contact (res.partner) in Odoo by name: it searches for a non-company partner with the same name, updating it if found or creating one otherwise. Use to add or refresh a person contact with phone, email, company name, and job title. Not idempotent in effect — the first call may create a record and matching is by exact name.', idempotent: false },
-    propertyGroups: [
-        { key: 'contact', display: 'section', label: 'Contact', icon: 'user', props: ['name', 'phone', 'email', 'company', 'title'] },
-    ],
     props: {
+        // Properties to ask from the user, in this ask we will take number of
         name: Property.ShortText({
-            displayName: 'Name',
-            placeholder: 'Jane Doe',
+            displayName: 'Contact Name',
+            description: undefined,
             required: true,
         }),
         phone: Property.ShortText({
-            displayName: 'Phone',
-            placeholder: '+1 555 0100',
+            displayName: 'Contact Phone',
+            description: undefined,
             required: true,
-            width: 'half',
         }),
         email: Property.ShortText({
-            displayName: 'Email',
-            placeholder: 'jane@example.com',
+            displayName: 'Contact E-mail',
+            description: undefined,
             required: true,
-            width: 'half',
         }),
         company: Property.ShortText({
             displayName: 'Company Name',
-            description: 'Saved as text, not linked to a company.',
+            description: undefined,
             required: true,
-            width: 'half',
         }),
         title: Property.ShortText({
             displayName: 'Job Title',
+            description: undefined,
             required: true,
-            width: 'half',
         }),
     },
     async run(context) {

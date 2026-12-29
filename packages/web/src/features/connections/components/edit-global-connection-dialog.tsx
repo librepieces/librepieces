@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { FailureAlert } from '@/components/custom/failure-alert';
 import { GlobalConnectionWarning } from '@/components/custom/global-connection-utils';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -26,9 +27,8 @@ import {
 } from '@/components/ui/tooltip';
 import { AdminControl, adminControl } from '@/lib/admin-control';
 
+import { ProjectSelector } from '../../projects/components/projects-selector';
 import { globalConnectionsMutations } from '../hooks/global-connections-hooks';
-
-import { GlobalConnectionAccessFields } from './global-connection-access-fields';
 
 const EditGlobalConnectionSchema = z.object({
   displayName: z.string(),
@@ -152,27 +152,26 @@ const EditGlobalConnectionDialog: React.FC<EditGlobalConnectionDialogProps> = ({
                     </FormItem>
                   )}
                 />
-                <FormField
+                <ProjectSelector
                   control={editConnectionForm.control}
                   name="projectIds"
+                />
+                <FormField
+                  control={editConnectionForm.control}
+                  name="preSelectForNewProjects"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col gap-2">
-                      <Label>{t('Available to')}</Label>
-                      <GlobalConnectionAccessFields
-                        projectIds={field.value}
-                        preSelectForNewProjects={editConnectionForm.watch(
-                          'preSelectForNewProjects',
-                        )}
-                        placeholder={t('Add a project')}
-                        error={<FormMessage />}
-                        onChange={(value) => {
-                          field.onChange(value.projectIds);
-                          editConnectionForm.setValue(
-                            'preSelectForNewProjects',
-                            value.preSelectForNewProjects,
-                          );
-                        }}
+                    <FormItem className="flex flex-row items-center gap-3">
+                      <Checkbox
+                        id="preSelectForNewProjects"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
                       />
+                      <Label
+                        htmlFor="preSelectForNewProjects"
+                        className="cursor-pointer"
+                      >
+                        {t('Include by default in new projects')}
+                      </Label>
                     </FormItem>
                   )}
                 />

@@ -7,8 +7,8 @@ export const getRegistrationFolderDocuments = createAction({
   auth: wedofAuth,
   name: 'getRegistrationFolderDocuments',
   classification: 'SEARCH',
-  displayName: "Lister les documents d'un dossier de formation",
-  description: "Récupère la liste des documents d'un dossier de formation.",
+  displayName: "Liste des documents d'un dossier de formation",
+  description: "Récupérer la liste de documents d'un dossier de formation à partir de son n° de dossier",
   audience: 'both',
   aiMetadata: {
     description:
@@ -19,7 +19,7 @@ export const getRegistrationFolderDocuments = createAction({
     Id: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {Id} du dossier de formation',
       required: true,
     }),
   },

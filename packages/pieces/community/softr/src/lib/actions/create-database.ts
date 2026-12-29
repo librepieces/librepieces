@@ -25,8 +25,7 @@ export const createDatabase = createAction({
 			required: true,
 		}),
 		name: Property.ShortText({
-			displayName: 'Database Name',
-			placeholder: 'Customer portal',
+			displayName: 'Name',
 			required: true,
 		}),
 		description: Property.LongText({

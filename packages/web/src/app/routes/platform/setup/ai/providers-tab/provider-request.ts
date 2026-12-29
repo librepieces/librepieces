@@ -106,7 +106,6 @@ function buildCreateRequest({
     case AIProviderName.META:
     case AIProviderName.NVIDIA:
     case AIProviderName.COHERE:
-    case AIProviderName.VERCEL_GATEWAY:
       return {
         provider,
         displayName,

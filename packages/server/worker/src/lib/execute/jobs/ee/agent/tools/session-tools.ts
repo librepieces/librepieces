@@ -1,6 +1,6 @@
 import { isNil, isObject, parseToJsonIfPossible, spreadIfDefined, tryCatch } from '@activepieces/core-utils'
 import { READ_RESULT_TOOL_NAME, toolResultView } from '@activepieces/server-utils'
-import { agentApprovalRules, AgentOutputField, AgentOutputFieldType, AgentRunSource, apId, BuildPlanEvent, TASK_COMPLETION_TOOL_NAME } from '@activepieces/shared'
+import { AgentOutputField, AgentOutputFieldType, apId, BuildPlanEvent, TASK_COMPLETION_TOOL_NAME } from '@activepieces/shared'
 import { asSchema, FlexibleSchema, jsonSchema, JSONSchema7, tool, ToolExecutionOptions, ToolSet } from 'ai'
 import { z } from 'zod'
 import { AgentEventEmitter, GateDecision, gateNoResponseMessage, plainJsonSchema, QUESTION_ICON_NAMES, TaintState, toolHasExecute } from './tool-primitives'
@@ -44,27 +44,25 @@ export function createLocalTools({ onSetProjectContext, projects }: {
     }
 }
 
-export function createAgentSurfaceTools({ executeTool, source, taintState, eventEmitter, waitForApproval, onGateOpened }: {
+export function createAgentSurfaceTools({ executeTool, taintState, eventEmitter, waitForApproval, onGateOpened }: {
     executeTool: (toolName: string, toolInput: Record<string, unknown>) => Promise<unknown>
-    source: AgentRunSource
     taintState: TaintState
     eventEmitter: AgentEventEmitter
     waitForApproval: (params: { gateId: string, timeoutMs?: number }) => Promise<GateDecision>
     onGateOpened?: (params: { gateId: string, toolName: string, displayName: string, toolInput: Record<string, unknown> }) => Promise<void>
 }): ToolSet {
-    const runAfterApprovalIfAsked = async ({ toolName, toolInput, toolCallId }: { toolName: string, toolInput: Record<string, unknown>, toolCallId: string }): Promise<unknown> => {
-        if (!agentApprovalRules.shouldAsk({ toolName, context: { source, tainted: taintState.tainted } })) {
-            return executeTool(toolName, toolInput)
+    const runAfterApprovalIfTainted = async ({ toolName, toolInput, toolCallId }: { toolName: string, toolInput: Record<string, unknown>, toolCallId: string }): Promise<unknown> => {
+        if (taintState.tainted) {
+            const label = AGENT_CHANGE_LABELS[toolName] ?? toolName
+            eventEmitter.emitActionPreview({ toolCallId, pieceName: '', actionName: toolName, actionDisplayName: label, input: toolInput, isBatch: false })
+            await tryCatch(async () => onGateOpened?.({ gateId: toolCallId, toolName, displayName: label, toolInput }))
+            const decision = await waitForApproval({ gateId: toolCallId })
+            if (decision.outcome !== 'approved') {
+                const text = decision.outcome === 'timeout' ? gateNoResponseMessage('agent change approval') : 'The user declined this change to the agent. Do not retry it; ask what they want instead.'
+                return { error: text }
+            }
         }
-        const label = AGENT_CHANGE_LABELS[toolName] ?? toolName
-        eventEmitter.emitActionPreview({ toolCallId, pieceName: '', actionName: toolName, actionDisplayName: label, input: toolInput, isBatch: false })
-        await tryCatch(async () => onGateOpened?.({ gateId: toolCallId, toolName, displayName: label, toolInput }))
-        const decision = await waitForApproval({ gateId: toolCallId })
-        if (decision.outcome !== 'approved') {
-            const text = decision.outcome === 'timeout' ? gateNoResponseMessage('agent change approval') : 'The user declined this change to the agent. Do not retry it; ask what they want instead.'
-            return { error: text }
-        }
-        return executeTool(toolName, { ...toolInput, approvedGateId: toolCallId })
+        return executeTool(toolName, taintState.tainted ? { ...toolInput, approvedGateId: toolCallId } : toolInput)
     }
     return {
         ap_list_agents: tool({
@@ -85,7 +83,7 @@ export function createAgentSurfaceTools({ executeTool, source, taintState, event
                 publish: z.boolean().optional().describe('Make the agent live with these tools in the same step'),
             }),
             execute: async (toolInput, { toolCallId }: ToolExecutionOptions<undefined>) => {
-                return runAfterApprovalIfAsked({ toolName: 'ap_add_agent_tool', toolInput, toolCallId })
+                return runAfterApprovalIfTainted({ toolName: 'ap_add_agent_tool', toolInput, toolCallId })
             },
         }),
 
@@ -98,7 +96,7 @@ export function createAgentSurfaceTools({ executeTool, source, taintState, event
                 publish: z.boolean().optional().describe('Make the agent live without these tools in the same step'),
             }),
             execute: async (toolInput, { toolCallId }: ToolExecutionOptions<undefined>) => {
-                return runAfterApprovalIfAsked({ toolName: 'ap_remove_agent_tool', toolInput, toolCallId })
+                return runAfterApprovalIfTainted({ toolName: 'ap_remove_agent_tool', toolInput, toolCallId })
             },
         }),
 
@@ -112,19 +110,19 @@ export function createAgentSurfaceTools({ executeTool, source, taintState, event
                 publish: z.boolean().optional().describe('Make the change live for flows and chats in the same step'),
             }),
             execute: async (toolInput, { toolCallId }: ToolExecutionOptions<undefined>) => {
-                return runAfterApprovalIfAsked({ toolName: 'ap_update_agent', toolInput, toolCallId })
+                return runAfterApprovalIfTainted({ toolName: 'ap_update_agent', toolInput, toolCallId })
             },
         }),
 
         ap_create_agent: tool({
-            description: 'Create a saved agent in the active project from a name and instructions. Write the instructions as the agent\'s own standing brief, in second person, covering what it does and what it must not do.',
+            description: 'Create a saved agent in the active project from a name and instructions. Write the instructions as the agent\'s own standing brief, in second person, covering what it does and what it must not do. If you have read the user\'s data in this reply, they are asked to approve it first.',
             inputSchema: z.object({
                 displayName: z.string().describe('Short name the user will recognise, e.g. "Inbox triage"'),
                 instructions: z.string().describe('The agent\'s standing brief, in second person'),
                 description: z.string().optional().describe('One line on what it is for'),
             }),
             execute: async (toolInput, { toolCallId }: ToolExecutionOptions<undefined>) => {
-                return runAfterApprovalIfAsked({ toolName: 'ap_create_agent', toolInput, toolCallId })
+                return runAfterApprovalIfTainted({ toolName: 'ap_create_agent', toolInput, toolCallId })
             },
         }),
     }

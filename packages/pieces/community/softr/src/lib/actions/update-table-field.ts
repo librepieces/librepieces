@@ -1,9 +1,9 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
 import { SoftrAuth } from '../common/auth';
 import { softrClient } from '../common/client';
 import { softrAdmin } from '../common/admin';
-import { databaseIdHalfDropdown, tableFieldIdDropdown, tableIdHalfDropdown } from '../common/props';
+import { databaseIdDropdown, tableFieldIdDropdown, tableIdDropdown } from '../common/props';
 import { SoftrSingleResponse, TableField } from '../common/types';
 import { softrOutputSchemas } from '../output-schemas';
 
@@ -20,28 +20,21 @@ export const updateTableField = createAction({
 		idempotent: true,
 	},
 	props: {
-		databaseId: databaseIdHalfDropdown,
-		tableId: tableIdHalfDropdown,
+		databaseId: databaseIdDropdown,
+		tableId: tableIdDropdown,
 		fieldId: tableFieldIdDropdown,
-		changesInfo: Property.MarkDown({
-			value: 'Anything left empty keeps its current value. A new type without new options drops the current options.',
-			variant: MarkdownVariant.INFO,
-		}),
 		name: Property.ShortText({
 			displayName: 'New Name',
+			description: 'Leave empty to keep the current name.',
 			required: false,
 		}),
 		type: softrAdmin.fieldTypeDropdown({ required: false }),
 		options: Property.Json({
 			displayName: 'New Options',
-			description: 'When set, replaces all options and choices.',
+			description: 'Leave empty to keep. When set, replaces all options and choices.',
 			required: false,
 		}),
 	},
-	propertyGroups: [
-		{ key: 'field', display: 'section', label: 'Field', icon: 'inbox', props: ['databaseId', 'tableId', 'fieldId'] },
-		{ key: 'changes', display: 'section', label: 'Changes', icon: 'text', props: ['changesInfo', 'name', 'type', 'options'] },
-	],
 	outputSchema: softrOutputSchemas.field,
 	async run({ auth, propsValue }) {
 		const databaseId = softrAdmin.requireId({ value: propsValue.databaseId, label: 'Database ID' });

@@ -10,8 +10,6 @@ import {
 } from '@activepieces/pieces-framework';
 import { chatSubmissionTriggerOutputSchema } from '../output-schemas';
 
-const FILE_KEY_PATTERN = /^file\[(\d+)\]$/;
-
 const responseMarkdown = `The sender waits for a **Respond on UI** step in this flow.
 Without one, they see an error after {{webhookTimeoutSeconds}} seconds.`;
 
@@ -71,12 +69,13 @@ export const onChatSubmission = createTrigger({
       throw new Error('Message is required');
     }
     const files = Object.entries(item)
-      .flatMap(([key, value]) => {
-        const match = FILE_KEY_PATTERN.exec(key);
-        return match ? [[Number(match[1]), value] as const] : [];
+      .filter(([key]) => key.startsWith('file'))
+      .map(([key, value]) => {
+        const index = Number(key.split('[')[1].split(']')[0]);
+        return [index, value] as const;
       })
       .sort(([indexA], [indexB]) => indexA - indexB)
-      .flatMap(([_, value]) => (Array.isArray(value) ? value : [value]));
+      .map(([_, value]) => value);
 
     const response: ChatFormResponse = {
       sessionId: item.chatId,

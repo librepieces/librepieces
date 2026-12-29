@@ -1,15 +1,12 @@
-import { ApId, isNil, Permission, SeekPage } from '@activepieces/core-utils'
-import { CountTablesRequest, CreateTableRequest, CreateTableWebhookRequest, ExportTableResponse, GitPushOperationType, ListTablesRequest, PrincipalType, SERVICE_KEY_SECURITY_OPENAPI, SharedTemplate, Table, TableListItem, UpdateTableRequest } from '@activepieces/shared'
+import { ApId, Permission, SeekPage } from '@activepieces/core-utils'
+import { CountTablesRequest, CreateTableRequest, CreateTableWebhookRequest, ExportTableResponse, GitPushOperationType, ListTablesRequest, PrincipalType, SERVICE_KEY_SECURITY_OPENAPI, SharedTemplate, Table, UpdateTableRequest } from '@activepieces/shared'
 import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { StatusCodes } from 'http-status-codes'
 import { z } from 'zod'
 import { ProjectResourceType } from '../../core/security/authorization/common'
 import { securityAccess } from '../../core/security/authorization/fastify-security'
 import { editorSession } from '../../flows/flow/editor-session'
-import { paginationHelper } from '../../helper/pagination/pagination-utils'
 import { gitRepoService } from '../../mit/facade/projects/project-release/git-sync/git-sync.service'
-import { crossProjectPage } from '../../project/cross-project-page'
-import { projectAccess } from '../../project/project-access'
 import { userService } from '../../user/user-service'
 import { recordSideEffects } from '../record/record-side-effects'
 import { recordService } from '../record/record.service'
@@ -38,23 +35,14 @@ export const tablesController: FastifyPluginAsyncZod = async (fastify) => {
     })
 
     fastify.get('/', GetTablesRequest, async (request) => {
-        const isCrossProject = isNil(request.projectId)
-        const projectIds = isNil(request.projectId)
-            ? await projectAccess(request.log).listReadableIdsForUser({ principal: request.principal, permission: Permission.READ_TABLE })
-            : [request.projectId]
-        if (projectIds.length === 0) {
-            return paginationHelper.createPage([], null)
-        }
         return tableService.list({
-            projectIds,
+            projectId: request.projectId,
             cursor: request.query.cursor,
-            limit: isCrossProject ? crossProjectPage.size(request.query.limit) : request.query.limit ?? DEFAULT_PAGE_SIZE,
+            limit: request.query.limit ?? DEFAULT_PAGE_SIZE,
             name: request.query.name,
             externalIds: request.query.externalIds,
             folderId: request.query.folderId,
             folderIds: request.query.folderIds,
-            includeRowCount: isCrossProject,
-            includeFieldSummary: isCrossProject,
             sortBy: request.query.sortBy,
             order: request.query.order,
         })
@@ -170,17 +158,17 @@ const CreateRequest = {
 
 const GetTablesRequest = {
     config: {
-        security: securityAccess.projectOrAllReadable([PrincipalType.USER, PrincipalType.ENGINE, PrincipalType.SERVICE], Permission.READ_TABLE, {
+        security: securityAccess.project([PrincipalType.USER, PrincipalType.ENGINE, PrincipalType.SERVICE], Permission.READ_TABLE, {
             type: ProjectResourceType.QUERY,
         }),
     },
     schema: {
         tags: ['tables'],
         security: [SERVICE_KEY_SECURITY_OPENAPI],
-        description: 'List tables. Without projectId, lists tables with row counts, field counts and the first field names from every project the signed-in user can read (non-embedded users only).',
+        description: 'List tables',
         querystring: ListTablesRequest,
         response: {
-            [StatusCodes.OK]: SeekPage(TableListItem),
+            [StatusCodes.OK]: SeekPage(Table),
         },
     },
 }

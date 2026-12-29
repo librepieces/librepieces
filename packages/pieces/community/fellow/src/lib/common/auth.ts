@@ -4,7 +4,7 @@ import { httpClient, HttpMethod } from "@activepieces/pieces-common";
 export const fellowAuth = PieceAuth.CustomAuth({
     required: true,
     props: {
-        apiKey: PieceAuth.SecretText({
+        apiKey: Property.ShortText({
             displayName: 'API Key',
             description: `You can obtain API key by navigating to **User Settings -> Developer Tools**.`,
             required: true,

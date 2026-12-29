@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import {
   bigQueryAuth,
   BigQueryAuthValue,
@@ -17,7 +13,7 @@ export const updateRowsAction = createAction({
   auth: bigQueryAuth,
   name: 'update_rows',
   classification: 'WRITE',
-  displayName: 'Update Rows',
+  displayName: 'Update Row(s)',
   description:
     'Updates one or more existing rows in a BigQuery table using SQL SET and WHERE expressions.',
   audience: 'both',
@@ -30,55 +26,25 @@ export const updateRowsAction = createAction({
     project_id: projectIdProp,
     dataset_id: datasetIdProp,
     table_id: tableIdProp,
-    where_clause: Property.LongText({
-      displayName: 'WHERE Clause',
-      description: 'SQL condition, without the WHERE keyword.',
-      placeholder: "id = 'abc123'",
-      required: true,
-    }),
-    changes_info: Property.MarkDown({
-      value: 'Every row that matches the condition gets these changes.',
-      variant: MarkdownVariant.INFO,
-    }),
     set_expression: Property.LongText({
       displayName: 'SET Expression',
       description:
-        'Column = value pairs, comma-separated, without the SET keyword.',
-      placeholder: "status = 'active', updated_at = CURRENT_TIMESTAMP()",
+        'Comma-separated column assignments. Do not include the SET keyword. Example: `status = "active", updated_at = CURRENT_TIMESTAMP()`',
+      required: true,
+    }),
+    where_clause: Property.LongText({
+      displayName: 'WHERE Clause',
+      description:
+        'SQL condition to match the rows to update. Do not include the WHERE keyword. Example: `id = "abc123"`',
       required: true,
     }),
     location: Property.ShortText({
       displayName: 'Location',
       description:
-        'Where the dataset lives. Empty: detected from the tables used.',
-      placeholder: 'US',
+        'Dataset location (e.g. US, EU). Leave blank to use the default.',
       required: false,
-      advanced: true,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'file',
-      props: ['project_id', 'dataset_id', 'table_id'],
-    },
-    {
-      key: 'rows',
-      display: 'section',
-      label: 'Rows to Update',
-      icon: 'filter',
-      props: ['where_clause'],
-    },
-    {
-      key: 'changes',
-      display: 'section',
-      label: 'Changes',
-      icon: 'text',
-      props: ['changes_info', 'set_expression'],
-    },
-  ],
   async run(context) {
     const {
       project_id,

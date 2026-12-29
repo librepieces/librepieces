@@ -21,8 +21,7 @@ export const addUserToProject = createAction({
     project_id: togglCommon.project_id,
     user_id: Property.ShortText({
       displayName: 'User ID',
-      description: 'The user_id from Find User.',
-      placeholder: '123456',
+      description: 'The user_id of the member (from Find User).',
       required: true,
     }),
     manager: Property.Checkbox({
@@ -32,22 +31,6 @@ export const addUserToProject = createAction({
       defaultValue: false,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'project',
-      display: 'section',
-      label: 'Project',
-      icon: 'file',
-      props: ['workspace_id', 'project_id'],
-    },
-    {
-      key: 'member',
-      display: 'section',
-      label: 'Member',
-      icon: 'user',
-      props: ['user_id', 'manager'],
-    },
-  ],
   outputSchema: togglOutputSchemas.projectUser,
   async run(context) {
     const auth = context.auth;

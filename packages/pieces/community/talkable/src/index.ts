@@ -38,7 +38,7 @@ export const talkableAuth = PieceAuth.CustomAuth({
       displayName: 'Talkable site ID',
       required: true,
     }),
-    api_key: PieceAuth.SecretText({
+    api_key: Property.ShortText({
       displayName: 'API key',
       required: true,
     }),

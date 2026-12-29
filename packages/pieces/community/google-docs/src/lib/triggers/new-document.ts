@@ -1,16 +1,15 @@
-import { googleDocsAuth } from '../auth';
-import { googleDocsClient } from '../common/client';
+import { googleDocsAuth, createGoogleClient } from '../auth';
 import { DedupeStrategy, Polling, pollingHelper } from '@activepieces/pieces-common';
 import {
 	AppConnectionValueForAuthProperty,
 	createTrigger,
 	TriggerStrategy,
 } from '@activepieces/pieces-framework';
-import { googleDocsProps } from '../common/props';
-import { googleDocsUtils } from '../common/utils';
+import { folderIdProp } from '../common/props';
+import { driveQuery } from '../common/drive-query';
 import { newDocumentTriggerOutputSchema } from '../output-schemas';
 import dayjs from 'dayjs';
-import type { drive_v3 } from '../common/types';
+import { drive as googleDrive, drive_v3 } from '@googleapis/drive';
 
 const LIST_CALL_TIMEOUT_MS = 10_000;
 const LISTING_BUDGET_MS = 25_000;
@@ -82,10 +81,12 @@ const polling: Polling<AppConnectionValueForAuthProperty<typeof googleDocsAuth>,
 			q.push(`createdTime > '${dayjs(lastFetchEpochMS).toISOString()}'`);
 		}
 		if (folderId) {
-			q.push(`'${googleDocsUtils.escapeDriveQueryLiteral(folderId)}' in parents`);
+			q.push(`'${driveQuery.escapeLiteral(folderId)}' in parents`);
 		}
 
-		const { drive } = await googleDocsClient.create({ auth });
+		const authClient = await createGoogleClient(auth);
+
+		const drive = googleDrive({ version: 'v3', auth: authClient });
 
 		const files = await listNewDocuments({
 			drive,
@@ -114,7 +115,7 @@ export const newDocumentTrigger = createTrigger({
 	},
 	type: TriggerStrategy.POLLING,
 	props: {
-		folderId: googleDocsProps.folderId({ required: false }),
+		folderId: folderIdProp,
 	},
 	outputSchema: newDocumentTriggerOutputSchema,
 	async onEnable(context) {

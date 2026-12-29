@@ -5,9 +5,9 @@ export const addExecutionTag = createAction({
   auth: wedofAuth,
   name: 'addExecutionTag',
   classification: 'READ',
-  displayName: "Associer l'exécution à Wedof",
+  displayName: 'Associer le run à wedof',
   description:
-    "Associe cette exécution à un ou plusieurs dossiers de formation ou de certification dans Wedof.",
+    "Permet d'associer une exécution de workflow à un ou plusieurs dossiers de (formations / certifications) dans wedof",
   audience: 'both',
   aiMetadata: {
     description:
@@ -25,7 +25,8 @@ export const addExecutionTag = createAction({
   props: {
     externalId: Property.Array({
       displayName: 'Numéros de dossier',
-      description: 'Associe cette exécution à ces dossiers dans Wedof.',
+      description:
+        'Entrez un ou plusieurs numéros de dossier à associer à cette exécution.',
       required: true,
       defaultValue: [],
     }),

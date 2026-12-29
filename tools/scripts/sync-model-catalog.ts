@@ -28,7 +28,6 @@ const MODELS_DEV_PROVIDER: Partial<Record<AIProviderName, string>> = {
     [AIProviderName.META]: 'meta',
     [AIProviderName.NVIDIA]: 'nvidia',
     [AIProviderName.COHERE]: 'cohere',
-    [AIProviderName.VERCEL_GATEWAY]: 'vercel',
 }
 
 const ALIASED_AT_LOOKUP: AIProviderName[] = [AIProviderName.ACTIVEPIECES]

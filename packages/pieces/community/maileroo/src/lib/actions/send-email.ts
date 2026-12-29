@@ -1,4 +1,4 @@
-import { ApFile, createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { ApFile, createAction, Property } from '@activepieces/pieces-framework';
 import { HttpMethod, httpClient } from '@activepieces/pieces-common';
 import { spreadIfDefined } from '@activepieces/pieces-framework';
 
@@ -10,79 +10,63 @@ export const sendEmail = createAction({
   name: 'sendEmail',
   classification: 'WRITE',
   displayName: 'Send Email',
-  description: 'Send a plain-text or HTML email.',
+  description: 'Sends an email using the Maileroo API.',
   audience: 'human',
   aiMetadata: {
     description: 'Sends a custom email through Maileroo with inline subject and body content (plain text or HTML), optionally with CC/BCC, reply-to, file attachments, and open/click tracking. Choose this to compose and deliver a one-off message; use the template action instead when the body comes from a saved Maileroo template. The sender address must belong to a verified domain, and the content type prop must match whether the content is plain or HTML. Not idempotent: each call dispatches a new email.',
     idempotent: false,
   },
-  propertyGroups: [
-    {
-      key: 'recipients',
-      display: 'tabs',
-      label: 'Recipients',
-      description: 'Press Enter after each address.',
-      props: ['to', 'cc', 'bcc', 'reply_to'],
-    },
-  ],
   props: {
-    connection_note: Property.MarkDown({
-      value: 'Use a Maileroo connection made with a **Sending Key**.',
-      variant: MarkdownVariant.INFO,
-    }),
     from: Property.ShortText({
       displayName: 'From Email',
-      description: 'Must be an address on a domain you verified in Maileroo.',
-      placeholder: 'jane@acme.com',
+      description: 'Sender email address. Must be from a verified domain.',
       required: true,
     }),
     from_name: Property.ShortText({
-      displayName: 'Sender Name',
-      description: 'Name shown in the inbox instead of your address.',
-      placeholder: 'Jane at Acme',
+      displayName: 'From Name',
+      description: 'Sender display name.',
       required: false,
     }),
     to: Property.Array({
       displayName: 'To',
+      description: 'Recipient email addresses.',
+      required: true,
+    }),
+    subject: Property.ShortText({
+      displayName: 'Subject',
+      description: 'Email subject (max 255 characters).',
       required: true,
     }),
     cc: Property.Array({
-      displayName: 'Cc',
+      displayName: 'CC',
+      description: 'Carbon copy recipients.',
       required: false,
     }),
     bcc: Property.Array({
-      displayName: 'Bcc',
+      displayName: 'BCC',
+      description: 'Blind carbon copy recipients.',
       required: false,
     }),
     reply_to: Property.ShortText({
       displayName: 'Reply To',
-      description: 'Replies go to this address instead of the sender.',
-      placeholder: 'support@acme.com',
+      description: 'Email address to receive replies.',
       required: false,
     }),
-    subject: Property.ShortText({
-      displayName: 'Subject',
-      description: 'Up to 255 characters.',
-      placeholder: 'Your March invoice',
-      required: true,
-    }),
     content_type: Property.StaticDropdown({
-      displayName: 'Body Type',
-      display: 'cards',
+      displayName: 'Content Type',
       required: true,
       defaultValue: 'text',
       options: {
         disabled: false,
         options: [
-          { label: 'Plain Text', value: 'text', icon: 'text' },
-          { label: 'HTML', value: 'html', icon: 'code' },
+          { label: 'Plain Text', value: 'text' },
+          { label: 'HTML', value: 'html' },
         ],
       },
     }),
     content: Property.ShortText({
-      displayName: 'Body',
-      description: 'Write HTML markup when Body Type is HTML.',
-      placeholder: 'Hi Jane, thanks for signing up.',
+      displayName: 'Content',
+      description: 'HTML is only allowed if you selected HTML as type',
       required: true,
     }),
     attachments: Property.Array({
@@ -96,8 +80,8 @@ export const sendEmail = createAction({
       },
     }),
     tracking: Property.Checkbox({
-      displayName: 'Track Opens and Clicks',
-      description: 'When off, this email is not tracked, whatever your account setting.',
+      displayName: 'Enable Tracking',
+      description: 'Enable open and click tracking. Defaults to account settings if not specified.',
       required: false,
     }),
   },

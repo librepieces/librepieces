@@ -10,6 +10,7 @@ export type ChatEvalAssertion =
     | { type: 'maxQuestionCards', n: number, toolNames?: string[] }
     | { type: 'neverCalledTool', toolName: string }
     | { type: 'noToolArgMatches', pattern: string, toolName?: string }
+    | { type: 'askedToTurnItOn' }
     | { type: 'noLiveClaimWithoutPublish' }
 
 export type ChatEvalJudgeDimension = {

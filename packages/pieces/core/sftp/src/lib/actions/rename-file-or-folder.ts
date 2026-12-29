@@ -4,7 +4,7 @@ import { Property, createAction } from '@activepieces/pieces-framework';
 import Client from 'ssh2-sftp-client';
 import { Client as FTPClient, FTPError } from 'basic-ftp';
 import { MarkdownVariant } from '@activepieces/pieces-framework';
-import { getFtpError } from './common';
+import { getSftpError } from './common';
 import { renameFileOrFolderActionOutputSchema } from '../output-schemas';
 
 async function renameFTP(client: FTPClient, oldPath: string, newPath: string) {
@@ -66,11 +66,11 @@ export const renameFileOrFolderAction = createAction({
     } 
     catch (err) {
       if (err instanceof FTPError) {
-        console.error(getFtpError(err));
+        console.error(getSftpError(err.code));
         return {
           status: 'error',
           content: null,
-          error: getFtpError(err),
+          error: getSftpError(err.code),
         };
       } else {
         return {

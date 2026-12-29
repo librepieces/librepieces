@@ -1,4 +1,3 @@
-import { propertyValue } from '../common/property-value';
 import { getHubspotAccessToken, hubspotAuth } from '../auth';
 
 import { Property, createAction } from '@activepieces/pieces-framework';
@@ -94,10 +93,8 @@ Pick more under **Advanced**.`,
 
 		// Add additional properties to the dealProperties object
 		Object.entries(objectProperties).forEach(([key, value]) => {
-			if (Array.isArray(value) && value.length === 0) {
-				return;
-			}
-			dealProperties[key] = propertyValue.format({ name: key, value });
+			// Format values if they are arrays
+			dealProperties[key] = Array.isArray(value) ? value.join(';') : value;
 		});
 
 		const client = new Client({ accessToken: getHubspotAccessToken(context.auth) });

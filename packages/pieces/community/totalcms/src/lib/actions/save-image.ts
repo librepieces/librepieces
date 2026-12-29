@@ -18,15 +18,11 @@ export const saveImageAction = createAction({
     idempotent: true,
   },
   props: {
-    collection: totalcmsProps.collectionForSchema({ schema: 'image', label: 'Image', width: 'half' }),
-    object_id: totalcmsProps.objectIdText({ description: 'A new ID creates the object.', placeholder: 'hero-image', width: 'half' }),
+    collection: totalcmsProps.collectionForSchema({ schema: 'image', label: 'Image' }),
+    object_id: totalcmsProps.objectIdText({ description: 'The ID of the image object. A new ID creates the object.' }),
     ...totalcmsUpload.fileProps({ fileLabel: 'Image' }),
     alt: totalcmsUpload.altProp(),
   },
-  propertyGroups: [
-    { key: 'target', display: 'section', label: 'Object to Save', icon: 'inbox', props: ['collection', 'object_id'] },
-    { key: 'file', display: 'section', label: 'Image to Upload', icon: 'file', props: ['file', 'file_url', 'alt'] },
-  ],
   outputSchema: totalcmsOutputSchemas.image,
   async run(context) {
     const collection = totalcmsShape.requireId({ value: context.propsValue.collection, label: 'Collection ID' });

@@ -18,13 +18,8 @@ export const findObjectsAction = createAction({
   },
   props: {
     collection: totalcmsProps.collection(),
-    ...totalcmsOperations.findProps({ pagingWidth: 'half' }),
+    ...totalcmsOperations.findProps(),
   },
-  propertyGroups: [
-    { key: 'source', display: 'section', label: 'Collection to Search', icon: 'inbox', props: ['collection'] },
-    { key: 'narrow', display: 'section', label: 'Narrow Results', icon: 'filter', props: ['search', 'include', 'exclude'] },
-    { key: 'order', display: 'section', label: 'Order and Paging', icon: 'sliders', props: ['sort', 'limit', 'offset'] },
-  ],
   outputSchema: totalcmsOutputSchemas.find,
   async run(context) {
     return totalcmsOperations.findObjects({ auth: context.auth, input: context.propsValue });

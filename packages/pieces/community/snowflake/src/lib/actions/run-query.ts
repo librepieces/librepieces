@@ -14,7 +14,8 @@ export const runQuery = createAction({
   name: 'runQuery',
   classification: 'WRITE',
   displayName: 'Run Query',
-  description: 'Run a SQL statement and return the rows it produces.',
+  description:
+    'Execute a SQL query against your Snowflake database and return the results as rows.',
   audience: 'human',
   aiMetadata: {
     description:
@@ -26,29 +27,27 @@ export const runQuery = createAction({
   props: {
     sqlText: Property.LongText({
       displayName: 'SQL Query',
-      description: 'Use :1, :2 or ? for values from Parameters.',
-      placeholder: 'SELECT * FROM orders WHERE id = :1',
+      description:
+        'The SQL statement to execute. Use `:1`, `:2`… or `?` as placeholders for the **Parameters** values below to safely pass dynamic values without SQL injection risk.',
       required: true,
     }),
     binds: Property.Array({
       displayName: 'Parameters',
       description:
-        'Values for :1, :2 or ?, in the order they appear in the query.',
+        'Values to bind to the placeholders (`:1`, `:2`…, or `?`) in the SQL query. Provide them in the same order they appear in the query. Using parameters is the safe way to pass dynamic values — never concatenate user input directly into the SQL.',
       required: false,
     }),
     timeout: Property.Number({
-      displayName: 'Query Timeout',
+      displayName: 'Query Timeout (ms)',
       description:
-        'Milliseconds a query may run. Empty: 30000 (30 s), max 540000.',
-      advanced: true,
+        'Maximum time in milliseconds the query may run before Snowflake cancels it (applied as STATEMENT_TIMEOUT_IN_SECONDS, capped at 540 seconds). Defaults to 30 000 ms (30 seconds).',
       required: false,
       defaultValue: DEFAULT_QUERY_TIMEOUT,
     }),
     application: Property.ShortText({
       displayName: 'Application Name',
       description:
-        'Label shown as Client Application in Snowflake query history.',
-      advanced: true,
+        'An optional label sent to Snowflake to identify this client. Visible in query history under **Monitoring → Query History → Client Application**. Useful for auditing which automation triggered a query.',
       required: false,
       defaultValue: DEFAULT_APPLICATION_NAME,
     }),

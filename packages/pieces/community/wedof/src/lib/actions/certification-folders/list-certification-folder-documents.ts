@@ -7,8 +7,9 @@ export const getCertificationFolderDocuments = createAction({
   auth: wedofAuth,
   name: 'getCertificationFolderDocuments',
   classification: 'SEARCH',
-  displayName: "Lister les documents d'un dossier de certification",
-  description: "Récupère les documents attachés à un dossier de certification.",
+  displayName: "Liste des documents d'un dossier de certification",
+  description:
+    "Récupérer la liste de documents d'un dossier de certification à partir de son n° de dossier",
   audience: 'both',
   aiMetadata: {
     description:
@@ -19,7 +20,7 @@ export const getCertificationFolderDocuments = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de certification',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de certification',
       required: true,
     }),
   },

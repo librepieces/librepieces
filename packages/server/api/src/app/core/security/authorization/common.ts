@@ -67,7 +67,6 @@ export type ProjectAuthorization = {
     allowedPrincipals: readonly (PrincipalType.USER | PrincipalType.ENGINE | PrincipalType.SERVICE)[]
     projectResource: ProjectResource
     permission?: Permission
-    projectIdOptional?: boolean
 }
 
 export type UnscopedAuthorization = {

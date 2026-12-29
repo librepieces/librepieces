@@ -1,10 +1,8 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
 import { bokioAuth } from '../common/auth';
-import { bokioClient } from '../common/client';
-import { bokioBuilders } from '../common/builders';
-import { bokioSchemas } from '../common/schemas';
-import { itemDetailsProps } from '../common/props';
+import { makeRequest } from '../common/client';
+import { HttpMethod } from '@activepieces/pieces-common';
+import { lineItemsProps, unitTypeDropdown } from '../common/props';
 
 export const createAnItem = createAction({
   auth: bokioAuth,
@@ -12,13 +10,8 @@ export const createAnItem = createAction({
   classification: 'WRITE',
   displayName: 'Create an item',
   description: 'Creates a new item in Bokio',
-  audience: 'human',
-  aiMetadata: {
-    description:
-      'Creates a reusable item (sales item or description-only item) in a Bokio company. Not idempotent: each call creates another item.',
-    idempotent: false,
-  },
-  outputSchema: bokioSchemas.item,
+  audience: 'both',
+  aiMetadata: { description: 'Creates a new reusable item (a sales item with pricing, or a text item) in a Bokio company catalog. Use to define a product or service that can later be referenced on invoices; item type is required. Not idempotent — each call creates a separate item.', idempotent: false },
   props: {
     itemType: Property.StaticDropdown({
       displayName: 'Item Type',
@@ -27,30 +20,50 @@ export const createAnItem = createAction({
       options: {
         options: [
           { label: 'Sales Item', value: 'salesItem' },
-          { label: 'Description Only Item', value: 'descriptionOnlyItem' },
+          { label: 'Text', value: 'text' },
         ],
       },
     }),
-    dynamicProps: itemDetailsProps,
+    dynamicProps: lineItemsProps,
   },
   async run(context) {
     const { itemType, dynamicProps } = context.propsValue;
-    const details = dynamicProps ?? {};
-    const body = bokioBuilders.buildItemBody({
+    const { api_key, companyId } = context.auth.props;
+
+    const body: any = {
       itemType,
-      description: details['description'],
-      productType: details['productType'],
-      unitType: details['unitType'],
-      customUnitType: details['customUnitType'],
-      unitPrice: details['unitPrice'],
-      taxRate: details['taxRate'],
-    });
-    return bokioClient.request<unknown>({
-      auth: context.auth.props,
-      method: HttpMethod.POST,
-      path: '/items',
-      operation: 'create item',
-      body,
-    });
+      description: dynamicProps?.['description'],
+    };
+
+    if (dynamicProps?.['productType']) {
+      body.productType = dynamicProps['productType'];
+    }
+
+    if (dynamicProps?.['unitType']) {
+      body.unitType = dynamicProps['unitType'];
+    }
+
+    if (
+      dynamicProps?.['unitPrice'] !== undefined &&
+      dynamicProps?.['unitPrice'] !== null
+    ) {
+      body.unitPrice = dynamicProps['unitPrice'];
+    }
+
+    if (
+      dynamicProps?.['taxRate'] !== undefined &&
+      dynamicProps?.['taxRate'] !== null
+    ) {
+      body.taxRate = dynamicProps['taxRate'];
+    }
+
+    const response = await makeRequest(
+      api_key,
+      HttpMethod.POST,
+      `/companies/${companyId}/items`,
+      body
+    );
+
+    return response;
   },
 });

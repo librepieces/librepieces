@@ -1,4 +1,4 @@
-import { createTrigger, MarkdownVariant, Property, TriggerStrategy } from '@activepieces/pieces-framework';
+import { createTrigger, Property, TriggerStrategy } from '@activepieces/pieces-framework';
 import { odooAuth } from '../auth';
 import { OdooClient } from '../common/client';
 import { odooPolling, PollSource } from '../common/polling';
@@ -6,7 +6,7 @@ import { odooProps } from '../common/props';
 import { odooDomain, odooInput } from '../common/values';
 
 function sourceOf(propsValue: { model: string; domain?: unknown; fields?: unknown[] }): PollSource {
-  const domain = odooDomain.parseDomain({ value: propsValue.domain, label: 'Filter' });
+  const domain = odooDomain.parseDomain({ value: propsValue.domain, label: 'Filter domain' });
   return {
     model: odooInput.toModelName(propsValue.model),
     dateField: 'write_date',
@@ -20,7 +20,7 @@ export const newOrUpdatedRecordTrigger = createTrigger({
   auth: odooAuth,
   name: 'new_or_updated_record',
   displayName: 'New or Updated Record',
-  description: 'Triggers when a record is created or changed in the chosen Odoo model.',
+  description: 'Triggers when a record is created or changed in any Odoo model. Odoo also counts automatic updates (computed fields, scheduled actions) as changes.',
   classification: 'READ',
   aiMetadata: {
     description:
@@ -29,19 +29,15 @@ export const newOrUpdatedRecordTrigger = createTrigger({
   type: TriggerStrategy.POLLING,
   props: {
     model: odooProps.modelDropdown(),
-    filter_help: Property.MarkDown({
-      value:
-        'Example filter: `[["is_company", "=", true]]`. Automatic updates (computed fields, scheduled actions) count as changes, and archiving a record fires it unless the filter mentions `active`.',
-      variant: MarkdownVariant.INFO,
-    }),
     domain: Property.Json({
-      displayName: 'Filter',
-      description: 'Odoo domain the record must match. Empty: every change.',
+      displayName: 'Filter domain',
+      description:
+        'Optional. Only fire for created or updated records that match this Odoo domain, for example [["is_company", "=", true]]. Leave empty for every change. Archived records are included (so archiving a record fires it) unless the domain mentions active.',
       required: false,
     }),
     fields: Property.Array({
       displayName: 'Fields',
-      description: 'Field names to return. Empty: all except files and images.',
+      description: 'Optional. Field names to return, for example name, email. Leave empty for all fields except files and images.',
       required: false,
     }),
   },

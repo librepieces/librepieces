@@ -1,8 +1,4 @@
-import {
-  createAction,
-  MarkdownVariant,
-  Property,
-} from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { deepgramAuth } from '../common/auth';
 import { deepgramRead } from '../common/read';
 import { deepgramTranscript } from '../common/transcript';
@@ -25,62 +21,45 @@ export const analyzeTextAction = createAction({
   props: {
     text: Property.LongText({
       displayName: 'Text',
-      description: 'The English text to analyze.',
+      description: 'The English text to analyze. Use this or Text URL.',
       required: false,
     }),
     textUrl: Property.ShortText({
       displayName: 'Text URL',
-      description: 'A public link to a plain-text file. Deepgram downloads it.',
-      placeholder: 'https://example.com/notes.txt',
+      description:
+        'A public link to a plain-text file. Deepgram downloads it directly. Use this or Text.',
       required: false,
-    }),
-    textInfo: Property.MarkDown({
-      value: 'Give the text or a text URL, not both. English only.',
-      variant: MarkdownVariant.INFO,
-    }),
-    analysesInfo: Property.MarkDown({
-      value: 'Turn on at least one.',
-      variant: MarkdownVariant.INFO,
     }),
     summarize: Property.Checkbox({
       displayName: 'Summarize',
-      description: 'Return a short summary.',
-      width: 'half',
       required: false,
       defaultValue: true,
     }),
     topics: Property.Checkbox({
       displayName: 'Detect Topics',
-      description: 'Return the main topics.',
-      width: 'half',
       required: false,
       defaultValue: false,
     }),
     intents: Property.Checkbox({
       displayName: 'Detect Intents',
-      description: 'Return what the writer wants to do.',
-      width: 'half',
       required: false,
       defaultValue: false,
     }),
     sentiment: Property.Checkbox({
       displayName: 'Analyze Sentiment',
-      description:
-        'Return positive, neutral or negative, overall and per segment.',
-      width: 'half',
       required: false,
       defaultValue: false,
     }),
     customTopics: Property.Array({
       displayName: 'Custom Topics',
       description:
-        'Your own topics to look for; turns on topic detection. Up to 100.',
+        'Topics to look for in addition to (or instead of) the detected ones. Up to 100.',
       required: false,
     }),
     customTopicMode: Property.StaticDropdown({
       displayName: 'Custom Topic Mode',
       description:
-        'Extended adds yours to detected topics; Strict returns only yours.',
+        'Extended adds your topics to the detected ones; Strict only returns your topics.',
       required: false,
       options: {
         disabled: false,
@@ -93,13 +72,13 @@ export const analyzeTextAction = createAction({
     customIntents: Property.Array({
       displayName: 'Custom Intents',
       description:
-        'Your own intents to look for; turns on intent detection. Up to 100.',
+        'Intents to look for in addition to (or instead of) the detected ones. Up to 100.',
       required: false,
     }),
     customIntentMode: Property.StaticDropdown({
       displayName: 'Custom Intent Mode',
       description:
-        'Extended adds yours to detected intents; Strict returns only yours.',
+        'Extended adds your intents to the detected ones; Strict only returns your intents.',
       required: false,
       options: {
         disabled: false,
@@ -110,36 +89,6 @@ export const analyzeTextAction = createAction({
       },
     }),
   },
-  propertyGroups: [
-    {
-      key: 'source',
-      display: 'section',
-      label: 'Text',
-      icon: 'text',
-      props: ['text', 'textUrl', 'textInfo'],
-    },
-    {
-      key: 'analyses',
-      display: 'section',
-      label: 'Analyses',
-      icon: 'sliders',
-      props: ['analysesInfo', 'summarize', 'topics', 'intents', 'sentiment'],
-    },
-    {
-      key: 'topics',
-      display: 'section',
-      label: 'Custom Topics',
-      icon: 'tag',
-      props: ['customTopics', 'customTopicMode'],
-    },
-    {
-      key: 'intents',
-      display: 'section',
-      label: 'Custom Intents',
-      icon: 'tag',
-      props: ['customIntents', 'customIntentMode'],
-    },
-  ],
   async run(context) {
     const props = context.propsValue;
     const text = typeof props.text === 'string' ? props.text : '';

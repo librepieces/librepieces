@@ -10,7 +10,7 @@ import { taskadeOutputSchemas } from '../output-schemas';
 export const getAgentConversationAction = createAction({
 	auth: taskadeAuth,
 	name: 'get_agent_conversation',
-	displayName: 'Get AI Agent Conversation',
+	displayName: 'Get Agent Conversation',
 	description: 'Gets one conversation of an AI agent, with its transcript.',
 	classification: 'READ',
 	audience: 'both',
@@ -19,20 +19,15 @@ export const getAgentConversationAction = createAction({
 			'Returns one conversation of a Taskade AI agent (title, status) and, unless turned off, its transcript as text, capped at 100,000 characters (truncated=true when cut). Read-only and idempotent.',
 		idempotent: true,
 	},
-	propertyGroups: [
-		{ key: 'conversation', display: 'section', label: 'Conversation', icon: 'inbox', props: ['agentId', 'conversationId'] },
-		{ key: 'options', display: 'section', label: 'Options', icon: 'sliders', props: ['includeTranscript'] },
-	],
 	props: {
 		agentId: taskadeAiProps.agentId(),
 		conversationId: Property.ShortText({
 			displayName: 'Conversation ID',
-			description: 'Get it from List AI Agent Conversations.',
+			description: 'Get it from List Agent Conversations.',
 			required: true,
 		}),
 		includeTranscript: Property.Checkbox({
 			displayName: 'Include Transcript',
-			description: 'Include the full message history.',
 			required: false,
 			defaultValue: true,
 		}),

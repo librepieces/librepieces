@@ -151,7 +151,7 @@ How to generate API keys:
       description: 'Your Cashfree Client ID',
       required: false,
     }),
-    clientSecret: PieceAuth.SecretText({
+    clientSecret: Property.ShortText({
       displayName: 'Cashfree Client Secret',
       description: 'Your Cashfree Client Secret',
       required: false,

@@ -18,12 +18,9 @@ export const getBlogPostAction = createAction({
     idempotent: true,
   },
   props: {
-    collection: totalcmsProps.collection({ displayName: 'Blog', description: 'Only collections that use the blog schema.', schemas: ['blog'] }),
-    object_id: totalcmsProps.object({ displayName: 'Post' }),
+    collection: totalcmsProps.collection({ displayName: 'Blog', description: 'The blog collection.', schemas: ['blog'] }),
+    object_id: totalcmsProps.object({ displayName: 'Post', description: 'The blog post to get.' }),
   },
-  propertyGroups: [
-    { key: 'target', display: 'section', label: 'Blog Post', icon: 'inbox', props: ['collection', 'object_id'] },
-  ],
   outputSchema: totalcmsOutputSchemas.blogPost,
   async run(context) {
     const collection = totalcmsShape.requireId({ value: context.propsValue.collection, label: 'Blog' });

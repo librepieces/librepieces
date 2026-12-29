@@ -8,7 +8,7 @@ export const addUsersToGroup = createAction({
   auth: discourseAuth,
   name: 'add_users_to_group',
   classification: 'WRITE',
-  description: 'Add users to a group by username.',
+  description: 'Add users to a group',
   audience: 'human',
   aiMetadata: {
     description:
@@ -19,7 +19,7 @@ export const addUsersToGroup = createAction({
   props: {
     group_id: discourseProps.groupDropdown(),
     users: Property.Array({
-      description: 'Usernames of the people to add.',
+      description: 'Usernames to add to the group',
       displayName: 'Users',
       required: true,
     }),

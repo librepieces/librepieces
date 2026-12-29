@@ -72,15 +72,9 @@ async function loadTrustLevels(auth: DiscourseCredentials) {
   const body = discourseMap.rec(await discourseRequest({ auth, method: HttpMethod.GET, path: '/site.json' }));
   const levels = discourseMap.rec(body['trust_levels']);
   const options = Object.entries(levels)
-    .map(([key, value]) => ({ key, value: discourseMap.num(value) }))
-    .flatMap(({ key, value }) => (value === null ? [] : [{ label: trustLevelLabel({ key, value }), value }]))
-    .sort((a, b) => a.value - b.value);
+    .map(([label, value]) => ({ label, value: discourseMap.num(value) }))
+    .filter((option): option is { label: string; value: number } => option.value !== null);
   return options.length > 0 ? options : DEFAULT_TRUST_LEVELS;
-}
-
-function trustLevelLabel({ key, value }: { key: string; value: number }): string {
-  const known = DEFAULT_TRUST_LEVELS.find((level) => level.value === value);
-  return known ? known.label : `${value} - ${key}`;
 }
 
 function flattenCategories(body: unknown): { id: number; label: string }[] {
@@ -122,8 +116,8 @@ async function collectPages({
 function topicDropdown() {
   return Property.Dropdown({
     auth: discourseAuth,
-    description: 'Topic to reply in. Lists the most recently active topics.',
-    displayName: 'Topic',
+    description: 'Topic to post in. Lists the most recently active topics.',
+    displayName: 'Topic ID',
     required: true,
     refreshers: [],
     options: async ({ auth }) => {
@@ -142,8 +136,8 @@ function topicDropdown() {
 function categoryDropdown() {
   return Property.Dropdown({
     auth: discourseAuth,
-    description: 'Category to file the topic under, including subcategories.',
-    displayName: 'Category',
+    description: 'Category to post in, including subcategories.',
+    displayName: 'Category ID',
     required: false,
     refreshers: [],
     options: async ({ auth }) => {
@@ -163,7 +157,7 @@ function groupDropdown() {
   return Property.Dropdown({
     auth: discourseAuth,
     description: 'Group to add the users to.',
-    displayName: 'Group',
+    displayName: 'Group Id',
     required: true,
     refreshers: [],
     options: async ({ auth }) => {
@@ -182,7 +176,7 @@ function groupDropdown() {
 function trustLevelDropdown() {
   return Property.Dropdown({
     auth: discourseAuth,
-    description: 'Higher levels unlock more forum permissions, up to 4.',
+    description: 'New trust level of the user',
     displayName: 'New Trust Level',
     required: true,
     refreshers: [],

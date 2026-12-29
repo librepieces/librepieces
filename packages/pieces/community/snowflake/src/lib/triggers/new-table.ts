@@ -66,7 +66,8 @@ export const newTableTrigger = createTrigger({
   auth: snowflakeAuth,
   name: 'new_table',
   displayName: 'New Table',
-  description: 'Fires when a table is created in the selected schema.',
+  description:
+    'Triggers when a new table is created in the selected schema. Checked by polling every few minutes.',
   classification: 'READ',
   outputSchema: newTableOutputSchema,
   aiMetadata: {

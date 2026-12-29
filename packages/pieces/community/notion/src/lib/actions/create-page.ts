@@ -1,12 +1,11 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
 
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionUtils } from '../common/utils';
-import { notionProps } from '../common/props';
+import { getNotionToken, notionCommon } from '../common';
 import { createPageActionOutputSchema } from '../output-schemas';
 
-export const createPageAction = createAction({
+export const createPage = createAction({
   auth: notionAuth,
   name: 'createPage',
   classification: 'WRITE',
@@ -36,11 +35,11 @@ export const createPageAction = createAction({
     },
   ],
   props: {
-    pageId: notionProps.pageId({
-      required: true,
+    pageId: {
+      ...notionCommon.page,
       displayName: 'Parent Page',
       description: 'The new page is created inside this page.',
-    }),
+    },
     title: Property.ShortText({
       displayName: 'Title',
       placeholder: 'e.g. Meeting notes',
@@ -57,9 +56,12 @@ export const createPageAction = createAction({
   async run(context) {
     const { pageId, title, content } = context.propsValue;
 
-    const client = notionClient.create({ auth: context.auth });
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
 
-    const pageProperties = {
+    const pageProperties: any = {
       title: {
         title: [
           {
@@ -71,14 +73,31 @@ export const createPageAction = createAction({
       },
     };
 
-    const children = notionUtils.toParagraphBlocks({ content });
+    const children: any[] = [];
+    // Add content to page
+    if (content)
+      children.push({
+        object: 'block',
+        type: 'paragraph',
+        paragraph: {
+          rich_text: [
+            {
+              type: 'text',
+              text: {
+                content: content,
+              },
+            },
+          ],
+        },
+      });
 
-    return await client.pages.create({
+    const page = await notion.pages.create({
       parent: {
-        page_id: pageId,
+        page_id: pageId as string,
       },
       properties: pageProperties,
-      children,
+      children: children,
     });
+    return page;
   },
 });

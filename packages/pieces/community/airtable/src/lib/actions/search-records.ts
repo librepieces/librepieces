@@ -10,8 +10,6 @@ import { airtableAuth } from '../auth';
 import { AirtableRecord } from '../common/models';
 import { searchRecordsActionOutputSchema } from '../output-schemas';
 
-const MAX_SEARCH_RECORDS = 1000;
-
 export const airtableSearchRecordsAction = createAction({
   auth: airtableAuth,
   name: 'search_records',
@@ -69,7 +67,7 @@ export const airtableSearchRecordsAction = createAction({
     }),
     max_records: Property.Number({
       displayName: 'Max Records',
-      description: `Optional maximum number of matching records to return. Leave empty to return every match, up to ${MAX_SEARCH_RECORDS}; Has More is true when more matches exist.`,
+      description: 'Optional maximum number of matching records to return.',
       required: false,
     }),
   },
@@ -105,6 +103,9 @@ export const airtableSearchRecordsAction = createAction({
     if (view) {
       queryParams['view'] = view;
     }
+    if (max_records !== undefined && max_records !== null) {
+      queryParams['maxRecords'] = String(max_records);
+    }
 
     const request: HttpRequest = {
       method: HttpMethod.GET,
@@ -118,25 +119,34 @@ export const airtableSearchRecordsAction = createAction({
       queryParams,
     };
 
-    const limit = max_records ?? MAX_SEARCH_RECORDS;
+    const hasCap = max_records !== undefined && max_records !== null;
 
     try {
       const allRecords: AirtableRecord[] = [];
       let nextOffset: string | undefined;
       do {
+        const pageParams: QueryParams = { ...queryParams };
+        if (nextOffset) {
+          pageParams['offset'] = nextOffset;
+        }
         const response = await httpClient.sendRequest<{
           records: AirtableRecord[];
           offset?: string;
-        }>({ ...request, queryParams: { ...queryParams, ...(nextOffset ? { offset: nextOffset } : {}) } });
+        }>({ ...request, queryParams: pageParams });
         allRecords.push(...response.body.records);
         nextOffset = response.body.offset;
-      } while (nextOffset && allRecords.length < limit);
+        // Without a max_records cap, return a single page.
+        if (!hasCap) {
+          break;
+        }
+      } while (nextOffset && allRecords.length < (max_records as number));
 
-      const records = allRecords.slice(0, limit);
+      const records = hasCap
+        ? allRecords.slice(0, max_records as number)
+        : allRecords;
       return {
         records,
         count: records.length,
-        hasMore: nextOffset !== undefined || allRecords.length > limit,
       };
     } catch (error: any) {
       const status = error?.response?.status;

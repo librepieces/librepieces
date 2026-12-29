@@ -1,4 +1,3 @@
-import { propertyValue } from '../common/property-value';
 import { getHubspotAccessToken, hubspotAuth } from '../auth';
 import { createAction, Property } from '@activepieces/pieces-framework';
 import {
@@ -70,10 +69,8 @@ Pick more under **Advanced**.`,
 
 		// Add additional properties to the lineItemProperties object
 		Object.entries(objectProperties).forEach(([key, value]) => {
-			if (Array.isArray(value) && value.length === 0) {
-				return;
-			}
-			lineItemProperties[key] = propertyValue.format({ name: key, value });
+			// Format values if they are arrays
+			lineItemProperties[key] = Array.isArray(value) ? value.join(';') : value;
 		});
 
 		const client = new Client({ accessToken: getHubspotAccessToken(context.auth) });

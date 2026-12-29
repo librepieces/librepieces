@@ -147,16 +147,13 @@ const tick = (ms = 60_000) => {
     return new Date(clock).toISOString()
 }
 
-const EDITED_AFTER_CREATE_MS = 5_000
-
-function create({ table, id, at, editedProp }: { table: string, id: string, at?: string, editedProp?: string }) {
+function create({ table, id, at }: { table: string, id: string, at?: string }) {
     const time = at ?? tick()
-    const createdAt = editedProp ? new Date(Date.parse(time) - EDITED_AFTER_CREATE_MS).toISOString() : time
     const properties: Record<string, string> = {
         hs_object_id: id,
         name: id,
-        createdate: createdAt,
-        hs_createdate: createdAt,
+        createdate: time,
+        hs_createdate: time,
         lastmodifieddate: time,
         hs_lastmodifieddate: time,
         hs_v2_date_entered_closedwon: time,
@@ -166,9 +163,7 @@ function create({ table, id, at, editedProp }: { table: string, id: string, at?:
     const history: Rec['history'] = {}
     for (const prop of WATCHED) {
         properties[prop] = 'initial'
-        history[prop] = prop === editedProp
-            ? [{ value: 'initial', timestamp: time }]
-            : [{ value: 'initial', timestamp: createdAt }]
+        history[prop] = [{ value: 'initial', timestamp: time }]
     }
     crm.tables[table] = crm.tables[table] ?? []
     crm.tables[table].push({ id, properties, history })
@@ -228,32 +223,30 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe.each(CASES)('QA probe: $name', ({ name, trigger, table, props, watched }) => {
-    const add = ({ id, at }: { id: string, at?: string }) => create({ table, id, at, editedProp: watched })
-
+describe.each(CASES)('QA probe: $name', ({ name, trigger, table, props }) => {
     it('upgrade from 0.13.2 state (only lastPoll stored): no flood of old records, nothing lost after lastPoll', async () => {
-        add({ id: 'before-1' })
-        add({ id: 'before-2' })
+        create({ table, id: 'before-1' })
+        create({ table, id: 'before-2' })
         const lastPoll = Date.parse(tick())
-        add({ id: 'after-1' })
-        add({ id: 'after-2' })
+        create({ table, id: 'after-1' })
+        create({ table, id: 'after-2' })
         const store = memoryStore({ lastPoll })
         expect(ids(await trigger.run(ctx({ store, propsValue: props })))).toEqual(['after-1', 'after-2'])
         expect(await trigger.run(ctx({ store, propsValue: props }))).toEqual([])
         await trigger.onDisable(ctx({ store, propsValue: props, isRepublish: true }))
         await trigger.onEnable(ctx({ store, propsValue: props, isRepublish: true }))
-        add({ id: 'after-republish' })
+        create({ table, id: 'after-republish' })
         expect(ids(await trigger.run(ctx({ store, propsValue: props })))).toEqual(['after-republish'])
     })
 
     it('test() output has the same keys and property keys as run() output', async () => {
-        add({ id: 'sample' })
+        create({ table, id: 'sample' })
         const store = memoryStore()
         const [sampleEvent] = await trigger.test(ctx({ store, propsValue: props }))
         const sample = { ...hubspotTestKit.toRecord({ value: sampleEvent }), properties: hubspotTestKit.propertiesOf({ value: sampleEvent }) }
         await trigger.onEnable(ctx({ store, propsValue: props }))
         tick()
-        add({ id: 'real' })
+        create({ table, id: 'real' })
         const [realEvent] = await trigger.run(ctx({ store, propsValue: props }))
         const real = { ...hubspotTestKit.toRecord({ value: realEvent }), properties: hubspotTestKit.propertiesOf({ value: realEvent }) }
         expect(Object.keys(sample).sort()).toEqual(Object.keys(real).sort())
@@ -264,7 +257,7 @@ describe.each(CASES)('QA probe: $name', ({ name, trigger, table, props, watched 
         const store = memoryStore()
         await trigger.onEnable(ctx({ store, propsValue: props }))
         tick()
-        add({ id: 'real' })
+        create({ table, id: 'real' })
         const [realEvent] = await trigger.run(ctx({ store, propsValue: props }))
         const real = { ...hubspotTestKit.toRecord({ value: realEvent }), properties: hubspotTestKit.propertiesOf({ value: realEvent }) }
         const sampleRecord = hubspotTestKit.toRecord({ value: trigger.sampleData })
@@ -279,7 +272,7 @@ describe.each(CASES)('QA probe: $name', ({ name, trigger, table, props, watched 
         const store = memoryStore()
         await trigger.onEnable(ctx({ store, propsValue: props }))
         tick()
-        Array.from({ length: 250 }, (_, i) => `e-${i}`).forEach((id) => add({ id, at: tick(1000) }))
+        Array.from({ length: 250 }, (_, i) => `e-${i}`).forEach((id) => create({ table, id, at: tick(1000) }))
         const before = [...store.data.entries()]
         crm.onSearch = (call) => {
             if (call === 2) throw new Error('HTTP-Code: 502 Bad Gateway')
@@ -295,7 +288,7 @@ describe.each(CASES)('QA probe: $name', ({ name, trigger, table, props, watched 
         await trigger.onEnable(ctx({ store, propsValue: props }))
         tick()
         const burst = Array.from({ length: 650 }, (_, i) => `d-${String(i).padStart(4, '0')}`)
-        burst.forEach((id) => add({ id, at: tick(1000) }))
+        burst.forEach((id) => create({ table, id, at: tick(1000) }))
         crm.onSearch = (call) => {
             if (call === 2) clock += 50_000
         }
@@ -326,17 +319,6 @@ describe.each(CASES.filter((c) => c.watched))('QA probe property change: $name',
         ]
         expect(fired).toEqual(['r-0'])
     }, 60_000)
-
-    it('PIE-1470: a record created with the watched property set does not fire; a later edit does', async () => {
-        const store = memoryStore()
-        await trigger.onEnable(ctx({ store, propsValue: props }))
-        tick()
-        create({ table, id: 'born-with-value' })
-        expect(await trigger.run(ctx({ store, propsValue: props }))).toEqual([])
-        changeWatched({ table, id: 'born-with-value', prop: watched!, value: 'edited' })
-        expect(ids(await trigger.run(ctx({ store, propsValue: props })))).toEqual(['born-with-value'])
-        expect(await trigger.run(ctx({ store, propsValue: props }))).toEqual([])
-    })
 
     it('changing the watched property on republish neither floods nor replays old changes', async () => {
         const store = memoryStore()

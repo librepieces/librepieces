@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { shortIoAuth } from '../common/auth';
 import { shortIoLinks } from '../common/links';
 import { shortIoSchemas } from '../common/output-schemas';
@@ -10,7 +10,7 @@ export const domainStatisticsAction = createAction({
   name: 'get-domain-statistics',
   classification: 'READ',
   displayName: 'Domain Statistics',
-  description: 'Get click and link counts for a domain over a time period.',
+  description: 'Retrieve usage stats (clicks, conversions) for a domain within a time period.',
   audience: 'human',
   aiMetadata: {
     description:
@@ -18,31 +18,15 @@ export const domainStatisticsAction = createAction({
     idempotent: true,
   },
   outputSchema: shortIoSchemas.legacyDomainStats,
-  propertyGroups: [
-    {
-      key: 'report',
-      display: 'section',
-      label: 'Report',
-      icon: 'calendar',
-      props: ['domainId', 'period', 'periodInfo', 'startDate', 'endDate'],
-    },
-    {
-      key: 'options',
-      display: 'section',
-      label: 'Options',
-      icon: 'sliders',
-      props: ['tz', 'clicksChartInterval'],
-    },
-  ],
   props: {
     domainId: {
       ...domainIdDropdown,
       required: true,
-      description: 'Domain to report on.',
+      description: 'Select the domain to get statistics for',
     },
     period: Property.StaticDropdown({
-      displayName: 'Period',
-      description: 'Pick Custom Date Range to set your own dates.',
+      displayName: 'Time Period',
+      description: 'Select a predefined time interval or choose "Custom" to set specific dates.',
       required: true,
       defaultValue: 'last30',
       options: {
@@ -59,34 +43,25 @@ export const domainStatisticsAction = createAction({
         ],
       },
     }),
-    periodInfo: Property.MarkDown({
-      value: 'Start Date and End Date are for Custom Date Range only. Leave them empty otherwise.',
-      variant: MarkdownVariant.INFO,
-    }),
     startDate: Property.DateTime({
       displayName: 'Start Date',
-      description: 'First day of the custom range. Only the day counts.',
+      description: 'Start date for statistics (required when period is "Custom"). The calendar day you pick is sent as is.',
       required: false,
-      width: 'half',
     }),
     endDate: Property.DateTime({
       displayName: 'End Date',
-      description: 'Last day of the custom range. Only the day counts.',
+      description: 'End date for statistics (required when period is "Custom"). The calendar day you pick is sent as is.',
       required: false,
-      width: 'half',
     }),
     tz: Property.ShortText({
       displayName: 'Timezone',
-      description: 'IANA name for day boundaries. Empty: UTC.',
-      placeholder: 'America/New_York',
+      description: 'Timezone for statistics (e.g., UTC, America/New_York, Europe/London). Defaults to UTC.',
       required: false,
-      width: 'half',
     }),
     clicksChartInterval: Property.StaticDropdown({
       displayName: 'Chart Interval',
-      description: 'Bucket size of the clicks chart in the result.',
+      description: 'Granularity for click statistics chart data.',
       required: false,
-      width: 'half',
       options: {
         disabled: false,
         options: [

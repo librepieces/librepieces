@@ -22,40 +22,20 @@ export const findTag = createAction({
     workspace_id: togglCommon.workspace_id,
     search: Property.ShortText({
       displayName: 'Tag Name',
-      description: 'Part of the tag name.',
-      placeholder: 'urgent',
+      description: 'Search by tag name.',
       required: false,
     }),
     page: Property.Number({
       displayName: 'Page Number',
-      description: 'Empty: first page on Classic, all results on Toggl 2.0.',
+      description: 'Page number for pagination.',
       required: false,
-      width: 'half',
     }),
     per_page: Property.Number({
       displayName: 'Items Per Page',
-      description:
-        'Results per page. Toggl 2.0: max 100, only with Page Number.',
+      description: 'Number of items per page (Toggl 2.0: max 100).',
       required: false,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['workspace_id', 'search'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['page', 'per_page'],
-    },
-  ],
   outputSchema: togglOutputSchemas.tagList,
   async run(context) {
     const { search, page, per_page } = context.propsValue;

@@ -1,6 +1,12 @@
 import { PieceAuth } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { VAPI_BASE_URL, VapiApiError, vapiApi } from './common/vapi-api';
+import {
+  HttpMethod,
+  httpClient,
+  AuthenticationType,
+} from '@activepieces/pieces-common';
+
+export const VAPI_BASE_URL = 'https://api.vapi.ai';
+
 
 export const vapiAuth = PieceAuth.SecretText({
   displayName: 'API Key',
@@ -14,28 +20,22 @@ export const vapiAuth = PieceAuth.SecretText({
   required: true,
   validate: async ({ auth }) => {
     try {
-      await vapiApi.request({
-        apiKey: auth,
+      await httpClient.sendRequest({
         method: HttpMethod.GET,
-        path: '/assistant',
-        operation: 'connection check',
-        query: { limit: 1 },
+        url: `${VAPI_BASE_URL}/call?limit=1`,
+        authentication: {
+          type: AuthenticationType.BEARER_TOKEN,
+          token: auth,
+        },
       });
       return { valid: true };
     } catch (error: unknown) {
-      if (error instanceof VapiApiError && (error.status === 401 || error.status === 403)) {
-        return {
-          valid: false,
-          error: `Invalid Vapi API key (status: ${error.status}). Use the Private API key, not the Public key.`,
-        };
-      }
-      const status = error instanceof VapiApiError && error.status > 0 ? error.status : 'unknown';
       return {
         valid: false,
-        error: error instanceof Error && error.message ? `Could not connect to Vapi API: ${error.message}` : `Could not connect to Vapi API (status: ${status}).`,
+        error: `Could not connect to Vapi API (status: ${
+          status ?? 'unknown'
+        }).`,
       };
     }
   },
 });
-
-export { VAPI_BASE_URL };

@@ -4,9 +4,6 @@ import {
   type ToolCallContentBlock,
 } from '@activepieces/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from 'react-i18next';
-
-import { localeUtils } from '@/lib/locale-utils';
 
 import { piecesApi } from '../pieces/api/pieces-api';
 
@@ -18,14 +15,11 @@ type ToolMetadata = {
 
 export const agentToolHooks = {
   useToolMetadata(contentBlock: ToolCallContentBlock) {
-    const { i18n } = useTranslation();
-    const locale = localeUtils.activeLocale(i18n);
     return useQuery<ToolMetadata, Error>({
       queryKey: [
         'mcp-tool-metadata',
         contentBlock.toolName,
         contentBlock.toolCallType,
-        locale,
       ],
       queryFn: async () => {
         switch (contentBlock.toolCallType) {
@@ -33,7 +27,6 @@ export const agentToolHooks = {
             const piece = await piecesApi.get({
               name: contentBlock.pieceName,
               version: contentBlock.pieceVersion,
-              locale,
               audience: PieceAudienceFilter.ALL,
             });
             const actionMetadata = piece.actions[contentBlock.actionName];

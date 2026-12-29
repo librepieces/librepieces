@@ -8,7 +8,7 @@ export const cancelRegistrationFolder = createAction({
   name: 'cancelRegistrationFolder',
   classification: 'DESTRUCTIVE',
   displayName: 'Annuler le dossier de formation',
-  description: 'Annule le dossier de formation en indiquant le motif.',
+  description: 'Annuler le dossier de formation',
   audience: 'both',
   aiMetadata: {
     description:
@@ -19,12 +19,13 @@ export const cancelRegistrationFolder = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de formation',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de formation',
       required: true,
     }),
     code: Property.Dropdown({
       auth: wedofAuth,
-      displayName: "Motif de l'annulation",
+      displayName: "Raison de l'annulation du dossier de formation",
+      description: "Sélectionner la raison de l'annulation",
       required: true,
       refreshers: ['auth'],
       refreshOnSearch: false,
@@ -58,14 +59,11 @@ export const cancelRegistrationFolder = createAction({
       },
     }),
     description: Property.LongText({
-      displayName: 'Explication',
+      displayName: 'Description',
+      description: " Texte expliquant les raisons de l'annulation",
       required: false,
     }),
   },
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'reason', display: 'section', label: 'Motif', icon: 'tag', props: ['code', 'description'] },
-  ],
   async run(context) {
     const message = {
       code: context.propsValue.code,

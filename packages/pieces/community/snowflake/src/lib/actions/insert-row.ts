@@ -8,7 +8,7 @@ export const insertRowAction = createAction({
   name: 'insert-row',
   classification: 'WRITE',
   displayName: 'Insert Row',
-  description: 'Insert one row into a table, with one field per column.',
+  description: 'Insert a row into a table.',
   audience: 'human',
   aiMetadata: {
     description:
@@ -17,22 +17,6 @@ export const insertRowAction = createAction({
   },
   outputSchema: legacyInsertOutputSchema,
   auth: snowflakeAuth,
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'inbox',
-      props: ['database', 'schema', 'table'],
-    },
-    {
-      key: 'row',
-      display: 'section',
-      label: 'Row',
-      icon: 'text',
-      props: ['table_column_values'],
-    },
-  ],
   props: {
     database: snowflakeCommonProps.database,
     schema: snowflakeCommonProps.schema,

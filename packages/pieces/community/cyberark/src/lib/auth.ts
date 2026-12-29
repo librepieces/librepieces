@@ -13,7 +13,7 @@ export const cyberarkAuth = PieceAuth.CustomAuth({
       description: 'CyberArk username',
       required: true
     }),
-    password: PieceAuth.SecretText({
+    password: Property.ShortText({
       displayName: 'Password',
       description: 'CyberArk password',
       required: true

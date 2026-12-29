@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const joinTeam = createAction({
   auth: villageAuth,
@@ -17,7 +15,6 @@ export const joinTeam = createAction({
       'Add the authenticated user to a team using an invite-link code (the segment after /join/ in the share URL). Use when you have an invite code rather than wanting to create a team. Not idempotent in effect, though re-joining a team the user already belongs to is harmless.',
     idempotent: false,
   },
-  outputSchema: villageSchemas.joinTeam,
   props: {
     team_invite_link: Property.ShortText({
       displayName: 'Team Invite Link',
@@ -28,12 +25,12 @@ export const joinTeam = createAction({
   async run(context) {
     const { team_invite_link } = context.propsValue;
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/teams/join`,
+      url: `${VILLAGE_API_BASE_URL}/v2/teams/join`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body: { team_invite_link },
     });
-    return response;
+    return response.body;
   },
 });

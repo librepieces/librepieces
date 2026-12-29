@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi, VILLAGE_ENRICH_MODE_OPTIONS } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const enrichCompany = createAction({
   auth: villageAuth,
@@ -10,14 +8,13 @@ export const enrichCompany = createAction({
   classification: 'READ',
   displayName: 'Enrich Company',
   description:
-    'Get detailed information about a company by domain, LinkedIn URL, or any URL. Returns name, website, LinkedIn URL, logo, employee count, industry, founded year, and description. A live fetch costs Village credits; pick Cached only in Cache Mode to never be charged.',
+    'Get detailed information about a company by domain, LinkedIn URL, or any URL. Returns name, website, LinkedIn URL, logo, employee count, industry, founded year, and description.',
   audience: 'both',
   aiMetadata: {
     description:
-      'Read-only firmographic lookup for one company you can already identify by domain, LinkedIn URL, or generic url (supply exactly one). Use when you have the identifier; to find companies by criteria use Find Companies. Cost: free when Village has the company cached; a live fetch costs credits. Set mode to "cached_only" to never spend credits (a cache miss then returns not found). Read-only.',
+      'Read-only firmographic lookup for one company you can already identify by domain, LinkedIn URL, or generic url (supply exactly one). Use when you have the identifier; for multiple companies use Enrich Company (Bulk), and to find companies by criteria use Search Companies. Pure query, safe to retry.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.enrichCompany,
   props: {
     domain: Property.ShortText({
       displayName: 'Domain',
@@ -36,16 +33,9 @@ export const enrichCompany = createAction({
         'Generic company URL (auto-detected) (provide one of: domain, linkedin_url, url)',
       required: false,
     }),
-    mode: Property.StaticDropdown({
-      displayName: 'Cache Mode',
-      description:
-        'cached_first (default) charges credits only when Village has to fetch live data; cached_only never charges and returns not found on a cache miss; realtime_only always fetches live and charges when found.',
-      required: false,
-      options: { options: VILLAGE_ENRICH_MODE_OPTIONS },
-    }),
   },
   async run(context) {
-    const { domain, linkedin_url, url, mode } = context.propsValue;
+    const { domain, linkedin_url, url } = context.propsValue;
 
     const provided = [domain, linkedin_url, url].filter((value) => value !== undefined && value !== '');
     if (provided.length === 0) {
@@ -59,17 +49,14 @@ export const enrichCompany = createAction({
       ? { domain }
       : linkedin_url
         ? { linkedin_url }
-        : { url: url ?? '' };
-    if (mode) {
-      identifier['mode'] = mode;
-    }
+        : { url: url as string };
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/companies/enrich`,
+      url: `${VILLAGE_API_BASE_URL}/v2/companies/enrich`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body: identifier,
     });
-    return response;
+    return response.body;
   },
 });

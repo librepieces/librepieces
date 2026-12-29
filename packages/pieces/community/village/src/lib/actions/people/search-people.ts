@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const searchPeople = createAction({
   auth: villageAuth,
@@ -10,14 +8,13 @@ export const searchPeople = createAction({
   classification: 'SEARCH',
   displayName: 'Search People',
   description:
-    'Search for people using natural language queries. Pass your search text in "prompt" (e.g. "engineers at Google"). Supports cursor-based pagination and structured filters. Costs 2 Village credits per 10 results.',
-  audience: 'human',
+    'Search for people using natural language queries. Pass your search text in "prompt" (e.g. "engineers at Google"). Supports cursor-based pagination and structured filters.',
+  audience: 'both',
   aiMetadata: {
     description:
       'Read-only discovery search for people by a natural-language prompt and/or structured filters (at least one required); scope controls whether you search your network, everyone (global), or a caller-supplied candidate list. Use when you do not already have a specific profile URL — for a known person use Enrich Person instead. Cursor-paginated and safe to retry.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.searchPeople,
   props: {
     prompt: Property.LongText({
       displayName: 'Prompt',
@@ -121,12 +118,12 @@ export const searchPeople = createAction({
     if (include_counts !== undefined) body['include_counts'] = include_counts;
     if (specific_list_data !== undefined) body['specific_list_data'] = specific_list_data;
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/people/search`,
+      url: `${VILLAGE_API_BASE_URL}/v2/people/search`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body,
     });
-    return response;
+    return response.body;
   },
 });

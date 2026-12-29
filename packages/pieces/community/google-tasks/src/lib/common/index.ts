@@ -136,8 +136,7 @@ export const googleTasksCommon = {
   }),
   due: Property.DateTime({
     displayName: 'Due Date',
-    description:
-      'Google Tasks keeps only the date, taken in UTC; the time is ignored. Enter a plain date like 2026-10-15 so the day does not shift.',
+    description: 'Google Tasks keeps the date only; the time is ignored.',
     placeholder: '2026-10-15',
     required: false,
   }),
@@ -175,60 +174,23 @@ export async function getLists(
   return lists;
 }
 
-export async function findTasks({
-  auth,
-  taskListId,
-  params,
-  limit,
-  startPageToken,
-  deadlineMs,
-}: {
-  auth: OAuth2PropertyValue;
-  taskListId: string;
-  params: Record<string, string>;
-  limit: number;
-  startPageToken?: string;
-  deadlineMs: number;
-}): Promise<{ tasks: Task[]; nextPageToken?: string }> {
-  const tasks: Task[] = [];
-  let pageToken: string | undefined = startPageToken ? startPageToken : undefined;
-  let pages = 0;
-  do {
-    const remainingMs = deadlineMs - Date.now();
-    if (pages > 0 && (pages >= MAX_FIND_PAGES || remainingMs <= 0)) {
-      return { tasks, nextPageToken: pageToken };
-    }
-    const deadlineGoverned = pages > 0 && remainingMs <= REQUEST_TIMEOUT_MS;
-    const request: HttpRequest = {
-      method: HttpMethod.GET,
-      url: `${googleTasksCommon.baseUrl}/tasks/v1/lists/${encodeURIComponent(String(taskListId).trim())}/tasks`,
-      authentication: {
-        type: AuthenticationType.BEARER_TOKEN,
-        token: auth.access_token,
-      },
-      headers: { Accept: 'application/json' },
-      timeout: deadlineGoverned ? remainingMs : REQUEST_TIMEOUT_MS,
-      queryParams: {
-        ...params,
-        maxResults: String(Math.min(MAX_PAGE_SIZE, limit - tasks.length)),
-        ...(pageToken ? { pageToken } : {}),
-      },
-    };
-    const sent = await sendWithinDeadline({
-      request,
-      deadlineGoverned,
-      deadlineMs,
-      stopOnTimeout: pages > 0,
-      timeoutMessage: `Google Tasks did not answer within ${REQUEST_TIMEOUT_MS / 1000} seconds. Try again.`,
-    });
-    if (sent === DEADLINE_REACHED) {
-      return { tasks, nextPageToken: pageToken };
-    }
-    pages += 1;
-    tasks.push(...(sent.body.items ?? []));
-    pageToken = sent.body.nextPageToken ? sent.body.nextPageToken : undefined;
-  } while (pageToken && tasks.length < limit);
-  return { tasks: tasks.slice(0, limit), nextPageToken: pageToken };
+export async function getTasks(
+  authProp: OAuth2PropertyValue,
+  tasklist: string,
+  params?: Record<string, string | number | boolean>
+): Promise<Task[]> {
+  // docs: https://developers.google.com/tasks/reference/rest/v1/tasks/list
+  const request: HttpRequest = {
+    method: HttpMethod.GET,
+    url: `${googleTasksCommon.baseUrl}/tasks/v1/lists/${tasklist}/tasks`,
+    authentication: {
+      type: AuthenticationType.BEARER_TOKEN,
+      token: authProp.access_token,
+    },
+    queryParams: params as Record<string, string>,
+  };
+  const response = await httpClient.sendRequest<TasksResponse>(request);
+  return response.body.items ?? [];
 }
 
 export async function getAllTasks({
@@ -282,37 +244,24 @@ async function sendWithinDeadline({
   request,
   deadlineGoverned,
   deadlineMs,
-  stopOnTimeout = false,
-  timeoutMessage,
 }: {
   request: HttpRequest;
   deadlineGoverned: boolean;
   deadlineMs?: number;
-  stopOnTimeout?: boolean;
-  timeoutMessage?: string;
 }): Promise<HttpResponse<TasksResponse> | typeof DEADLINE_REACHED> {
   try {
     return await httpClient.sendRequest<TasksResponse>(request);
   } catch (error) {
-    if (error instanceof HttpError) {
-      throw error;
-    }
-    if (deadlineGoverned && deadlineMs !== undefined && Date.now() >= deadlineMs) {
+    if (
+      deadlineGoverned &&
+      deadlineMs !== undefined &&
+      Date.now() >= deadlineMs &&
+      !(error instanceof HttpError)
+    ) {
       return DEADLINE_REACHED;
-    }
-    const timedOut = isAbort({ error });
-    if (timedOut && stopOnTimeout) {
-      return DEADLINE_REACHED;
-    }
-    if (timedOut && timeoutMessage !== undefined) {
-      throw new Error(timeoutMessage, { cause: error });
     }
     throw error;
   }
-}
-
-function isAbort({ error }: { error: unknown }): boolean {
-  return error instanceof Error && error.name === 'AbortError';
 }
 
 export async function createTask(
@@ -322,7 +271,7 @@ export async function createTask(
 ) {
   const request: HttpRequest = {
     method: HttpMethod.POST,
-    url: `${googleTasksCommon.baseUrl}/tasks/v1/lists/${encodeURIComponent(String(taskListId).trim())}/tasks`,
+    url: `${googleTasksCommon.baseUrl}/tasks/v1/lists/${taskListId}/tasks`,
     authentication: {
       type: AuthenticationType.BEARER_TOKEN,
       token: authProp.access_token,
@@ -334,6 +283,4 @@ export async function createTask(
 }
 
 const REQUEST_TIMEOUT_MS = 20_000;
-const MAX_PAGE_SIZE = 100;
-const MAX_FIND_PAGES = 20;
 const DEADLINE_REACHED = 'deadline_reached';

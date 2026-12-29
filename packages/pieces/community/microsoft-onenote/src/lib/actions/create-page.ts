@@ -14,10 +14,6 @@ export const createPageAction = createAction({
 	description: 'Creates a page in section.',
 	audience: 'human',
 	aiMetadata: { description: 'Creates a new OneNote page in a chosen notebook section with a title and optional HTML body content. Functionally similar to Create Note in Section; pick either to add a text page. Content accepts basic HTML tags. Not idempotent: each call creates a new page.', idempotent: false },
-	propertyGroups: [
-		{ key: 'location', display: 'section', label: 'Location', icon: 'location', props: ['notebook_id', 'section_id'] },
-		{ key: 'page', display: 'section', label: 'Page', icon: 'text', props: ['title', 'content'] },
-	],
 	props: {
 		notebook_id: microsoftOneNoteProps.notebookId({
 			required: true,
@@ -28,15 +24,15 @@ export const createPageAction = createAction({
 			description: 'The section to create the page in.',
 		}),
 		title: Property.ShortText({
-			displayName: 'Title',
-			description: 'The page title, also shown as a heading at the top.',
+			displayName: 'Page Title',
+			description: 'The title of the page.',
 			required: true,
 		}),
 		content: Property.LongText({
-			displayName: 'Content',
-			description: 'HTML such as <p>, <h2>, <ul> and <li>. Empty adds a default line.',
+			displayName: 'Page Content',
+			description: 'The HTML content of the page. Use basic HTML tags like <p>, <h1>, <h2>, <ul>, <li>, etc.',
 			required: false,
-			placeholder: '<p>Agenda for today</p>',
+			defaultValue: '<p>Your page content here...</p>',
 		}),
 	},
 	async run(context) {

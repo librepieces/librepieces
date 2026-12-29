@@ -45,44 +45,13 @@ describe('catchWebhook.run authentication', () => {
     ).resolves.toEqual([payload]);
   });
 
-  test.each(authCases.filter(({ authType }) => authType === AuthType.HMAC))(
-    'passes the request through unchanged when $authType auth matches',
+  test.each(authCases)(
+    'passes the request through when $authType auth matches',
     async ({ authType, authFields, goodHeaders }) => {
       const payload = buildPayload(goodHeaders);
       await expect(runCatchWebhook({ authType, authFields, payload })).resolves.toEqual([payload]);
     }
   );
-
-  test.each([
-    { authType: AuthType.BASIC, credentialHeader: 'authorization' },
-    { authType: AuthType.HEADER, credentialHeader: 'x-secret' },
-  ])(
-    'removes the verified credential header from the output when $authType auth matches',
-    async ({ authType, credentialHeader }) => {
-      const authCase = authCases.find((c) => c.authType === authType)!;
-      const payload = buildPayload({ ...authCase.goodHeaders, 'x-other': 'keep' });
-      const [output] = await runCatchWebhook({
-        authType,
-        authFields: authCase.authFields,
-        payload,
-      });
-      expect(output.headers).not.toHaveProperty(credentialHeader);
-      expect(output.headers['x-other']).toBe('keep');
-      expect(JSON.stringify(output)).not.toContain(authCase.goodHeaders[credentialHeader]);
-      expect(output.body).toEqual(payload.body);
-      expect(output.rawBody).toBe(payload.rawBody);
-    }
-  );
-
-  test('removes a Header Auth credential regardless of the configured header name casing', async () => {
-    const payload = buildPayload({ 'x-secret': 'good' });
-    const [output] = await runCatchWebhook({
-      authType: AuthType.HEADER,
-      authFields: { headerName: 'X-Secret', headerValue: 'good' },
-      payload,
-    });
-    expect(output.headers).not.toHaveProperty('x-secret');
-  });
 
   test.each(authCases)(
     'throws instead of dropping the request when $authType auth fails',
@@ -92,19 +61,6 @@ describe('catchWebhook.run authentication', () => {
       ).rejects.toThrow('Webhook authentication failed');
     }
   );
-
-  test('rejects every request when no authentication type is chosen', async () => {
-    await expect(
-      runCatchWebhook({ authType: undefined, authFields: {}, payload: buildPayload({}) })
-    ).rejects.toThrow('Authentication type is required');
-  });
-});
-
-describe('catchWebhook authentication setting', () => {
-  test('is required and has no default, so a reset trigger cannot be published without a choice', () => {
-    expect(catchWebhook.props.authType.required).toBe(true);
-    expect(catchWebhook.props.authType.defaultValue).toBeUndefined();
-  });
 });
 
 function buildPayload(headers: Record<string, string>) {
@@ -116,7 +72,7 @@ function runCatchWebhook({
   authFields,
   payload,
 }: {
-  authType: AuthType | undefined;
+  authType: AuthType;
   authFields: Record<string, string>;
   payload: ReturnType<typeof buildPayload>;
 }) {

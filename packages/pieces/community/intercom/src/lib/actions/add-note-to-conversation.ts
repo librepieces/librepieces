@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { intercomAuth } from '../auth';
 import { commonProps, intercomClient } from '../common';
 import { conversationIdProp } from '../common/props';
@@ -8,23 +8,15 @@ export const addNoteToConversationAction = createAction({
 	auth: intercomAuth,
 	name: 'addNoteToConversation',
 	classification: 'WRITE',
-	displayName: 'Add Note to Conversation',
-	description: 'Adds an internal note to a conversation.',
+	displayName: 'Add note to conversation',
+	description: 'Add a note (for other admins) to an existing conversation',
 	audience: 'human',
 	aiMetadata: { description: 'Append an internal admin-only note to an existing conversation; the note is visible to admins but never sent to the contact. Each call adds a new note, so it is not idempotent. To send a customer-visible reply instead, use Reply to conversation.', idempotent: false },
-	propertyGroups: [
-		{ key: 'conversation', display: 'section', label: 'Conversation', icon: 'inbox', props: ['conversationId'] },
-		{ key: 'note', display: 'section', label: 'Note', icon: 'text', props: ['info', 'from', 'body'] },
-	],
 	props: {
-		conversationId: conversationIdProp('Conversation', true),
-		info: Property.MarkDown({
-			value: 'Only admins see notes. The contact never does.',
-			variant: MarkdownVariant.INFO,
-		}),
-		from: commonProps.admins({ displayName: 'From', required: true, description: 'The admin the note is posted as.' }),
+		from: commonProps.admins({ displayName: 'From (Admin)', required: true }),
+		conversationId:conversationIdProp('Conversation ID', true),
 		body: Property.LongText({
-			displayName: 'Note',
+			displayName: 'Message Body',
 			required: true,
 		}),
 	},

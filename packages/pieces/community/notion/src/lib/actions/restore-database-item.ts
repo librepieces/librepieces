@@ -1,11 +1,10 @@
 import { createAction } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionProps } from '../common/props';
-import { notionUtils } from '../common/utils';
+import { getNotionToken, notionCommon } from '../common';
 import { restoreDatabaseItemActionOutputSchema } from '../output-schemas';
 
-export const restoreDatabaseItemAction = createAction({
+export const restoreDatabaseItem = createAction({
   auth: notionAuth,
   name: 'restore_database_item',
   classification: 'WRITE',
@@ -27,8 +26,8 @@ export const restoreDatabaseItemAction = createAction({
     },
   ],
   props: {
-    database_id: notionProps.databaseId({ required: true }),
-    archived_item_id: notionProps.archivedDatabaseItemId({ required: true }),
+    database_id: notionCommon.database_id,
+    archived_item_id: notionCommon.archived_database_item_id,
   },
   outputSchema: restoreDatabaseItemActionOutputSchema,
   async run(context) {
@@ -39,48 +38,68 @@ export const restoreDatabaseItemAction = createAction({
     }
 
     if (!archived_item_id) {
-      throw new Error('Enter the ID of the archived item to restore');
+      throw new Error('Please select an archived item to restore');
     }
 
-    const client = notionClient.create({ auth: context.auth });
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
 
     try {
-      const response = await client.pages.update({
+      const response = await notion.pages.update({
         page_id: archived_item_id,
         archived: false,
       });
 
-      const { title, url } = notionUtils.describeItem({ response });
+      let itemTitle = 'Database item';
+      let itemUrl = undefined;
+
+      if ('properties' in response && response.properties) {
+        const firstProperty = Object.values(response.properties)[0];
+        if (
+          firstProperty &&
+          typeof firstProperty === 'object' &&
+          'title' in firstProperty &&
+          firstProperty.title
+        ) {
+          itemTitle =
+            (firstProperty.title as any)[0]?.plain_text || 'Untitled item';
+        }
+      }
+
+      if ('url' in response) {
+        itemUrl = response.url;
+      }
 
       return {
         success: true,
-        message: `"${title}" has been successfully restored and is now active`,
+        message: `"${itemTitle}" has been successfully restored and is now active`,
         restoredItem: {
           id: response.id,
-          title,
-          url,
+          title: itemTitle,
+          url: itemUrl,
           restored_at: new Date().toISOString(),
         },
         fullResponse: response,
       };
-    } catch (error) {
-      const { message } = notionClient.parseError({ error });
+    } catch (error: any) {
       if (
-        message?.includes('permissions') ||
-        message?.includes('unauthorized')
+        error.message?.includes('permissions') ||
+        error.message?.includes('unauthorized')
       ) {
         throw new Error(
           'Unable to restore item: Your Notion integration may lack edit permissions for this database. Please check your integration permissions in Notion.'
         );
       }
 
-      if (message?.includes('not_found')) {
+      if (error.message?.includes('not_found')) {
         throw new Error(
           'The selected item could not be found. It may have been permanently deleted or moved to a different database.'
         );
       }
 
-      throw new Error(`Failed to restore database item: ${message}`);
+      throw new Error(`Failed to restore database item: ${error.message}`);
     }
   },
 });

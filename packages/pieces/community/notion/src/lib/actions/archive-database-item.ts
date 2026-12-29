@@ -1,11 +1,10 @@
 import { createAction } from '@activepieces/pieces-framework';
+import { Client } from '@notionhq/client';
 import { notionAuth } from '../auth';
-import { notionClient } from '../common/client';
-import { notionProps } from '../common/props';
-import { notionUtils } from '../common/utils';
+import { getNotionToken, notionCommon } from '../common';
 import { archiveDatabaseItemActionOutputSchema } from '../output-schemas';
 
-export const archiveDatabaseItemAction = createAction({
+export const archiveDatabaseItem = createAction({
   auth: notionAuth,
   name: 'archive_database_item',
   classification: 'DESTRUCTIVE',
@@ -27,8 +26,8 @@ export const archiveDatabaseItemAction = createAction({
     },
   ],
   props: {
-    database_id: notionProps.databaseId({ required: true }),
-    database_item_id: notionProps.databaseItemId({ required: true }),
+    database_id: notionCommon.database_id,
+    database_item_id: notionCommon.database_item_id,
   },
   outputSchema: archiveDatabaseItemActionOutputSchema,
   async run(context) {
@@ -42,45 +41,68 @@ export const archiveDatabaseItemAction = createAction({
       throw new Error('Please select a database item to archive');
     }
 
-    const client = notionClient.create({ auth: context.auth });
+    const notion = new Client({
+      auth: getNotionToken(context.auth),
+      notionVersion: '2022-02-22',
+    });
 
     try {
-      const response = await client.pages.update({
+      const response = await notion.pages.update({
         page_id: database_item_id,
         archived: true,
       });
 
-      const { title, url } = notionUtils.describeItem({ response });
+      // Get the item title for better user feedback
+      let itemTitle = 'Database item';
+      let itemUrl = undefined;
+
+      if ('properties' in response && response.properties) {
+        const firstProperty = Object.values(response.properties)[0];
+        if (
+          firstProperty &&
+          typeof firstProperty === 'object' &&
+          'title' in firstProperty &&
+          firstProperty.title
+        ) {
+          itemTitle =
+            (firstProperty.title as any)[0]?.plain_text || 'Untitled item';
+        }
+      }
+
+      if ('url' in response) {
+        itemUrl = response.url;
+      }
 
       return {
         success: true,
-        message: `"${title}" has been archived successfully`,
+        message: `"${itemTitle}" has been archived successfully`,
         archivedItem: {
           id: response.id,
-          title,
-          url,
+          title: itemTitle,
+          url: itemUrl,
           archived_at: new Date().toISOString(),
         },
+        // Include full response for advanced users
         fullResponse: response,
       };
-    } catch (error) {
-      const { message } = notionClient.parseError({ error });
+    } catch (error: any) {
       if (
-        message?.includes('permissions') ||
-        message?.includes('unauthorized')
+        error.message?.includes('permissions') ||
+        error.message?.includes('unauthorized')
       ) {
         throw new Error(
           'Unable to archive item: Your Notion integration may lack edit permissions for this database. Please check your integration permissions in Notion.'
         );
       }
 
-      if (message?.includes('not_found')) {
+      if (error.message?.includes('not_found')) {
         throw new Error(
           'The selected item could not be found. It may have been deleted or moved to a different database.'
         );
       }
 
-      throw new Error(`Failed to archive database item: ${message}`);
+      // Re-throw with more context
+      throw new Error(`Failed to archive database item: ${error.message}`);
     }
   },
 });

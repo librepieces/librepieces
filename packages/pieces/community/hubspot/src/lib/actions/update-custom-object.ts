@@ -1,4 +1,3 @@
-import { propertyValue } from '../common/property-value';
 import { createAction, Property } from '@activepieces/pieces-framework';
 import { MarkdownVariant } from '@activepieces/pieces-framework';
 import { getHubspotAccessToken, hubspotAuth } from '../auth';
@@ -10,7 +9,6 @@ import {
 
 import { Client } from '@hubspot/api-client';
 import { crmObjectOutputSchema } from '../output-schemas';
-import { propertyList } from '../common/property-list';
 
 export const updateCustomObjectAction = createAction({
 	auth: hubspotAuth,
@@ -68,7 +66,17 @@ Pick more under **Advanced**.`,
 		const additionalPropertiesToRetrieve =
 			context.propsValue.additionalPropertiesToRetrieve?.['values'];
 
-		const propertiesToRetrieve = propertyList.parse(additionalPropertiesToRetrieve);
+		let propertiesToRetrieve;
+		try {
+			if (Array.isArray(additionalPropertiesToRetrieve)) {
+				propertiesToRetrieve = additionalPropertiesToRetrieve;
+			}
+			if (typeof additionalPropertiesToRetrieve === 'string') {
+				propertiesToRetrieve = JSON.parse(additionalPropertiesToRetrieve as string);
+			}
+		} catch (error) {
+			propertiesToRetrieve = [];
+		}
 
 		const customObjectProperties: Record<string, string> = {};
 
@@ -77,7 +85,8 @@ Pick more under **Advanced**.`,
 			if ((Array.isArray(value) && value.length === 0)) {
         return;  
 			}
-			customObjectProperties[key] = propertyValue.format({ name: key, value });
+			// Format values if they are arrays
+			customObjectProperties[key] = Array.isArray(value) ? value.join(';') : value;
 		});
 
 		const client = new Client({ accessToken: getHubspotAccessToken(context.auth) });

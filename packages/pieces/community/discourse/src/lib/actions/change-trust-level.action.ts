@@ -8,7 +8,7 @@ export const changeUserTrustLevel = createAction({
   auth: discourseAuth,
   name: 'change_user_trust_level',
   classification: 'WRITE',
-  description: "Set a user's trust level. The API Username must be staff.",
+  description: 'Change the trust level of a user (needs an admin API key)',
   audience: 'human',
   aiMetadata: {
     description:
@@ -18,8 +18,7 @@ export const changeUserTrustLevel = createAction({
   displayName: 'Change User Trust Level',
   props: {
     user_id: Property.ShortText({
-      description: "Number in the user's admin page URL: /admin/users/<id>/<username>.",
-      placeholder: '42',
+      description: 'Numeric ID of the user',
       displayName: 'User ID',
       required: true,
     }),

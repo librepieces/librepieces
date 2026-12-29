@@ -8,8 +8,8 @@ export const declareCertificationFolderToRetake = createAction({
   auth: wedofAuth,
   name: 'declareCertificationFolderToRetake',
   classification: 'WRITE',
-  displayName: 'Passer à « À repasser » le dossier de certification',
-  description: "Enregistre que le candidat doit repasser l'examen, avec les nouvelles dates.",
+  displayName: 'Passer un dossier de certification à l’état : à repasser',
+  description: "Change l'état d'un dossier de certification vers : à repasser",
   audience: 'both',
   aiMetadata: {
     description:
@@ -20,7 +20,7 @@ export const declareCertificationFolderToRetake = createAction({
     externalId: Property.ShortText({
       displayName: 'N° du dossier de certification',
       description:
-        "Numéro externalId du dossier, souvent repris d'une étape précédente.",
+        'Sélectionner la propriété {externalId} du dossier de certification',
       required: true,
     }),
     detailedResult: Property.ShortText({
@@ -29,33 +29,25 @@ export const declareCertificationFolderToRetake = createAction({
     }),
     europeanLanguageLevel: wedofCommon.europeanLanguageLevel,
     examinationDate: Property.DateTime({
-      displayName: "Date de début de l'examen",
+      displayName: "Date de passage de l'examen",
+      description: 'Date au format YYYY-MM-DD.',
       required: false,
-      width: 'half',
     }),
     examinationEndDate: Property.DateTime({
-      displayName: "Date de fin de l'examen",
+      displayName: "Date de fin de passage de l'examen",
+      description: 'Date au format YYYY-MM-DD.',
       required: false,
-      width: 'half',
     }),
     examinationPlace: Property.ShortText({
-      displayName: "Lieu de l'examen",
+      displayName: "Lieu de passage de l'examen",
       required: false,
     }),
     examinationType: wedofCommon.examinationType,
     comment: Property.LongText({
       displayName: 'Commentaire',
-      description: "Note libre enregistrée avec le changement d'état.",
       required: false,
-      advanced: true,
     }),
   },
-
-  propertyGroups: [
-    { key: 'folder', display: 'section', label: 'Dossier', icon: 'file', props: ['externalId'] },
-    { key: 'result', display: 'section', label: 'Résultat', icon: 'file', props: ['detailedResult', 'europeanLanguageLevel'] },
-    { key: 'retake', display: 'section', label: 'Nouvel examen', icon: 'calendar', props: ['examinationType', 'examinationDate', 'examinationEndDate', 'examinationPlace'] },
-  ],
 
   async run(context) {
      const message = {

@@ -1,4 +1,4 @@
-import { createAction, MarkdownVariant, Property } from '@activepieces/pieces-framework';
+import { createAction, Property } from '@activepieces/pieces-framework';
 import { HttpMethod } from '@activepieces/pieces-common';
 import { klaviyoAuth } from '../common/auth';
 import { klaviyoApi } from '../common/client';
@@ -17,51 +17,36 @@ export const trackEvent = createAction({
     idempotent: false,
   },
   outputSchema: klaviyoOutputSchemas.trackEvent,
-  propertyGroups: [
-    { key: 'event', display: 'section', label: 'Event', icon: 'tag', props: ['event_info', 'metric_name', 'backfill'] },
-    { key: 'person', display: 'section', label: 'Person', icon: 'user', props: ['person_info', 'email', 'phone_number', 'external_id', 'profile_id'] },
-    { key: 'details', display: 'section', label: 'Details', icon: 'sliders', props: ['properties', 'value', 'value_currency', 'unique_id', 'time'] },
-  ],
   props: {
-    event_info: Property.MarkDown({
-      value: 'Events can start Klaviyo flows unless Backfill is Yes. Events for test domains such as example.com are accepted but never recorded.',
-      variant: MarkdownVariant.INFO,
-    }),
     metric_name: Property.ShortText({
       displayName: 'Event Name',
-      description: 'A new metric is created the first time a name is used.',
-      placeholder: 'Placed Order',
+      description: 'The metric name, for example "Placed Order". A new metric is created the first time a name is used.',
       required: true,
     }),
-    person_info: Property.MarkDown({
-      value: 'Provide at least one identifier. The profile is created if it does not exist.',
-      variant: MarkdownVariant.INFO,
-    }),
-    email: Property.ShortText({ displayName: 'Email', placeholder: 'jane@example.com', required: false, width: 'half' }),
-    phone_number: Property.ShortText({ displayName: 'Phone Number', description: 'E.164 format, with country code.', placeholder: '+15005550006', required: false, width: 'half' }),
-    external_id: Property.ShortText({ displayName: 'External ID', description: 'Your own ID for this person, from another system.', required: false }),
-    profile_id: Property.ShortText({ displayName: 'Profile ID', description: 'Find it with Find Profile by Email/Phone.', required: false }),
+    email: Property.ShortText({ displayName: 'Email', description: 'Email of the person. Provide at least one identifier.', required: false }),
+    phone_number: Property.ShortText({ displayName: 'Phone Number', description: 'Phone number in E.164 format (e.g. +15005550006).', required: false }),
+    external_id: Property.ShortText({ displayName: 'External ID', required: false }),
+    profile_id: Property.ShortText({ displayName: 'Profile ID', description: 'Klaviyo profile ID. Find it with Find Profile by Email/Phone or List Profiles.', required: false }),
     properties: Property.Object({
       displayName: 'Event Properties',
-      description: 'Details such as order ID and items, up to 400 keys.',
+      description: 'Key-value details of the event (up to 400 keys), for example order ID and items.',
       required: false,
     }),
-    value: Property.Number({ displayName: 'Value', description: 'A number such as an order total.', required: false, width: 'half' }),
-    value_currency: Property.ShortText({ displayName: 'Value Currency', description: 'ISO 4217 currency code.', placeholder: 'USD', required: false, width: 'half' }),
+    value: Property.Number({ displayName: 'Value', description: 'A numeric value for the event, such as an order total.', required: false }),
+    value_currency: Property.ShortText({ displayName: 'Value Currency', description: 'ISO 4217 currency code of the value, e.g. USD.', required: false }),
     unique_id: Property.ShortText({
       displayName: 'Unique ID',
-      description: 'Klaviyo ignores a repeat with the same ID, so retries are safe.',
+      description: 'Optional ID for this event. Klaviyo ignores a second event with the same Unique ID for the same profile and metric, which makes retries safe.',
       required: false,
     }),
     time: Property.ShortText({
       displayName: 'Time',
-      description: 'ISO 8601 with timezone. Empty: now.',
-      placeholder: '2026-01-15T10:00:00Z',
+      description: 'When the event happened, as an ISO 8601 date-time with timezone (e.g. 2026-01-15T10:00:00Z). Leave empty for now.',
       required: false,
     }),
     backfill: klaviyoInputs.yesNoProp({
       displayName: 'Backfill',
-      description: 'Yes records the event without starting flows. Empty: No.',
+      description: 'Yes records the event without triggering flows (use for historical data). Leave empty for no.',
     }),
   },
   async run({ auth, propsValue }) {
@@ -86,7 +71,7 @@ export const trackEvent = createAction({
       throw new Error('Value must be a number.');
     }
     const attributes: Record<string, unknown> = {
-      properties: klaviyoInputs.objectValue({ value: propsValue.properties, label: 'Event Properties' }) ?? {},
+      properties: klaviyoInputs.objectValue({ value: propsValue.properties, label: 'Properties' }) ?? {},
       metric: { data: { type: 'metric', attributes: { name: metricName } } },
       profile: {
         data: {

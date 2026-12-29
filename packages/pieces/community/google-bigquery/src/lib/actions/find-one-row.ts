@@ -18,7 +18,7 @@ interface QueryResponse {
   jobComplete: boolean;
   schema?: { fields: BQField[] };
   rows?: BQRow[];
-  jobReference: { projectId: string; jobId: string; location?: string };
+  jobReference: { projectId: string; jobId: string };
 }
 
 export const findOneRowAction = createAction({
@@ -40,41 +40,23 @@ export const findOneRowAction = createAction({
     table_id: tableIdProp,
     where_clause: Property.LongText({
       displayName: 'WHERE Clause',
-      description: 'SQL condition, without the WHERE keyword.',
-      placeholder: "email = 'jane@example.com'",
+      description:
+        'SQL condition to filter rows. Do not include the WHERE keyword. Example: `email = "user@example.com"`',
       required: true,
     }),
     order_by: Property.ShortText({
       displayName: 'ORDER BY',
-      description: 'Decides which row comes first when several match.',
-      placeholder: 'created_at DESC',
+      description:
+        'Optional column(s) to sort results before picking the first row. Example: `created_at DESC`',
       required: false,
     }),
     location: Property.ShortText({
       displayName: 'Location',
       description:
-        'Where the dataset lives. Empty: detected from the tables used.',
-      placeholder: 'US',
+        'Dataset location (e.g. US, EU). Leave blank to use the default.',
       required: false,
-      advanced: true,
     }),
   },
-  propertyGroups: [
-    {
-      key: 'table',
-      display: 'section',
-      label: 'Table',
-      icon: 'file',
-      props: ['project_id', 'dataset_id', 'table_id'],
-    },
-    {
-      key: 'find',
-      display: 'section',
-      label: 'Row to Find',
-      icon: 'filter',
-      props: ['where_clause', 'order_by'],
-    },
-  ],
   async run(context) {
     const {
       project_id,
@@ -111,7 +93,7 @@ export const findOneRowAction = createAction({
         token,
         project_id as string,
         result.jobReference.jobId,
-        location || result.jobReference.location
+        (location as string) ?? undefined
       );
       result = { ...polled, jobReference: result.jobReference };
       schema = polled.schema?.fields ?? schema;

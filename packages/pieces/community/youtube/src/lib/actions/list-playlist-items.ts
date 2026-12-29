@@ -112,7 +112,8 @@ export const youtubeListPlaylistItemsAction = createAction({
 
     if (playlistId) queryParams['playlistId'] = playlistId;
     if (itemIds) queryParams['id'] = itemIds;
-    queryParams['maxResults'] = String(Math.trunc(Number(maxResults ?? 50)));
+    if (maxResults !== undefined && maxResults !== null)
+      queryParams['maxResults'] = String(Math.trunc(Number(maxResults)));
     if (pageToken) queryParams['pageToken'] = pageToken;
     if (videoId) queryParams['videoId'] = videoId;
 

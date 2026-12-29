@@ -9,7 +9,7 @@ export interface ContentfulAuth {
 export const ContentfulAuth = PieceAuth.CustomAuth({
   required: true,
   props: {
-    apiKey: PieceAuth.SecretText({
+    apiKey: Property.ShortText({
       displayName: 'Contentful Access Token',
       required: true,
     }),

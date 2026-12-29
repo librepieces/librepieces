@@ -39,7 +39,7 @@ export const platformPiecesMutations = {
       },
     });
   },
-  useSavePieceSelector: ({
+  useUpdatePieceSelectorConfig: ({
     platformId,
     refetch,
     meta,
@@ -50,11 +50,8 @@ export const platformPiecesMutations = {
   }) => {
     const queryClient = useQueryClient();
     return useMutation({
-      mutationFn: async (request: {
-        pieceSelectorConfig: PieceSelectorConfig | null;
-        pinnedPieces: string[];
-      }) => {
-        await platformApi.update(request, platformId);
+      mutationFn: async (pieceSelectorConfig: PieceSelectorConfig | null) => {
+        await platformApi.update({ pieceSelectorConfig }, platformId);
         await refetch();
       },
       onSuccess: () => {

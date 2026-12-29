@@ -1,4 +1,4 @@
-import { createTrigger, MarkdownVariant, Property, TriggerStrategy } from '@activepieces/pieces-framework';
+import { createTrigger, Property, TriggerStrategy } from '@activepieces/pieces-framework';
 import { cmsAuth } from '../auth';
 import { totalcmsPolling } from '../common/polling';
 import { totalcmsProps } from '../common/props';
@@ -16,11 +16,9 @@ export const updatedObjectTrigger = createTrigger({
   },
   type: TriggerStrategy.POLLING,
   props: {
-    requirement_note: Property.MarkDown({
-      value: 'The collection\'s schema needs an "updated" date field in its index.',
-      variant: MarkdownVariant.INFO,
+    collection: totalcmsProps.collection({
+      description: 'The collection to watch. Its schema must have an "updated" date field.',
     }),
-    collection: totalcmsProps.collection(),
     include_new: Property.Checkbox({
       displayName: 'Include New Objects',
       description: 'Also trigger when an object is created.',
@@ -28,10 +26,6 @@ export const updatedObjectTrigger = createTrigger({
       defaultValue: false,
     }),
   },
-  propertyGroups: [
-    { key: 'source', display: 'section', label: 'Collection to Watch', icon: 'inbox', props: ['requirement_note', 'collection'] },
-    { key: 'options', display: 'section', label: 'Options', icon: 'sliders', props: ['include_new'] },
-  ],
   sampleData: totalcmsSamples.object,
   async onEnable(context) {
     await totalcmsPolling.enable({

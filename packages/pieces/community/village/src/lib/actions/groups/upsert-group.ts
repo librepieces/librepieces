@@ -1,8 +1,6 @@
 import { createAction, Property } from '@activepieces/pieces-framework';
-import { HttpMethod } from '@activepieces/pieces-common';
-import { villageAuth } from '../../common/auth';
-import { villageApi } from '../../common/client';
-import { villageSchemas } from '../../common/schemas';
+import { httpClient, HttpMethod } from '@activepieces/pieces-common';
+import { villageAuth, VILLAGE_API_BASE_URL } from '../../common/auth';
 
 export const upsertGroup = createAction({
   auth: villageAuth,
@@ -17,7 +15,6 @@ export const upsertGroup = createAction({
       'Create a new group or update an existing one in a single write. Omit group_id to create (a new id is generated); pass an existing group_id to update its name/logo (requires admin permissions). Updating by a stable group_id is idempotent, but omitting it creates a fresh group on each call.',
     idempotent: true,
   },
-  outputSchema: villageSchemas.upsertTeamOrGroup,
   props: {
     name: Property.ShortText({
       displayName: 'Name',
@@ -42,12 +39,12 @@ export const upsertGroup = createAction({
     if (group_id !== undefined) body['group_id'] = group_id;
     if (logo !== undefined) body['logo'] = logo;
 
-    const response = await villageApi.call({
-      token: context.auth.secret_text,
+    const response = await httpClient.sendRequest({
       method: HttpMethod.POST,
-      path: `/v2/groups`,
+      url: `${VILLAGE_API_BASE_URL}/v2/groups`,
+      headers: { Authorization: `Bearer ${context.auth.secret_text}` },
       body,
     });
-    return response;
+    return response.body;
   },
 });

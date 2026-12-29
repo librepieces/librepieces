@@ -11,7 +11,7 @@ export const findProject = createAction({
   name: 'find_project',
   classification: 'SEARCH',
   displayName: 'Find Project',
-  description: 'Find projects in a workspace by name and status.',
+  description: 'Find a project in a workspace by its name.',
   audience: 'both',
   aiMetadata: {
     description:
@@ -22,13 +22,12 @@ export const findProject = createAction({
     workspace_id: togglCommon.workspace_id,
     name: Property.ShortText({
       displayName: 'Project Name',
-      description: 'Part of the project name.',
-      placeholder: 'Website',
+      description: 'The name of the project to find.',
       required: false,
     }),
     active: Property.StaticDropdown({
       displayName: 'Project Status',
-      description: 'Which projects to return.',
+      description: 'Return active, inactive, or both types of projects.',
       required: false,
       defaultValue: 'true',
       options: {
@@ -47,7 +46,7 @@ export const findProject = createAction({
     }),
     only_me: Property.Checkbox({
       displayName: 'My Projects Only',
-      description: 'Only projects you are a member of.',
+      description: 'Get only projects assigned to the current user.',
       required: false,
       defaultValue: false,
     }),
@@ -59,34 +58,15 @@ export const findProject = createAction({
     }),
     page: Property.Number({
       displayName: 'Page Number',
-      description: 'Empty: first page on Classic, all results on Toggl 2.0.',
+      description: 'Page number for pagination.',
       required: false,
-      width: 'half',
     }),
     per_page: Property.Number({
       displayName: 'Items Per Page',
-      description:
-        'Results per page, max 200. Toggl 2.0: max 100, only with Page Number.',
+      description: 'Number of items per page (max 200; Toggl 2.0: max 100).',
       required: false,
-      width: 'half',
     }),
   },
-  propertyGroups: [
-    {
-      key: 'filters',
-      display: 'section',
-      label: 'Filters',
-      icon: 'filter',
-      props: ['workspace_id', 'name', 'active', 'billable', 'only_me', 'only_templates'],
-    },
-    {
-      key: 'results',
-      display: 'section',
-      label: 'Results',
-      icon: 'sliders',
-      props: ['page', 'per_page'],
-    },
-  ],
   outputSchema: togglOutputSchemas.projectList,
   async run(context) {
     const { name, active, billable, only_me, only_templates, page, per_page } =
@@ -123,7 +103,7 @@ export const findProject = createAction({
     const queryParams: QueryParams = {};
     if (name) queryParams['name'] = name;
     if (active !== undefined && active !== null) queryParams['active'] = active;
-    if (billable) queryParams['billable'] = 'true';
+    if (billable !== undefined) queryParams['billable'] = billable.toString();
     if (only_me !== undefined) queryParams['only_me'] = only_me.toString();
     if (only_templates !== undefined)
       queryParams['only_templates'] = only_templates.toString();

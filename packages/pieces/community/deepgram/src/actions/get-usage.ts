@@ -21,39 +21,20 @@ export const getUsageAction = createAction({
     idempotent: true,
   },
   outputSchema: usageOutputSchema,
-  propertyGroups: [
-    {
-      key: 'report',
-      display: 'section',
-      label: 'Report',
-      icon: 'inbox',
-      props: ['project', 'start', 'end'],
-    },
-    {
-      key: 'filter',
-      display: 'section',
-      label: 'Group and Filter',
-      icon: 'filter',
-      props: ['groupBy', 'endpoint', 'tag'],
-    },
-  ],
   props: {
     project: deepgramProps.project(),
     start: Property.DateTime({
       displayName: 'Start Date',
-      description: 'First day to include. Empty: 30 days ago.',
-      width: 'half',
+      description: 'First day to include. Deepgram defaults to 30 days ago.',
       required: false,
     }),
     end: Property.DateTime({
       displayName: 'End Date',
-      description: 'Last day to include. Empty: today.',
-      width: 'half',
+      description: 'Last day to include. Deepgram defaults to today.',
       required: false,
     }),
     groupBy: Property.StaticDropdown({
       displayName: 'Group By',
-      description: 'Split the totals by this field.',
       required: false,
       options: {
         disabled: false,
@@ -62,7 +43,7 @@ export const getUsageAction = createAction({
           { label: 'Model', value: 'models' },
           { label: 'Method', value: 'method' },
           { label: 'Tag', value: 'tags' },
-          { label: 'API key', value: 'accessor' },
+          { label: 'API key (accessor)', value: 'accessor' },
           { label: 'Feature set', value: 'feature_set' },
           { label: 'Deployment', value: 'deployment' },
         ],
@@ -71,23 +52,20 @@ export const getUsageAction = createAction({
     endpoint: Property.StaticDropdown({
       displayName: 'Endpoint',
       description: 'Only count requests to this endpoint.',
-      width: 'half',
       required: false,
       options: {
         disabled: false,
         options: [
-          { label: 'Speech to Text', value: 'listen' },
-          { label: 'Text Intelligence', value: 'read' },
-          { label: 'Text to Speech', value: 'speak' },
-          { label: 'Voice Agent', value: 'agent' },
+          { label: 'Speech to text (listen)', value: 'listen' },
+          { label: 'Text intelligence (read)', value: 'read' },
+          { label: 'Text to speech (speak)', value: 'speak' },
+          { label: 'Voice agent (agent)', value: 'agent' },
         ],
       },
     }),
     tag: Property.ShortText({
       displayName: 'Tag',
       description: 'Only count requests sent with this tag.',
-      placeholder: 'my-tag',
-      width: 'half',
       required: false,
     }),
   },
