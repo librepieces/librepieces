@@ -1,0 +1,37 @@
+{
+  "name": "@librepieces/plugin-sdk",
+  "version": "0.1.0",
+  "description": "Contract between LibrePieces and its plugins",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/librepieces/librepieces",
+    "directory": "packages/librepieces/plugin-sdk"
+  },
+  "private": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./web": {
+      "types": "./dist/web.d.ts",
+      "default": "./dist/web.mjs"
+    }
+  },
+  "peerDependencies": {
+    "@types/react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs --pack"
+  }
+}

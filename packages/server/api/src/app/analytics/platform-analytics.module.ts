@@ -4,7 +4,7 @@ import { FastifyBaseLogger } from 'fastify'
 import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { securityAccess } from '../core/security/authorization/fastify-security'
 import { userIdentityHelper } from '../helper/user-identity-helper'
-import { platformMustHaveFeatureEnabled } from '../mit/facade/authentication/ee-authorization'
+import { platformMustHaveFeatureEnabled } from '../librepieces/facade/authentication/ee-authorization'
 import { piecesAnalyticsService } from './pieces-analytics.service'
 import { platformAnalyticsReportService } from './platform-analytics-report.service'
 

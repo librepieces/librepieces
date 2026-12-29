@@ -4,7 +4,7 @@ import { safeHttp } from '@activepieces/server-utils'
 import { AppConnectionType, BaseOAuth2ConnectionValue, OAuth2ConnectionValueWithApp, OAuth2GrantType, resolveValueFromProps } from '@activepieces/shared'
 import { AxiosError } from 'axios'
 import { FastifyBaseLogger } from 'fastify'
-import { secretManagersService } from '../../../../mit/facade/secret-managers/secret-managers.service'
+import { secretManagersService } from '../../../../librepieces/facade/secret-managers/secret-managers.service'
 import {
     ClaimOAuth2Request,
     OAuth2Service,

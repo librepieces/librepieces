@@ -1,0 +1,189 @@
+# LibrePieces layer: ports, facade and plugins
+
+This fork removes all code under the Enterprise license (`packages/ee`,
+`packages/server/api/src/app/ee`). The upstream MIT core still calls that code in
+about 170 places. This folder replaces what was removed with three parts:
+
+```
+upstream core ──► facade/ (unstable) ──► ports/ (stable) ──► plugins
+                  same names the          our own interfaces,  implement the
+                  upstream imports        CE defaults          ports
+```
+
+| Folder | What it is | What changes when upstream changes |
+|---|---|---|
+| `ports/` | One interface per domain, plus a default implementation that behaves like the Community Edition | Rarely. Versioned in `PORTS_VERSION` |
+| `facade/` | Exports the same symbols the core imported from `ee/`. No logic of its own: it translates and forwards to a port | Whenever `tsc` reports a new symbol or a different signature |
+| `sdk/` | The server half of `@librepieces/plugin-sdk`: the only types a plugin sees | Rarely. Versioned in `SDK_VERSION` |
+| `plugin-host/` | Loads installed plugins and gives each one its context (SQL, secrets, routes, mailer, events) | When a port it adapts changes |
+
+## Rules
+
+1. **The core is never edited by hand.** A script rewrites the `/ee/` imports to
+   `/librepieces/facade/`. Every adaptation happens in the facade.
+2. **Ports only use types from `@activepieces/shared`, `@activepieces/core-utils` and `fastify`.**
+   No TypeORM entities or internal services in the interface: a plugin must not
+   depend on upstream details.
+3. **Every port has a CE default.** Without plugins the server behaves like the
+   Community Edition. A feature with no CE equivalent throws `FeatureNotAvailableError`.
+4. **The facade is written from the call sites in the MIT code**, never from the
+   removed EE code.
+5. **An incompatible change to a port is a MAJOR bump of `PORTS_VERSION`.**
+
+## Ports
+
+| Port | Responsibility | CE default |
+|---|---|---|
+| `access` | Roles, members, permission checks | Every platform user is Admin in the projects they can see |
+| `plan` | Feature flags and limits | `OPEN_SOURCE_PLAN`, no limits |
+| `credentials` | Secret-vault references in connections | Value unchanged |
+| `mailer` | Transactional email (`send` with a typed message) | Not configured |
+| `identity` | API keys, third-party sign-in | None |
+| `lifecycle` | Events (several listeners) | Nobody listens |
+| `audit` | Reading the audit history | Empty |
+| `pieces` | Piece visibility | Everything visible |
+| `projects` | Project limit, cleanup when a user is removed | No limit, does nothing |
+| `embed`, `platformTemplates`, `concurrency` | Small features | Off |
+
+No port, on purpose: **agents** (upstream changes them too often; the facade throws
+`FeatureNotAvailableError`) and **schema** (entities and the 20 old migrations are
+MIT core, rewritten once, not a plugin).
+
+## Map: what the core imported → port
+
+| Removed import (`ee/...`) | Used in | Port |
+|---|---|---|
+| `rbacService.assertPrinicpalAccessToProject` | authorize, piece-metadata, invitations | `access.assertPrincipalAccess` |
+| `assertUserHasPermissionToFlow` | flow.controller | `access.assertFlowOperation` |
+| `editionRequiresRbac` | mcp-access, mcp-permissions | `access.isEnforced` |
+| `projectMemberService.getRole` / `getPrincipalRoleOrThrow` | websockets, mcp | `access.getRole` |
+| `projectMemberService.listProjectIdsWithPermission` / `hasPermissionOnAnyProject` | mcp, authorize | `access.*` |
+| `projectMemberService.list` / `upsert`, `projectMemberRepo().find` | app-connection, invitations, user-service | `access.listMembers` / `addMember` / `listMemberUserIds` |
+| `projectRoleService.*`, `projectRoleRepo()` | invitations | `access.getRoleByName` / `getRoleById` / `listRolesByIds` |
+| `platformPlanService.getOrCreateForPlatform` / `onPlatformCreated` / `update` / `getUsage` | platform, ai-usage, mcp-usage | `plan.*` |
+| `platformPlanService.check*ExceededLimit`, `projectLimitsService` | flow.controller, user-service, invitations | `plan.assertWithinLimit` |
+| `secretManagersService.resolve*`, `containsSecretManagerReference` | app-connection (4) | `credentials.*` |
+| `emailService.send*`, `smtpEmailSender.isSmtpConfigured` | otp, invitations, platform | `mailer.send` / `isConfigured` |
+| `apiKeyService.getByValue` | authenticate | `identity.resolveApiKey` |
+| `federatedAuthnService.getThirdPartyRedirectUrl` | flag.service | `identity.getThirdPartyRedirectUrl` |
+| `gitRepoService.onDeleted` | flow, table controllers | `lifecycle.emit('project-resource.deleted')` |
+| `alertsService.sendAlertOnRunFinish` | flow-run-hooks | `lifecycle.emit('flow-run.failed')` |
+| `beginPlatformTeardown` | platform.controller | `lifecycle.emit('platform.deletion-requested')` |
+| `AuditEventEntity` (query) | piece-upgrade | `audit.listFlowPieceUpgrades` |
+| `resolveVisibility`, `VisibilityPolicy` | piece-metadata | `pieces.resolveVisibility` |
+| `platformProjectService.deletePersonalProjectForUser` | user-service | `projects.onUserRemoved` |
+| `assertMaximumNumberOfProjectsReachedByEdition` | mcp admin | `projects.assertCanCreateProject` |
+| `embedSubdomainService.*` | embed-security, resume page | `embed.*` |
+| `platformTemplateService.*` | template.service | `platformTemplates.*` |
+| `concurrencyPoolService.*` | rate limiter | `concurrency.*` |
+| About 45 Fastify modules and hooks registered in the CLOUD/ENTERPRISE cases of `app.ts` | app.ts | the facade exports empty modules; the module the active case registers mounts `librePieces.routes()` |
+| `*.entity` entities | database-connection | generated by `tools/librepieces/generate-entities.mjs` from the schema of the MIT migrations (`librepieces-tools/schema-tool.ts verify` checks it) |
+| 20 migrations in `ee/database` | postgres-connection | removed from the list (`strip-ee.mjs`); the COMMUNITY edition creates every table from MIT migrations only |
+| `ee-authorization` (guards) | analytics, platform, template, invitations | MIT core in the facade (generic, no port) |
+| `agent/*`, `openRouterApi`, `chatVisibilityHelper` | rpc, mcp oauth, file, ai-provider | off in the facade |
+
+## Plugins
+
+A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. It ships two self-contained bundles: `server.cjs` (CommonJS, its dependencies bundled) and `web.js` (ESM, with `react`, `react-dom` and `react/jsx-runtime` left external). Its `package.json` declares them:
+
+```json
+"librepieces": { "id": "smtp", "sdk": "^0.1.0", "server": "dist/server.cjs", "web": "dist/web.js" }
+```
+
+- **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`. Run it before building the web app or the Docker image: the web bundles are part of the web build.
+- **Server:** `librePieces.withPlugins` (wrapped around the database init in `main.ts`) loads every installed plugin, checks its SDK range, calls `register`, runs the plugin's SQL migrations after the core ones under the same lock (table `librepieces_plugin_migration`), then its `onReady` handlers. `LP_PLUGINS_DIR` overrides the folder.
+- **What a plugin gets:** SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets.encrypt/decrypt` with the server key, routes under `/api/v1/plugins/<id>` with `platform-admin`, `platform-user` or `public` access, the `mailer` port, and the `flow-run.failed` and `platform.deletion-requested` events.
+- **Web:** `packages/web/src/librepieces` finds the bundles with `import.meta.glob`, mounts each page at `/plugins/<id><path>` and adds menu items to the sidebar. A page gets a small UI kit from the host, an API client bound to its routes, and `t` over the plugin's own translations.
+- **Upstream edits** (in `strip-ee.mjs`): `main.ts` (import and wrap), `guards/index.tsx` and `app-nav.tsx` (import and one line each), `styles.css` (`@source` for the bundles) and `vite.config.mts` (`react`, `react-dom` in `dedupe`).
+- **SDK release:** pushing a tag `sdk-v<version>` runs `librepieces-sdk.yml`, which builds `packages/librepieces/plugin-sdk` and attaches the `.tgz` and its sha256 to a GitHub release. An incompatible change to `sdk/` is a MAJOR bump.
+
+## Edition
+
+The fork runs as `AP_EDITION=ce`. In that edition `app.ts` registers only
+`platformProjectModule` (projects, `GET /v1/platforms`, the worker project and the
+plugin routes), `userModule` and the job handlers; this is the part of the facade
+with real logic. What the CLOUD/ENTERPRISE cases register only has to compile.
+
+Some parts of the core check `edition === COMMUNITY` and do not go through a port
+(for example `platformService.getPlan` returns the open source plan). If a plugin
+needs to change that, the change goes into `strip-ee.mjs`, never by hand.
+
+Agents are off: the `agent/*` facade returns empty results or
+`FeatureNotAvailableError`.
+
+## Privacy
+
+By default the fork sends nothing to Activepieces services. The changes are
+applied by `strip-ee.mjs`, so they come back on every update:
+
+| What | Fork default | To turn it back on |
+|---|---|---|
+| Product telemetry (PostHog: backend, frontend, `/ingest` proxy) | no token, nothing is sent | `AP_POSTHOG_PROJECT_TOKEN=<token>` and `AP_TELEMETRY_ENABLED=true` |
+| Template telemetry | off (follows the same option; without a platform it sends nothing) | `AP_TELEMETRY_ENABLED=true` |
+| "Cloud" OAuth2 apps (`secrets.activepieces.com`) | `cloudAuthEnabled=false` on new platforms | column `platform.cloudAuthEnabled` |
+
+These stay on because the product depends on them; each one says how to turn it off:
+
+| Call | Destination | How to turn it off |
+|---|---|---|
+| Pieces sync | `cloud.activepieces.com/api/v1/pieces` | `AP_PIECES_SYNC_MODE=NONE` |
+| Community templates | `cloud.activepieces.com/api/v1/templates` | no switch |
+| AI model catalog | `cdn.activepieces.com/ai/*` | no switch |
+| Piece bundles from the CDN | `cdn.activepieces.com/pieces/bundled` | already off (`AP_USE_CDN_FOR_BUNDLES=false`) |
+
+License-key metering (runs per day, infrastructure report, chat messages) lived in
+the Enterprise code and left with it.
+
+## Frontend
+
+The web app only depended on Enterprise code through the `ee-embed-sdk` package: the
+`postMessage` protocol between the embedded app and the page that hosts it. The fork
+has its own package, `packages/librepieces/embed-sdk`, written from how the web app and
+the e2e tests (`packages/tests-e2e/pages/embed*.page.ts`) use it. It keeps the name
+`ee-embed-sdk`, so no web file changes: `strip-ee.mjs` only swaps the workspace path
+and the aliases (tsconfig and vite).
+
+After running the scripts for an update, write the lock with
+`bun install --ignore-scripts`. The `redis-memory-server` postinstall fails on some
+machines, and when it fails bun does not save `bun.lock`.
+
+## Running locally (CE)
+
+Tested end to end: sign-in, builder, a flow with a webhook and a code step run by the worker.
+
+- **A real Redis.** `MEMORY` mode depends on `redis-memory-server`, which does not install on Windows. Any local Redis works (for example `apt install redis-server` in WSL).
+- **A local `.env.dev` only fills in what you do not set.** If it has `AP_QUEUE_MODE=MEMORY`, that forces in-memory Redis: set `AP_QUEUE_MODE=` to empty. Also set `AP_POSTHOG_PROJECT_TOKEN=` to empty if the file carries a token.
+- **api:** `AP_EDITION=ce AP_ENVIRONMENT=dev AP_DB_TYPE=PGLITE AP_REDIS_URL=redis://127.0.0.1:6379 AP_ENCRYPTION_KEY=<openssl rand -hex 16> AP_JWT_SECRET=<secret> AP_FRONTEND_URL=http://localhost:4200 AP_PIECES_SYNC_MODE=NONE AP_DEV_PIECES=webhook,http,delay,data-mapper` and `tsx packages/server/api/src/bootstrap.ts`.
+- **worker:** needs `packages/server/sandbox` and `packages/server/utils` built (`tsc -p tsconfig.lib.json` in each), the engine (`node packages/server/engine/esbuild.config.mjs`), `AP_WORKER_TOKEN` (a `{type: 'WORKER'}` JWT signed with `AP_JWT_SECRET`, see the `token` command in `packages/cli`), `AP_DENO_PATH` (the `deno.exe` of the `deno` package in `node_modules`) and `bun` on the PATH for the code step.
+- **web:** `vite` in `packages/web`, port 4200, proxying the api on 3000. Seed user: `dev@ap.com`.
+- `GET /v1/platform-billing/info` returns 404 on CE, as upstream does (the module only exists in Cloud/EE).
+- **Pieces catalog:** `AP_PIECES_SYNC_MODE=OFFICIAL_AUTO` (the upstream default, kept) downloads the public metadata from `cloud.activepieces.com`; the first sync brings about 18 thousand versions in the background, and the catalog is usable within minutes. A piece's code comes from the npm registry when it runs. `NONE` turns it off (only the local pieces from `AP_DEV_PIECES` remain). `AP_DEV_PIECES` adds local pieces to the catalog; it does not restrict it.
+- On Windows, installing a piece from the registry to run it fails upstream too (`Invalid filter path pieces\\...`): run flows that use registry pieces on Linux or Docker.
+
+## Tests
+
+The strip removes the tests of the removed EE/Cloud code (`test/integration/{ee,cloud}`, `test/unit/ee`, `test/unit/app/ee` except the model tiers fixture) and the CE tests of features the fork leaves to plugins (agent runs, managed AI keys). The `test`/`test-api` scripts and the CI matrix then run only CE + unit. The telemetry tests run with an explicit `AP_POSTHOG_PROJECT_TOKEN`, because the fork has no default token.
+
+Community defaults the MIT tests required (upstream CE had this behaviour through the EE code present in the build):
+
+- **API keys:** `sk-` keys in the `api_key` table authenticate (sha256 of the secret). There is no screen to create them; a plugin can replace the `identityPort`. Keys created upstream use another hash and do not work here.
+- **Project access:** the core model (`applyProjectsAccessFilters`): a platform admin or operator is Admin everywhere, a personal project belongs to its owner only, a team project goes through `project_member` and the role's permissions (`project_role`). `isEnforced()` stays `false`, as on CE.
+- **Team projects:** creating one respects `plan.billedTeamProjectsLimit` (402 `FEATURE_DISABLED`) and returns 201.
+- **Removing a user:** their personal project passes to the platform owner and is marked deleted, its flows are deleted, and the `HARD_DELETE_PROJECT` job removes the row once no flow is left.
+- **Concurrency pools:** read from the Redis cache and, when missing, from `project.poolId` / `concurrency_pool`.
+
+On Windows: `node <vitest> run --config tools/librepieces/vitest.api.win.config.ts integration/ce` from `packages/server/api` (the upstream `include` uses an absolute path with `\` and does not match). Use `AP_REDIS_TYPE=STANDALONE`, a Redis db just for the tests (`AP_REDIS_DB`), clear it first, and `--maxWorkers=3`. Even so, about 45 queue and execution tests also fail upstream on this platform (the piece installer builds `pieces\...` with `\`, queue timings).
+
+## Syncing with upstream
+
+The base is always `transform(upstream snapshot) + our own paths`. There is never a git merge with upstream, so its history (which holds the EE code) never enters this repository.
+
+- `tools/librepieces/sync-upstream.mjs --upstream <upstream clone> --ref <branch|tag|sha>` deletes everything that is not ours, writes the upstream files through a temporary index of the upstream clone (no upstream git object enters this repository), runs `strip-ee`, `bun install` and `rewrite-imports`, and checks: no EE path, the scripts are idempotent, every import of the LibrePieces layer resolves. It records the source version in `UPSTREAM`. It does not commit.
+- `tools/librepieces/owned-paths.json` lists our own paths (kept as they are) and the forbidden ones. If upstream ever ships files under one of our paths, the sync stops.
+- Entities: `entities.lock.json` holds the hash of the MIT migrations and of the generators. If it changes, the sync requires `--regen-entities`, which runs `schema-tool` (PGlite, `AP_DB_TYPE=PGLITE`) and `generate-entities`. On Windows, `--install-ignore-scripts` skips the failing postinstall, but then the `sqlite3` binary has to be copied in by hand to regenerate.
+- `.github/workflows/librepieces-sync.yml` runs every Monday (or by hand), in two modes. **release**: takes the newest upstream release (highest `X.Y.Z`; a hotfix counts, an `rc` does not) and, if it is new, opens or updates a single PR on the `librepieces/upstream-sync` branch, with one consolidated commit and the upstream changelog between the two versions. **canary**: runs the transform on upstream `main` without opening a PR; if it fails it opens the `upstream-canary-failed` issue, which closes itself once it passes again. A failed release opens `upstream-sync-failed`. A PR opened with the default Actions token does not trigger CI: set the `LIBREPIECES_SYNC_TOKEN` secret (an app token or a fine-grained token with contents and pull requests) so CI runs on the PR.
+- Validated: on the first snapshot (upstream `21950f9`), the result is identical to the committed base (only `UPSTREAM` is new), including `bun.lock` and the 24 regenerated entities.
+- Workflows: of the upstream ones only `ci.yml` stays; the others deploy, release, or close PRs from people outside their team. `CODEOWNERS` and their bounty-program issue template are removed too.
+- Repository files: `README.md`, `SECURITY.md` and the icon (`.github/librepieces/`) come from `tools/librepieces/overlay`, which `strip-ee` copies over the upstream ones on every run. To change them, edit the overlay.
+- License (`tools/librepieces/license-guard.mjs`): the upstream root `LICENSE` defines what is EE, so the approved text is recorded in `license.lock.json`; if it changes, the sync stops with exit code 3 and the workflow opens the `license-changed` issue (review it, adjust `strip-ee`, run with `--accept-license`). Between the previous version (`UPSTREAM`) and the new one, it reports new or changed license files, `package.json` `license` fields that are not MIT or that changed, new folders named `ee`, and new lines with license or restriction wording (translations are skipped). If it finds anything, the PR opens as a draft with the `license-review` label. On releases 0.93→0.94 and 0.94→0.95 it found nothing; on 0.92→0.93, two UI strings that mention "Enterprise license".
+- The 8 folders named `ee` outside the two covered ones (for example `packages/core/shared/src/lib/ee`, `packages/server/worker/src/lib/execute/jobs/ee`) are MIT under the wording of `LICENSE` and carry no license header or notice (checked on 2026-12-28).

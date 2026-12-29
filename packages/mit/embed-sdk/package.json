@@ -1,9 +1,0 @@
-{
-  "name": "ee-embed-sdk",
-  "version": "0.0.1",
-  "private": true,
-  "license": "MIT",
-  "description": "MIT definition of the postMessage protocol between the embedded web app and its host page. Keeps the upstream package name so web imports resolve unchanged.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts"
-}

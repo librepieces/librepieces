@@ -25,7 +25,7 @@ jobs:
 
       - name: Check the tag matches the package version
         run: |
-          VERSION="$(node -p "require('./packages/mit/plugin-sdk/package.json').version")"
+          VERSION="$(node -p "require('./packages/librepieces/plugin-sdk/package.json').version")"
           if [ "sdk-v$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package version $VERSION"
             exit 1
@@ -33,13 +33,13 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Build and pack
-        run: node packages/mit/plugin-sdk/build.mjs --pack
+        run: node packages/librepieces/plugin-sdk/build.mjs --pack
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd packages/mit/plugin-sdk
+          cd packages/librepieces/plugin-sdk
           TGZ="librepieces-plugin-sdk-$VERSION.tgz"
           sha256sum "$TGZ" | cut -d' ' -f1 > "$TGZ.sha256"
           gh release create "$GITHUB_REF_NAME" "$TGZ" "$TGZ.sha256" \

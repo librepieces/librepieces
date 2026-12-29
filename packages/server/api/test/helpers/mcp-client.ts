@@ -1,6 +1,6 @@
 import { spreadIfDefined } from '@activepieces/core-utils'
 import { FastifyInstance, InjectOptions } from 'fastify'
-import { CONVERSATION_ID_HEADER } from '../../src/app/mit/facade/agent/mcp/agent-mcp'
+import { CONVERSATION_ID_HEADER } from '../../src/app/librepieces/facade/agent/mcp/agent-mcp'
 import { MCP_OAUTH_REDIRECT_URI, mcpOAuthTestHelpers } from './mcp-oauth'
 
 async function connect({ app, approve, projectId, conversationId }: ConnectParams): Promise<McpClient> {

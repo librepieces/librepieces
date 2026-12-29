@@ -1,0 +1,16 @@
+{
+    "owned": [
+        "packages/server/api/src/app/librepieces",
+        "packages/server/api/librepieces-tools",
+        "packages/librepieces",
+        "tools/librepieces",
+        ".github/workflows/librepieces-sync.yml",
+        "packages/web/src/librepieces",
+        ".github/workflows/librepieces-sdk.yml",
+        "UPSTREAM"
+    ],
+    "forbidden": [
+        "packages/ee",
+        "packages/server/api/src/app/ee"
+    ]
+}

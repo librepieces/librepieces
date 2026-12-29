@@ -8,7 +8,7 @@ import { getConcurrencyPoolParkedKey, getConcurrencyPoolSetKey, getPlatformPlanN
 import { distributedStore, redisConnections } from '../../../database/redis-connections'
 import { system } from '../../../helper/system/system'
 import { AppSystemProp } from '../../../helper/system/system-props'
-import { concurrencyPoolService } from '../../../mit/facade/platform/concurrency-pool/concurrency-pool.service'
+import { concurrencyPoolService } from '../../../librepieces/facade/platform/concurrency-pool/concurrency-pool.service'
 import { platformService } from '../../../platform/platform.service'
 import { workerCapacity } from '../../machine/worker-capacity'
 import { flowWorkerGroupService } from '../../worker-groups/flow-worker-group.service'

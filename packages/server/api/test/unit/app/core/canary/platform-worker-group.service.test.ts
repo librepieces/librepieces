@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mockFindOne = vi.fn()
 const mockUpdate = vi.fn()
 
-vi.mock('../../../../../src/app/mit/facade/platform/platform-plan/platform-plan.service', () => ({
+vi.mock('../../../../../src/app/librepieces/facade/platform/platform-plan/platform-plan.service', () => ({
     platformPlanRepo: () => ({
         findOne: mockFindOne,
         update: mockUpdate,

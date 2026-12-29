@@ -3,7 +3,7 @@ import { ApplicationEventName, Flow, FlowAction, FlowActionType, FlowPiecesUpgra
 import { FastifyBaseLogger } from 'fastify'
 import { repoFactory } from '../../core/db/repo-factory'
 import { applicationEvents } from '../../helper/application-events'
-import { AuditEventEntity } from '../../mit/facade/audit-logs/audit-event-entity'
+import { AuditEventEntity } from '../../librepieces/facade/audit-logs/audit-event-entity'
 import { projectService } from '../../project/project-service'
 import { flowSideEffects } from '../flow/flow-service-side-effects'
 import { flowRepo } from '../flow/flow.repo'

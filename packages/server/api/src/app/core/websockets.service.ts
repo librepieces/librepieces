@@ -4,7 +4,7 @@ import { FastifyBaseLogger } from 'fastify'
 import { Socket } from 'socket.io'
 import { accessTokenManager } from '../authentication/lib/access-token-manager'
 import { rejectedPromiseHandler } from '../helper/promise-handler'
-import { projectMemberService } from '../mit/facade/projects/project-members/project-member.service'
+import { projectMemberService } from '../librepieces/facade/projects/project-members/project-member.service'
 import { app } from '../server'
 
 export type WebsocketListener<T, PR extends PrincipalType.USER | PrincipalType.WORKER> = (socket: Socket) => (data: T, principal: PrincipalForType<PR>, projectId: PR extends PrincipalType.USER ? string : null, callback?: (data: unknown) => void) => Promise<void>

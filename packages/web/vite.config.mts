@@ -107,7 +107,7 @@ export default defineConfig(({ command, mode }) => {
         ),
         'ee-embed-sdk': path.resolve(
           __dirname,
-          '../../packages/mit/embed-sdk/src',
+          '../../packages/librepieces/embed-sdk/src',
         ),
         '@activepieces/pieces-framework': path.resolve(
           __dirname,

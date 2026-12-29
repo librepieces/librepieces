@@ -53,7 +53,7 @@ import { platformHooks } from '@/hooks/platform-hooks';
 import { userHooks } from '@/hooks/user-hooks';
 import { authenticationSession } from '@/lib/authentication-session';
 import { cn } from '@/lib/utils';
-import { PluginNavItems } from '@/mit';
+import { PluginNavItems } from '@/librepieces';
 
 import { MCP_CLIENT_BRANDING } from '../../routes/mcp-server/mcp-client-display';
 import { recordAccess } from '../global-search/access-history';

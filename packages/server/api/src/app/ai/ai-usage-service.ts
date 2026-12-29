@@ -2,7 +2,7 @@ import { ActivepiecesAiConsumerSource, AiCallTokens, AiChargeBasis, isNil, sprea
 import { ConsumableFeatureId, isAppSumoCreditedPlan, ReportAiUsageRequest } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { distributedStore } from '../database/redis-connections'
-import { platformPlanService } from '../mit/facade/platform/platform-plan/platform-plan.service'
+import { platformPlanService } from '../librepieces/facade/platform/platform-plan/platform-plan.service'
 import { trackBillingAndSendTelemetry } from '../platform/billing-and-telemetry'
 import { AiCreditConsumptionProperties, billingProvider, ChatAppSumoConsumptionProperties, ChatCreditConsumptionProperties, CreditUsageSource } from '../platform/billing-provider'
 import { chargeFor, CostBasis, costBasisOf } from './ai-credits'

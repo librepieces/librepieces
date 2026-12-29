@@ -115,7 +115,7 @@ jobs:
           HISTORY="$RUNNER_TEMP/history"
           [ -d "$HISTORY" ] || HISTORY="$RUNNER_TEMP/upstream"
           set +e
-          node tools/mit-fork/sync-upstream.mjs \
+          node tools/librepieces/sync-upstream.mjs \
             --upstream "$RUNNER_TEMP/upstream" \
             --history "$HISTORY" \
             --ref "${{ steps.upstream.outputs.sha }}" \
@@ -149,7 +149,7 @@ jobs:
           HUSKY=0 git commit -q -F "$RUNNER_TEMP/commit-message.txt"
           HUSKY=0 git push -f origin "$SYNC_BRANCH"
           {
-            echo "Rebuilt from upstream \`$REF\` by \`tools/mit-fork/sync-upstream.mjs\`: Enterprise paths removed, imports rewritten to the MIT layer, every import of the layer resolves. Let CI run before merging."
+            echo "Rebuilt from upstream \`$REF\` by \`tools/librepieces/sync-upstream.mjs\`: Enterprise paths removed, imports rewritten to the LibrePieces layer, every import of the layer resolves. Let CI run before merging."
             echo
             cat "$REPORT_DIR/sync-report.md"
             echo
@@ -203,7 +203,7 @@ jobs:
           CODE="${{ steps.sync.outputs.code }}"
           if [ "$CODE" = 3 ]; then
             LABEL=license-changed; TITLE="Upstream LICENSE changed: review needed"
-            INTRO="The root LICENSE of upstream changed. It defines which directories are Enterprise, so the sync stopped. Review the change, update tools/mit-fork/strip-ee.mjs if needed, then rerun the sync with --accept-license."
+            INTRO="The root LICENSE of upstream changed. It defines which directories are Enterprise, so the sync stopped. Review the change, update tools/librepieces/strip-ee.mjs if needed, then rerun the sync with --accept-license."
           elif [ "$MODE" = canary ]; then
             LABEL=upstream-canary-failed; TITLE="Upstream main would break the sync"
             INTRO="Weekly canary: upstream main does not sync cleanly yet. The next release will need this fixed in the thin layer or the scripts."

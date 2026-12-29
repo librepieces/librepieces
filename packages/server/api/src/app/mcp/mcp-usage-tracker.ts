@@ -2,7 +2,7 @@ import { ActivepiecesError, apId, ErrorCode, isNil, tryCatch } from '@activepiec
 import { McpToolDefinition, McpToolResult, PopulatedMcpServer } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { rejectedPromiseHandler } from '../helper/promise-handler'
-import { platformPlanService } from '../mit/facade/platform/platform-plan/platform-plan.service'
+import { platformPlanService } from '../librepieces/facade/platform/platform-plan/platform-plan.service'
 import { trackBillingAndSendTelemetry } from '../platform/billing-and-telemetry'
 import { assertCreditsNotExceeded, CreditUsageSource, McpCallCreditConsumptionProperties } from '../platform/billing-provider'
 import { projectService } from '../project/project-service'

@@ -4,7 +4,7 @@ import { FastifyBaseLogger } from 'fastify'
 import { ArrayContains, ArrayOverlap, Equal, IsNull } from 'typeorm'
 import { repoFactory } from '../core/db/repo-factory'
 import { paginationHelper } from '../helper/pagination/pagination-utils'
-import { platformTemplateService } from '../mit/facade/template/platform-template.service'
+import { platformTemplateService } from '../librepieces/facade/template/platform-template.service'
 import { templateValidator } from './template-validator'
 import { TemplateEntity } from './template.entity'
 

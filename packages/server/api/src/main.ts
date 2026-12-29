@@ -7,7 +7,7 @@ import { initializeDatabase } from './app/database'
 import { distributedLock } from './app/database/redis-connections'
 import { system } from './app/helper/system/system'
 import { AppSystemProp } from './app/helper/system/system-props'
-import { librePieces } from './app/mit/plugin-host'
+import { librePieces } from './app/librepieces/plugin-host'
 import { setupServer } from './app/server'
 
 const start = async (app: FastifyInstance): Promise<void> => {

@@ -5,7 +5,7 @@ import jwt, { Algorithm, JwtPayload, SignOptions } from 'jsonwebtoken'
 import {
     ExternalPrincipal,
     ExternalTokenPayload,
-} from '../../src/app/mit/facade/managed-authn/lib/external-token-extractor'
+} from '../../src/app/librepieces/facade/managed-authn/lib/external-token-extractor'
 
 const generateToken = ({
     payload,
