@@ -35,6 +35,8 @@ export const LibrePiecesWordmark = ({ className }: { className?: string }) => (
       fontSize="56"
       fontWeight="600"
       fill="currentColor"
+      textLength="286"
+      lengthAdjust="spacingAndGlyphs"
       style={{ fontFamily: 'inherit' }}
     >
       LibrePieces
