@@ -135,7 +135,6 @@ jobs:
           PREV="${{ steps.upstream.outputs.prev }}"
           TITLE="chore(sync): upstream $REF (${SHA:0:7})"
           REVIEW=$(node -e 'console.log(require(process.argv[1]).licenseReview)' "$REPORT_DIR/sync-report.json")
-          COUNT=$(node -e 'console.log(require(process.argv[1]).changelogCount ?? "unknown")' "$REPORT_DIR/sync-report.json")
           BEHIND=$(node -e 'const r = require(process.argv[1]); console.log(r.droppedCount !== null && r.changelogCount !== null && r.droppedCount > r.changelogCount)' "$REPORT_DIR/sync-report.json")
           if [ "$BEHIND" = true ]; then
             echo "::notice::$REF is older than the current base (it lacks more upstream commits than it adds). No pull request; the next release will move the base forward."
@@ -146,7 +145,8 @@ jobs:
           git switch -c "$SYNC_BRANCH"
           git add -A
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
-          HUSKY=0 git commit -q -m "$TITLE" -m "Upstream ${PREV:0:7} -> $REF (${SHA:0:12})." -m "$COUNT upstream commit(s), consolidated by tools/mit-fork/sync-upstream.mjs."
+          { echo "$TITLE"; echo; cat "$REPORT_DIR/commit-message.txt"; } > "$RUNNER_TEMP/commit-message.txt"
+          HUSKY=0 git commit -q -F "$RUNNER_TEMP/commit-message.txt"
           HUSKY=0 git push -f origin "$SYNC_BRANCH"
           {
             echo "Rebuilt from upstream \`$REF\` by \`tools/mit-fork/sync-upstream.mjs\`: Enterprise paths removed, imports rewritten to the MIT layer, every import of the layer resolves. Let CI run before merging."
@@ -159,7 +159,22 @@ jobs:
             tail -c 8000 "$RUNNER_TEMP/sync.log"
             echo '```'
             echo "</details>"
-          } | head -c 60000 > "$RUNNER_TEMP/body.md"
+          } > "$RUNNER_TEMP/body.md"
+          if [ -s "$REPORT_DIR/upstream-commits.md" ]; then
+            ROOM=$(( 60000 - $(wc -c < "$RUNNER_TEMP/body.md") - 400 ))
+            if [ "$ROOM" -gt 0 ]; then
+              {
+                echo
+                echo "<details><summary>Full upstream commit messages</summary>"
+                echo
+                head -c "$ROOM" "$REPORT_DIR/upstream-commits.md"
+                [ "$(wc -c < "$REPORT_DIR/upstream-commits.md")" -gt "$ROOM" ] && printf '\n\n_Cut to fit the pull request; the commit message carries every message in full._\n'
+                echo
+                echo "</details>"
+              } >> "$RUNNER_TEMP/body.md"
+            fi
+          fi
+          head -c 64000 "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/body.trimmed.md" && mv "$RUNNER_TEMP/body.trimmed.md" "$RUNNER_TEMP/body.md"
           if gh pr view "$SYNC_BRANCH" --json state --jq .state 2>/dev/null | grep -q OPEN; then
             gh pr edit "$SYNC_BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
           else

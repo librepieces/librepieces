@@ -46,11 +46,11 @@ export const licenseGuard = {
     },
 
     changelog({ history, from, to }) {
-        const r = spawnSync('git', ['log', '--no-merges', '--format=%H%x09%as%x09%s', `${from}..${to}`], { cwd: history, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+        const r = spawnSync('git', ['log', '--no-merges', '--format=%H%x00%as%x00%an%x00%s%x00%b%x1e', `${from}..${to}`], { cwd: history, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 })
         if (r.status !== 0) return null
-        return r.stdout.split('\n').filter(Boolean).map((l) => {
-            const [sha, date, ...subject] = l.split('\t')
-            return { sha, date, subject: subject.join('\t') }
+        return r.stdout.split('\x1e').map((rec) => rec.replace(/^\n/, '')).filter(Boolean).map((rec) => {
+            const [sha, date, author, subject, body] = rec.split('\0')
+            return { sha, date, author, subject, body: (body ?? '').trim() }
         })
     },
 

@@ -122,6 +122,30 @@ function writeReport({ commit, previous, license, changed }) {
     const json = { ref: args.ref, commit, previous, changedPaths: changed, licenseReview: review, licenseAccepted: license.accepted, findings: license.findings, changelogCount: license.changelog?.length ?? null, droppedCount: license.dropped?.length ?? null }
     fs.writeFileSync(path.join(dir, 'sync-report.json'), JSON.stringify(json, null, 2) + '\n')
     fs.writeFileSync(path.join(dir, 'sync-report.md'), reportMarkdown({ commit, previous, license, changed }))
+    fs.writeFileSync(path.join(dir, 'upstream-commits.md'), commitsMarkdown({ changelog: license.changelog }))
+    fs.writeFileSync(path.join(dir, 'commit-message.txt'), commitMessage({ commit, previous, license }))
+}
+
+function commitMessage({ commit, previous, license }) {
+    const head = [
+        `Upstream ${previous ? previous.slice(0, 7) : '(none)'} -> ${args.ref} (${commit.slice(0, 12)}).`,
+        `${license.changelog?.length ?? 'Unknown number of'} upstream commit(s), consolidated by tools/mit-fork/sync-upstream.mjs.`,
+    ]
+    if (!license.changelog || license.changelog.length === 0) return head.join('\n') + '\n'
+    const entries = license.changelog.map((c) => {
+        const body = c.body ? '\n\n' + c.body.split('\n').map((l) => (l ? `    ${l}` : '')).join('\n') : ''
+        return `* ${c.sha.slice(0, 12)} ${c.date} ${c.author}\n  ${c.subject}${body}`
+    })
+    return [...head, '', 'Upstream commits, newest first:', '', entries.join('\n\n')].join('\n') + '\n'
+}
+
+function commitsMarkdown({ changelog }) {
+    if (!changelog || changelog.length === 0) return ''
+    const web = (args['upstream-url'] ?? '').replace(/\.git$/, '')
+    const link = (sha) => (web ? `[\`${sha.slice(0, 7)}\`](${web}/commit/${sha})` : `\`${sha.slice(0, 7)}\``)
+    const fence = (text) => '~~~text\n' + text.replace(/~~~/g, '~ ~ ~') + '\n~~~'
+    const entries = changelog.map((c) => [`#### ${c.subject}`, `${c.date} · ${c.author} · ${link(c.sha)}`, ...(c.body ? ['', fence(c.body)] : [])].join('\n'))
+    return entries.join('\n\n') + '\n'
 }
 
 function reportMarkdown({ commit, previous, license, changed }) {
