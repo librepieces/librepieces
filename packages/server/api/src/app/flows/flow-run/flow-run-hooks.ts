@@ -35,7 +35,7 @@ export const flowRunHooks = (log: FastifyBaseLogger) => ({
                 created: date,
             }
 
-            if (paidEditions) {
+            if (paidEditions || system.getEdition() === ApEdition.COMMUNITY) {
                 await alertsService(log).sendAlertOnRunFinish({
                     issueToAlert,
                     flowRunId: flowRun.id,

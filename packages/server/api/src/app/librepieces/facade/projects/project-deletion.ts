@@ -9,6 +9,7 @@ import { SystemJobData, SystemJobName } from '../../../helper/system-jobs/common
 import { systemJobsSchedule } from '../../../helper/system-jobs/system-job'
 import { platformService } from '../../../platform/platform.service'
 import { projectRepo } from '../../../project/project-repo'
+import { concurrencyPools } from '../platform/concurrency-pool/concurrency-pools'
 
 export const projectDeletion = (log: FastifyBaseLogger) => ({
     async deletePersonalProjectsOf({ userId, platformId }: { userId: string, platformId: string }): Promise<void> {
@@ -22,16 +23,21 @@ export const projectDeletion = (log: FastifyBaseLogger) => ({
         }
     },
 
+    async scheduleProjectDeletion({ project }: { project: Project }): Promise<void> {
+        await scheduleDeletion({ project, newOwnerId: project.ownerId, log })
+    },
+
     async hardDelete({ projectId, platformId }: SystemJobData<SystemJobName.HARD_DELETE_PROJECT>): Promise<void> {
         const remainingFlows = await flowRepo().countBy({ projectId })
         if (remainingFlows > 0) {
             throw new Error(`Project ${projectId} still has ${remainingFlows} flow(s) being deleted`)
         }
-        const project = await projectRepo().findOneBy({ id: projectId, platformId })
+        const project = await projectRepo().findOne({ where: { id: projectId, platformId }, withDeleted: true })
         if (isNil(project)) {
             return
         }
         await projectRepo().delete({ id: projectId, platformId })
+        await concurrencyPools.deleteProjectPool({ platformId, projectId })
         log.info({ project: { id: projectId } }, '[projectDeletion#hardDelete] project deleted')
     },
 })

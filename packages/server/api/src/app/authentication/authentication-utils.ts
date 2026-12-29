@@ -133,10 +133,6 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
         email,
         platformId,
     }: AssertDomainIsAllowedParams): Promise<void> {
-        const edition = system.getEdition()
-        if (edition === ApEdition.COMMUNITY) {
-            return
-        }
         const platform = await platformService(log).getOneWithPlanOrThrow(platformId)
         if (!platform.plan.ssoEnabled) {
             return
@@ -188,7 +184,7 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
         provider,
     }: AssertEmailAuthIsEnabledParams): Promise<void> {
         const edition = system.getEdition()
-        if (edition !== ApEdition.ENTERPRISE) {
+        if (edition === ApEdition.CLOUD) {
             return
         }
         const platform = await platformService(log).getOneWithPlanOrThrow(platformId)
@@ -271,9 +267,6 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
     },
     getSignInMethods({ platform, hasVerifiedDomain }: GetSignInMethodsParams): SignInMethods {
         const edition = system.getEdition()
-        if (edition === ApEdition.COMMUNITY) {
-            return { email: true, google: false, sso: false }
-        }
         return {
             email: platform.emailAuthEnabled,
             google: isGoogleConfigured() && platform.googleAuthEnabled,

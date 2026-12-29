@@ -87,14 +87,20 @@ MIT core, rewritten once, not a plugin).
 A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. It ships two self-contained bundles: `server.cjs` (CommonJS, its dependencies bundled) and `web.js` (ESM, with `react`, `react-dom` and `react/jsx-runtime` left external). Its `package.json` declares them:
 
 ```json
-"librepieces": { "id": "smtp", "sdk": "^0.1.0", "server": "dist/server.cjs", "web": "dist/web.js" }
+"librepieces": { "id": "smtp", "sdk": "^0.2.0", "server": "dist/server.cjs", "web": "dist/web.js" }
 ```
 
 - **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`. Run it before building the web app or the Docker image: the web bundles are part of the web build.
 - **Server:** `librePieces.withPlugins` (wrapped around the database init in `main.ts`) loads every installed plugin, checks its SDK range, calls `register`, runs the plugin's SQL migrations after the core ones under the same lock (table `librepieces_plugin_migration`), then its `onReady` handlers. `LP_PLUGINS_DIR` overrides the folder.
-- **What a plugin gets:** SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets.encrypt/decrypt` with the server key, routes under `/api/v1/plugins/<id>` with `platform-admin`, `platform-user` or `public` access, the `mailer` port, and the `flow-run.failed` and `platform.deletion-requested` events.
+- **What a plugin gets (SDK 0.2, `sdk/server.ts`, implemented in `plugin-host/`):**
+  - SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets`, a Redis `cache`, `outbound` HTTP through `safeHttp`, `ids`, `identity` (API key hashing).
+  - `http.route`: under `/api/v1/plugins/<id>`, or on the core path with `mount: 'api'`. Access is `public`, `platform-admin`, `platform-user`, `engine` or `{ project: { permission, from } }`, mapped to the core `securityAccess`; `principals` limits user, API key or engine. A thrown `pluginError` becomes the core error body.
+  - `jobs.every` (one server per tick, through a Redis lock), `events.on` (`flow-run.failed`, `platform.deletion-requested`, `application-event`, `project-resource.deleted`, `project.created`), `mailer` (branded messages).
+  - `plan.grant` (plan flags), `plan.setLimits` and `plan.checkLimit`, `flags.override`.
+  - Extension points, each with one owner: `access` (project roles), `auth` (federated sign-in, domains, SAML), `directory` (users, projects, members, sessions), `credentials` (secret references), `pieces` (visibility, required actions), `templates`, `files`, `projects` (export, apply, publish approval), `agents`.
 - **Web:** `packages/web/src/librepieces` finds the bundles with `import.meta.glob`, mounts each page at `/plugins/<id><path>` and adds menu items to the sidebar. A page gets a small UI kit from the host, an API client bound to its routes, and `t` over the plugin's own translations.
 - **Upstream edits** (in `strip-ee.mjs`): `main.ts` (import and wrap), `guards/index.tsx` and `app-nav.tsx` (import and one line each), `styles.css` (`@source` for the bundles) and `vite.config.mts` (`react`, `react-dom` in `dedupe`).
+- **Ports:** `PORTS_VERSION` is 0.2.0; SDK 0.2 changed the pieces port to return rules.
 - **SDK release:** pushing a tag `sdk-v<version>` runs `librepieces-sdk.yml`, which builds `packages/librepieces/plugin-sdk` and attaches the `.tgz` and its sha256 to a GitHub release. An incompatible change to `sdk/` is a MAJOR bump.
 
 ## Edition
@@ -104,12 +110,24 @@ The fork runs as `AP_EDITION=ce`. In that edition `app.ts` registers only
 plugin routes), `userModule` and the job handlers; this is the part of the facade
 with real logic. What the CLOUD/ENTERPRISE cases register only has to compile.
 
-Some parts of the core check `edition === COMMUNITY` and do not go through a port
-(for example `platformService.getPlan` returns the open source plan). If a plugin
-needs to change that, the change goes into `strip-ee.mjs`, never by hand.
+The fork stays on CE in every setup; EE is not an option, because PGlite refuses any edition but CE.
+So nothing in the CE case of `app.ts` sets the core hooks. `plugin-host` sets them
+(`flagHooks`, `projectHooks`, `resumePageHooks`, `flowPublishHooks`, `projectAccessHooks`,
+`eventDestinationHooks`, the domain and SSO provider hooks, `publishHooksFactory`), and only
+when a plugin asks for the feature. A feature whose code is MIT but unwired (event streaming,
+appearance, concurrency pools, project delete) is wired by the facade and gated on the plan flag
+a plugin grants. Without plugins the fork behaves as upstream CE.
 
-Agents are off: the `agent/*` facade returns empty results or
-`FeatureNotAvailableError`.
+Some parts of the core check `edition === COMMUNITY` and do not go through a port. Those
+checks are changed in `strip-ee.mjs`, never by hand, and each change keeps CE unchanged
+without the plugin:
+
+- `platform.service.ts`: `getPlan` merges the platform plan in CE, so plugin flags reach it.
+- `flow-run-hooks.ts`: failure alerts run in CE too.
+- `authorization-hooks.ts` (web): project roles follow the plan, not the edition.
+- `user-service.ts`, `app-connection-service.ts`: project users include members when roles are enforced.
+- `authentication-utils.ts`: allowed domains, the email sign-in switch and the sign-in methods follow the platform outside Cloud. Side effect without plugins: turning email sign-in off with no other method now returns 409.
+- `use-sign-in-methods.ts` (web): self-hosted means any edition but Cloud.
 
 ## Branding
 

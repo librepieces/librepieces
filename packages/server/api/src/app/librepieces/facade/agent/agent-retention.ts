@@ -1,7 +1,8 @@
 import { FastifyBaseLogger } from 'fastify'
+import { pluginAgents } from '../../plugin-host/agents'
 
-export const agentRetention = (_log: FastifyBaseLogger) => ({
+export const agentRetention = (log: FastifyBaseLogger) => ({
     async deleteStaleFlowStepConversations(): Promise<void> {
-        return
+        await pluginAgents.sweep({ kind: 'retention', log })
     },
 })

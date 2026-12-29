@@ -1,16 +1,38 @@
 import { OtpType } from '@activepieces/shared'
+import { FastifyBaseLogger } from 'fastify'
 import { domainHelper } from '../../helper/domain-helper'
 import { networkUtils } from '../../helper/network-utils'
 import { MailMessage as CoreMailMessage, mailerPort } from '../ports/mailer.port'
-import { MailMessage, PluginMailer } from '../sdk/server'
+import { MailerExtensionPoint, MailMessage, PluginMailer } from '../sdk/server'
+import { pluginBrand } from './brand'
+
+let provider: { pluginId: string, mailer: PluginMailer } | null = null
 
 export const pluginMail = {
-    provide({ pluginId, mailer }: { pluginId: string, mailer: PluginMailer }): void {
-        mailerPort.provide(() => ({
-            isConfigured: (): boolean => mailer.isConfigured(),
-            send: async (message): Promise<void> => mailer.send(toPluginMessage(message)),
-        }), pluginId)
+    forPlugin({ pluginId, log }: { pluginId: string, log: FastifyBaseLogger }): MailerExtensionPoint {
+        return {
+            provide: (mailer) => provide({ pluginId, mailer }),
+            send: async (message) => deliver({ message, log }),
+            isConfigured: () => provider !== null && provider.mailer.isConfigured(),
+        }
     },
+}
+
+function provide({ pluginId, mailer }: { pluginId: string, mailer: PluginMailer }): void {
+    provider = { pluginId, mailer }
+    mailerPort.provide((log) => ({
+        isConfigured: (): boolean => mailer.isConfigured(),
+        send: async (message): Promise<void> => deliver({ message: toPluginMessage(message), log }),
+    }), pluginId)
+}
+
+async function deliver({ message, log }: { message: MailMessage, log: FastifyBaseLogger }): Promise<void> {
+    if (provider === null || !provider.mailer.isConfigured()) {
+        log.warn({ mail: { kind: message.kind } }, '[pluginHost] No mailer configured, email not sent')
+        return
+    }
+    const brand = await pluginBrand.forMail({ platformId: message.platformId, log })
+    await provider.mailer.send({ ...message, brand })
 }
 
 function toPluginMessage(message: CoreMailMessage): MailMessage {

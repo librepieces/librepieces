@@ -1,21 +1,43 @@
+import { apId } from '@activepieces/shared'
 import { FastifyBaseLogger, FastifyPluginAsync } from 'fastify'
 import { domainHelper } from '../../helper/domain-helper'
 import { EncryptedObject, encryptUtils } from '../../helper/encryption'
 import { networkUtils } from '../../helper/network-utils'
 import { system } from '../../helper/system/system'
 import { PluginLogger, PluginRoute, SDK_VERSION, ServerContext, SqlMigration } from '../sdk/server'
+import { pluginAccess } from './access'
+import { pluginAgents } from './agents'
+import { pluginAuth } from './auth'
+import { pluginBrand } from './brand'
+import { pluginCache } from './cache'
+import { pluginCredentials } from './credentials'
 import { pluginDatabase } from './database'
+import { pluginDirectory } from './directory'
 import { pluginEvents } from './events'
+import { pluginFiles } from './files'
+import { pluginFlags } from './flags'
+import { pluginHooks } from './hooks'
 import { pluginHttp } from './http'
+import { pluginIdentity } from './identity'
 import { InstalledPlugin, installedPlugins } from './installed'
+import { pluginJobs } from './jobs'
 import { pluginMail } from './mail'
+import { pluginOutbound } from './outbound'
+import { pluginPieces } from './pieces'
+import { pluginPlan } from './plan'
+import { pluginProjects } from './projects'
 import { sdkRange } from './sdk-range'
+import { pluginTemplates } from './templates'
 
 const loaded: LoadedPlugin[] = []
 
 export const librePieces = {
     async withPlugins<T>(databaseReady: () => Promise<T>): Promise<T> {
         const log = system.globalLogger()
+        pluginEvents.install()
+        pluginFlags.install()
+        pluginHooks.install()
+        pluginBrand.install()
         await loadAll({ log })
         const result = await databaseReady()
         for (const plugin of loaded) {
@@ -26,6 +48,7 @@ export const librePieces = {
                 await handler()
             }
         }
+        pluginJobs.start({ log })
         return result
     },
 
@@ -59,25 +82,44 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
     const migrations: SqlMigration[] = []
     const routes: PluginRoute[] = []
     const readyHandlers: (() => Promise<void>)[] = []
+    const pluginId = plugin.id
     const ctx: ServerContext = {
         sdkVersion: SDK_VERSION,
-        plugin: { id: plugin.id, version: plugin.version },
-        log: pluginLogger({ pluginId: plugin.id, log }),
+        plugin: { id: pluginId, version: plugin.version },
+        log: pluginLogger({ pluginId, log }),
         host: {
             publicUrl: (params) => networkUtils.combineUrl(domainHelper.getConfiguredPublicUrl(), params?.path ?? ''),
+            frontendUrl: (params) => networkUtils.combineUrl(domainHelper.getConfiguredPublicUrl(), params?.path ?? ''),
+            env: ({ name }) => process.env[name],
+        },
+        ids: {
+            newId: () => apId(),
         },
         database: pluginDatabase.forPlugin({ register: (list) => migrations.push(...list) }),
         secrets: {
             encrypt: async (plain) => JSON.stringify(await encryptUtils.encryptString(plain)),
             decrypt: async (sealed) => encryptUtils.decryptString(EncryptedObject.parse(JSON.parse(sealed))),
         },
+        cache: pluginCache.forPlugin({ pluginId }),
+        outbound: pluginOutbound.forPlugin(),
         http: {
             route: (route) => routes.push(route),
         },
-        mailer: {
-            provide: (mailer) => pluginMail.provide({ pluginId: plugin.id, mailer }),
-        },
-        events: pluginEvents.forPlugin({ pluginId: plugin.id }),
+        jobs: pluginJobs.forPlugin({ pluginId }),
+        events: pluginEvents.forPlugin({ pluginId }),
+        mailer: pluginMail.forPlugin({ pluginId, log }),
+        plan: pluginPlan.forPlugin({ pluginId }),
+        flags: pluginFlags.forPlugin({ pluginId }),
+        access: pluginAccess.forPlugin({ pluginId, log }),
+        identity: pluginIdentity.forPlugin(),
+        auth: pluginAuth.forPlugin({ pluginId, log }),
+        directory: pluginDirectory.forPlugin({ pluginId, log }),
+        credentials: pluginCredentials.forPlugin({ pluginId, log }),
+        pieces: pluginPieces.forPlugin({ pluginId, log }),
+        templates: pluginTemplates.forPlugin({ pluginId, log }),
+        files: pluginFiles.forPlugin({ pluginId, log }),
+        projects: pluginProjects.forPlugin({ pluginId, log }),
+        agents: pluginAgents.forPlugin({ pluginId, log }),
         onReady: (handler) => readyHandlers.push(handler),
     }
     await server.register(ctx)

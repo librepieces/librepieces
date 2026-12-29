@@ -1,5 +1,5 @@
-import { isNil } from '@activepieces/core-utils'
-import { FlowStatus, PiecesFilterType, Project, ProjectPlan, ProjectType, ProjectWithLimits } from '@activepieces/shared'
+import { apId, isNil } from '@activepieces/core-utils'
+import { FlowStatus, PiecesFilterType, Project, ProjectPlan, ProjectType, ProjectWithLimits, UpdateProjectPlatformRequest } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { repoFactory } from '../../../core/db/repo-factory'
 import { flowRepo } from '../../../flows/flow/flow.repo'
@@ -20,6 +20,32 @@ export const platformProjectService = (log: FastifyBaseLogger) => ({
     async getWithPlanAndUsageOrThrow(projectId: string): Promise<ProjectWithLimits> {
         const project = await projectService(log).getOneOrThrow(projectId)
         return withLimits(project, log)
+    },
+
+    async upsertPlan({ projectId, plan }: { projectId: string, plan: ProjectPlanChanges }): Promise<void> {
+        const changes = {
+            ...(isNil(plan.pieces) ? {} : { pieces: plan.pieces }),
+            ...(isNil(plan.piecesFilterType) ? {} : { piecesFilterType: plan.piecesFilterType }),
+            ...(plan.activeFlowsLimit !== undefined ? { activeFlowsLimit: plan.activeFlowsLimit } : {}),
+        }
+        const existing = await projectPlanRepo().findOneBy({ projectId })
+        if (!isNil(existing)) {
+            if (Object.keys(changes).length === 0) {
+                return
+            }
+            await projectPlanRepo().update({ id: existing.id, projectId }, changes)
+            return
+        }
+        await projectPlanRepo().insert({
+            id: apId(),
+            projectId,
+            name: DEFAULT_PLAN_NAME,
+            locked: false,
+            pieces: [],
+            piecesFilterType: PiecesFilterType.NONE,
+            activeFlowsLimit: null,
+            ...changes,
+        })
     },
 
     async listWithLimits(projects: Project[]): Promise<ProjectWithLimits[]> {
@@ -53,7 +79,7 @@ async function getPlan(project: Project): Promise<ProjectPlan> {
         created: project.created,
         updated: project.updated,
         projectId: project.id,
-        name: 'open-source',
+        name: DEFAULT_PLAN_NAME,
         locked: false,
         pieces: [],
         piecesFilterType: PiecesFilterType.NONE,
@@ -76,3 +102,7 @@ async function getAnalytics(project: Project, log: FastifyBaseLogger): Promise<P
         lastFlowUpdated: lastUpdated?.updated ?? null,
     }
 }
+
+const DEFAULT_PLAN_NAME = 'open-source'
+
+type ProjectPlanChanges = NonNullable<UpdateProjectPlatformRequest['plan']>

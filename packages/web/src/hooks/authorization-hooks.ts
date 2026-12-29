@@ -1,5 +1,5 @@
 import { isNil, Permission } from '@activepieces/core-utils';
-import { ApEdition, ApFlagId, PlatformRole } from '@activepieces/shared';
+import { ApFlagId, PlatformRole } from '@activepieces/shared';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { authenticationApi } from '@/api/authentication-api';
@@ -27,12 +27,11 @@ export const useAuthorization = (projectId?: string) => {
       return null;
     },
     retry: false,
-    enabled:
-      !isNil(edition) && edition !== ApEdition.COMMUNITY && !isNil(platformId),
+    enabled: !isNil(edition) && !isNil(platformId),
   });
 
   const checkAccess = (permission: Permission) => {
-    if (isLoading || edition === ApEdition.COMMUNITY) {
+    if (isLoading) {
       return true;
     }
 
@@ -47,10 +46,7 @@ export const useProjectsAuthorization = (projectIds: string[]) => {
   const { platform } = platformHooks.useCurrentPlatform();
   const isPrivileged = useIsPlatformPrivileged();
   const rolesApply =
-    !isNil(edition) &&
-    edition !== ApEdition.COMMUNITY &&
-    platform.plan.projectRolesEnabled &&
-    !isPrivileged;
+    !isNil(edition) && platform.plan.projectRolesEnabled && !isPrivileged;
   const roles = useQueries({
     queries: projectIds.map((projectId) => ({
       queryKey: ['project-role', projectId],
