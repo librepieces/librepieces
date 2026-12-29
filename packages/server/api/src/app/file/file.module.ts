@@ -6,8 +6,8 @@ import { flowVersionBackupService } from '../flows/flow-version/flow-version-bac
 import { SystemJobName } from '../helper/system-jobs/common'
 import { systemJobHandlers } from '../helper/system-jobs/job-handlers'
 import { systemJobsSchedule } from '../helper/system-jobs/system-job'
-import { mcpActivityService } from '../mcp/activity/mcp-activity-service'
 import { agentRetention } from '../librepieces/facade/agent/agent-retention'
+import { mcpActivityService } from '../mcp/activity/mcp-activity-service'
 import { fileService } from './file.service'
 import { filesController, signedStepFileController } from './files-controller'
 
