@@ -1,0 +1,211 @@
+name: LibrePieces upstream sync
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: release opens a pull request for an upstream release; canary only checks upstream main
+        type: choice
+        options: [release, canary]
+        default: release
+      ref:
+        description: Upstream release tag or commit (release mode; empty = latest release)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: librepieces-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/activepieces/activepieces.git
+  UPSTREAM_WEB: https://github.com/activepieces/activepieces
+  SYNC_BRANCH: librepieces/upstream-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: ${{ fromJSON(github.event_name == 'schedule' && '["release","canary"]' || format('["{0}"]', inputs.mode)) }}
+    env:
+      GH_TOKEN: ${{ secrets.LIBREPIECES_SYNC_TOKEN || github.token }}
+      MODE: ${{ matrix.mode }}
+      REPORT_DIR: ${{ github.workspace }}/../sync-report
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.LIBREPIECES_SYNC_TOKEN || github.token }}
+
+      - name: Resolve upstream commit
+        id: upstream
+        run: |
+          if [ "$MODE" = canary ]; then
+            REF=main
+          else
+            REF="${{ inputs.ref }}"
+            if [ -z "$REF" ]; then
+              REF=$(git ls-remote --tags --refs "$UPSTREAM_URL" | node -e '
+                let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+                  const tags = s.split("\n").map((l) => l.split("refs/tags/")[1]).filter(Boolean)
+                  const key = (t) => { const m = t.match(/^(\d+)\.(\d+)\.(\d+)(?:-hotfix\.(\d+))?$/); return m && [+m[1], +m[2], +m[3], m[4] === undefined ? -1 : +m[4]] }
+                  const best = tags.filter(key).sort((a, b) => { const x = key(a), y = key(b); for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0 })[0]
+                  process.stdout.write(best ?? "")
+                })')
+            fi
+          fi
+          if echo "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            SHA="$REF"
+          else
+            SHA=$(git ls-remote "$UPSTREAM_URL" "refs/tags/$REF^{}" "refs/tags/$REF" "refs/heads/$REF" | head -1 | cut -f1)
+          fi
+          if [ -z "$SHA" ]; then echo "::error::upstream ref '$REF' not found"; exit 1; fi
+          PREV=$(sed -n 's/^commit=//p' UPSTREAM 2>/dev/null || true)
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "prev=$PREV" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = release ]; then
+            PENDING_UPSTREAM=""
+            if git ls-remote --exit-code origin "refs/heads/$SYNC_BRANCH" >/dev/null; then
+              git fetch -q --depth 1 origin "$SYNC_BRANCH"
+              PENDING_UPSTREAM=$(git show FETCH_HEAD:UPSTREAM | sed -n 's/^commit=//p')
+            fi
+            if [ "$SHA" = "$PREV" ] || [ "$SHA" = "$PENDING_UPSTREAM" ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream $REF ($SHA) is already synced or pending review."
+            fi
+          fi
+
+      - name: Fetch upstream snapshots and history
+        if: steps.upstream.outputs.skip != 'true'
+        run: |
+          UP="$RUNNER_TEMP/upstream"
+          git init -q "$UP"
+          git -C "$UP" fetch -q --depth 1 "$UPSTREAM_URL" "${{ steps.upstream.outputs.sha }}"
+          if [ -n "${{ steps.upstream.outputs.prev }}" ]; then
+            git -C "$UP" fetch -q --depth 1 "$UPSTREAM_URL" "${{ steps.upstream.outputs.prev }}" || echo "::warning::previous snapshot not fetchable; license change scan will be skipped"
+          fi
+          if [ "$MODE" = release ] && [ -n "${{ steps.upstream.outputs.prev }}" ]; then
+            git clone -q --bare --filter=tree:0 --single-branch --branch main "$UPSTREAM_URL" "$RUNNER_TEMP/history"
+            git -C "$RUNNER_TEMP/history" fetch -q --filter=tree:0 "$UPSTREAM_URL" "${{ steps.upstream.outputs.sha }}" "${{ steps.upstream.outputs.prev }}" || true
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.upstream.outputs.skip != 'true'
+        with:
+          node-version: 22
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.upstream.outputs.skip != 'true'
+
+      - name: Rebuild the base from the snapshot
+        id: sync
+        if: steps.upstream.outputs.skip != 'true'
+        run: |
+          HISTORY="$RUNNER_TEMP/history"
+          [ -d "$HISTORY" ] || HISTORY="$RUNNER_TEMP/upstream"
+          set +e
+          node tools/mit-fork/sync-upstream.mjs \
+            --upstream "$RUNNER_TEMP/upstream" \
+            --history "$HISTORY" \
+            --ref "${{ steps.upstream.outputs.sha }}" \
+            --upstream-url "$UPSTREAM_WEB" \
+            --report-dir "$REPORT_DIR" \
+            --regen-entities > "$RUNNER_TEMP/sync.log" 2>&1
+          CODE=$?
+          cat "$RUNNER_TEMP/sync.log"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          exit $CODE
+
+      - name: Open or update the sync pull request
+        if: matrix.mode == 'release' && steps.sync.outcome == 'success'
+        run: |
+          SHA="${{ steps.upstream.outputs.sha }}"
+          REF="${{ steps.upstream.outputs.ref }}"
+          PREV="${{ steps.upstream.outputs.prev }}"
+          TITLE="chore(sync): upstream $REF (${SHA:0:7})"
+          REVIEW=$(node -e 'console.log(require(process.argv[1]).licenseReview)' "$REPORT_DIR/sync-report.json")
+          COUNT=$(node -e 'console.log(require(process.argv[1]).changelogCount ?? "unknown")' "$REPORT_DIR/sync-report.json")
+          git config user.name "librepieces-sync[bot]"
+          git config user.email "librepieces-sync@users.noreply.github.com"
+          git switch -c "$SYNC_BRANCH"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -q -m "$TITLE" -m "Upstream ${PREV:0:7} -> $REF ($SHA), $COUNT upstream commit(s), consolidated by tools/mit-fork/sync-upstream.mjs."
+          git push -f origin "$SYNC_BRANCH"
+          {
+            echo "Rebuilt from upstream \`$REF\` by \`tools/mit-fork/sync-upstream.mjs\`: Enterprise paths removed, imports rewritten to the MIT layer, every import of the layer resolves. Let CI run before merging."
+            echo
+            cat "$REPORT_DIR/sync-report.md"
+            echo
+            echo "<details><summary>Sync log</summary>"
+            echo
+            echo '```'
+            tail -c 8000 "$RUNNER_TEMP/sync.log"
+            echo '```'
+            echo "</details>"
+          } | head -c 60000 > "$RUNNER_TEMP/body.md"
+          if gh pr view "$SYNC_BRANCH" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$SYNC_BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          else
+            DRAFT=""
+            [ "$REVIEW" = true ] && DRAFT="--draft"
+            gh pr create $DRAFT --base "${{ github.event.repository.default_branch }}" --head "$SYNC_BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          if [ "$REVIEW" = true ]; then
+            gh label create license-review --color D93F0B --description "License findings to review before merging" --force >/dev/null
+            gh pr edit "$SYNC_BRANCH" --add-label license-review
+            gh pr ready "$SYNC_BRANCH" --undo || true
+          fi
+
+      - name: Close a recovered canary issue
+        if: matrix.mode == 'canary' && steps.sync.outcome == 'success'
+        run: |
+          ISSUE=$(gh issue list --label upstream-canary-failed --state open --json number --jq '.[0].number')
+          if [ -n "$ISSUE" ]; then
+            gh issue close "$ISSUE" --comment "Upstream main at ${{ steps.upstream.outputs.sha }} syncs cleanly again."
+          fi
+
+      - name: Report a failed sync
+        if: failure() && steps.sync.outcome == 'failure'
+        run: |
+          SHA="${{ steps.upstream.outputs.sha }}"
+          CODE="${{ steps.sync.outputs.code }}"
+          if [ "$CODE" = 3 ]; then
+            LABEL=license-changed; TITLE="Upstream LICENSE changed: review needed"
+            INTRO="The root LICENSE of upstream changed. It defines which directories are Enterprise, so the sync stopped. Review the change, update tools/mit-fork/strip-ee.mjs if needed, then rerun the sync with --accept-license."
+          elif [ "$MODE" = canary ]; then
+            LABEL=upstream-canary-failed; TITLE="Upstream main would break the sync"
+            INTRO="Weekly canary: upstream main does not sync cleanly yet. The next release will need this fixed in the thin layer or the scripts."
+          else
+            LABEL=upstream-sync-failed; TITLE="Upstream release sync failed"
+            INTRO="The sync of the upstream release stopped. The thin layer or a script needs updating."
+          fi
+          {
+            echo "$INTRO"
+            echo
+            echo "Upstream \`${{ steps.upstream.outputs.ref }}\` at [\`${SHA:0:7}\`]($UPSTREAM_WEB/commit/$SHA)."
+            echo
+            echo '```'
+            tail -c 50000 "$RUNNER_TEMP/sync.log"
+            echo '```'
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > "$RUNNER_TEMP/issue.md"
+          gh label create "$LABEL" --color B60205 --force >/dev/null
+          ISSUE=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number')
+          if [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --title "$TITLE" --label "$LABEL" --body-file "$RUNNER_TEMP/issue.md"
+          fi

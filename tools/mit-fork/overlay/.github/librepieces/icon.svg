@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" fill="none">
+  <title>LibrePieces</title>
+  <path d="M18 8H44V15.97A13 13 0 0 0 44 39.03V60.97A13 13 0 0 0 44 84.03V92H18A10 10 0 0 1 8 82V18A10 10 0 0 1 18 8Z" fill="#5B21B6"/>
+  <path d="M50 8H82A10 10 0 0 1 92 18V47H82.53A13 13 0 0 0 59.47 47H50V34.5A7 7 0 0 1 50 20.5Z" fill="#7C3AED"/>
+  <path d="M50 53H64A7 7 0 0 1 78 53H92V82A10 10 0 0 1 82 92H50V79.5A7 7 0 0 1 50 65.5Z" fill="#C084FC"/>
+</svg>

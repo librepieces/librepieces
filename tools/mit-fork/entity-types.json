@@ -1,0 +1,10 @@
+{
+    "_comment": "Optional: table -> MIT type the core expects for its rows. The generated column type is intersected with it.",
+    "piece_set": { "type": "PieceSet", "from": "@activepieces/shared" },
+    "project_member": { "type": "ProjectMember", "from": "@activepieces/shared" },
+    "platform_plan": { "type": "PlatformPlan", "from": "@activepieces/shared" },
+    "concurrency_pool": { "type": "ConcurrencyPool", "from": "@activepieces/shared" },
+    "project_role": { "type": "ProjectRole", "from": "@activepieces/core-utils" },
+    "agent_conversation": { "type": "AgentConversation", "from": "@activepieces/shared" },
+    "api_key": { "type": "ApiKey", "from": "@activepieces/shared" }
+}

@@ -1,0 +1,14 @@
+{
+    "owned": [
+        "packages/server/api/src/app/mit",
+        "packages/server/api/mit-tools",
+        "packages/mit",
+        "tools/mit-fork",
+        ".github/workflows/librepieces-sync.yml",
+        "UPSTREAM"
+    ],
+    "forbidden": [
+        "packages/ee",
+        "packages/server/api/src/app/ee"
+    ]
+}
