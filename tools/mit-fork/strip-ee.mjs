@@ -82,6 +82,7 @@ const EDITS = [
     ['package.json', 'api tests: CE only', 'test-ce test-ee test-cloud --filter=api', 'test-ce --filter=api', t => !t.includes('test-ce test-ee test-cloud')],
     ['packages/server/api/package.json', 'test script: CE only', '"test": "npm run test-ce && npm run test-ee && npm run test-cloud",', '"test": "npm run test-ce",', t => t.includes('"test": "npm run test-ce",')],
     ['.github/workflows/ci.yml', 'CI matrix: CE + unit', "          - name: cloud\n            tasks: test-cloud\n          - name: ee, unit, migrations\n            tasks: test-ee test-unit check-migrations\n", "          - name: unit, migrations\n            tasks: test-unit check-migrations\n", t => !t.includes('tasks: test-cloud')],
+    ['.github/workflows/ci.yml', 'CI runs in the fork repository', "if: github.repository == 'activepieces/activepieces'", "if: github.repository == 'librepieces/librepieces'", t => t.includes("if: github.repository == 'librepieces/librepieces'")],
     ['package.json', 'embed-sdk workspace is the MIT one', '"packages/ee/embed-sdk",', '"packages/mit/embed-sdk",', t => t.includes('"packages/mit/embed-sdk",')],
     ['package.json', 'lint filter', / --filter=ee-embed-sdk/g, '', t => !t.includes('--filter=ee-embed-sdk')],
     ['turbo.json', 'bundle task', /\n {4}"ee-embed-sdk#bundle": \{[\s\S]*?"cache": false\n {4}\},/, '', t => !t.includes('ee-embed-sdk#bundle')],

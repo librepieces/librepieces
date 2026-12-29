@@ -18,7 +18,7 @@ env:
 jobs:
   changes:
     runs-on: ubuntu-latest
-    if: github.repository == 'activepieces/activepieces'
+    if: github.repository == 'librepieces/librepieces'
     outputs:
       packages: ${{ steps.affected.outputs.packages }}
       all: ${{ steps.affected.outputs.all }}
