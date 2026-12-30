@@ -381,10 +381,14 @@ const EDITS = [
         "    app.setErrorHandler(errorHandler)\n",
         "    app.setErrorHandler(errorHandler)\n    app.addHook('onRequest', malformedRequest.reject)\n",
         t => t.includes("app.addHook('onRequest', malformedRequest.reject)")],
-    ['packages/web/src/features/platform-admin/hooks/ai-tool-config-hooks.ts', 'AI capabilities load in CE too',
-        "      queryFn: () => aiToolConfigApi.list(),\n      enabled: edition !== ApEdition.COMMUNITY,\n",
-        "      queryFn: () => aiToolConfigApi.list(),\n      enabled: edition !== undefined,\n",
-        t => t.includes("      queryFn: () => aiToolConfigApi.list(),\n      enabled: edition !== undefined,\n")],
+    ['packages/web/src/features/platform-admin/hooks/ai-tool-config-hooks.ts', 'AI capabilities load in CE when a plugin offers agents or chat',
+        "    const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);\n    return useQuery({\n      queryKey: aiToolConfigKeys.all,\n      queryFn: () => aiToolConfigApi.list(),\n      enabled: edition !== ApEdition.COMMUNITY,\n",
+        "    const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);\n    const { platform } = platformHooks.useCurrentPlatform();\n    return useQuery({\n      queryKey: aiToolConfigKeys.all,\n      queryFn: () => aiToolConfigApi.list(),\n      enabled:\n        edition !== undefined &&\n        (edition !== ApEdition.COMMUNITY ||\n          platform.plan.agentsEnabled ||\n          platform.plan.chatEnabled),\n",
+        t => t.includes("          platform.plan.chatEnabled),\n")],
+    ['packages/web/src/features/platform-admin/hooks/ai-tool-config-hooks.ts', 'AI capabilities load in CE when a plugin offers agents or chat (import)',
+        "import { flagsHooks } from '@/hooks/flags-hooks';\n",
+        "import { flagsHooks } from '@/hooks/flags-hooks';\nimport { platformHooks } from '@/hooks/platform-hooks';\n",
+        t => t.includes("import { platformHooks } from '@/hooks/platform-hooks';")],
 ]
 
 for (const [rel, desc, find, replace, applied] of EDITS) {
