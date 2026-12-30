@@ -43,8 +43,9 @@ It runs as the Community Edition (`AP_EDITION=ce`). Billing and payments are out
 Features beyond the Community Edition come back as plugins, written from scratch and MIT licensed, in
 [librepieces-plugins](https://github.com/librepieces/librepieces-plugins): SMTP email, branding, API keys,
 audit log, alerts, team projects, project roles, SSO and SAML, SCIM, embedding, secret managers, piece sets,
-templates, event streaming, git sync and releases, AI agents, global connections, usage, password reset and
-worker groups. They follow upstream: same environment variables, same endpoints, the screens that already exist.
+templates, event streaming, git sync and releases, AI agents, global connections, platform OAuth2 apps, usage,
+password reset and worker groups. They follow upstream: same environment variables, same endpoints, the screens that
+already exist.
 
 [`plugins.json`](packages/librepieces/plugins/plugins.json) pins each plugin's release and checksum.
 `node packages/librepieces/plugins/install.mjs` installs them, and the Docker build runs it, so every pinned plugin

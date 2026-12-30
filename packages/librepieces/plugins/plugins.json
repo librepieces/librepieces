@@ -2,9 +2,9 @@
     "plugins": [
         {
             "id": "agents",
-            "version": "0.1.0",
-            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/agents-v0.1.0/librepieces-plugins-agents-0.1.0.tgz",
-            "sha256": "73d41352b9c9e8475fe8f563eea265996a9e06f22bcbb3a79b37c8515b72de99"
+            "version": "0.2.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/agents-v0.2.0/librepieces-plugins-agents-0.2.0.tgz",
+            "sha256": "77f8543088157090ee52d2472f8b8d9e16911bcaeb1d3c75189dc6742561761f"
         },
         {
             "id": "alerts",
@@ -32,15 +32,15 @@
         },
         {
             "id": "embedding",
-            "version": "0.1.0",
-            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/embedding-v0.1.0/librepieces-plugins-embedding-0.1.0.tgz",
-            "sha256": "300683481945c32a5d60fc08dd5696ea66cae5253f7a8e9bcb3ee453c0ff9a45"
+            "version": "0.2.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/embedding-v0.2.0/librepieces-plugins-embedding-0.2.0.tgz",
+            "sha256": "24cd93c41f34749f15b4fec9d77a5efbd08e1399c5f28dce8893f35a7950ac9f"
         },
         {
             "id": "environments",
-            "version": "0.1.0",
-            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/environments-v0.1.0/librepieces-plugins-environments-0.1.0.tgz",
-            "sha256": "1b87229f1c2aae5e56a884463b9e575eeeedad8f5f3fdf667a699b41ae697cf1"
+            "version": "0.1.1",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/environments-v0.1.1/librepieces-plugins-environments-0.1.1.tgz",
+            "sha256": "2732513fce34a3bc82361bf1b6b4726d91aabdd207de8d8b158dfaff0c80ed5d"
         },
         {
             "id": "event-streaming",
@@ -59,6 +59,12 @@
             "version": "0.1.0",
             "url": "https://github.com/librepieces/librepieces-plugins/releases/download/local-authn-v0.1.0/librepieces-plugins-local-authn-0.1.0.tgz",
             "sha256": "b006abb77916e61bf5d9ef924b9b958524628de58115337ffac299cc46e6c928"
+        },
+        {
+            "id": "oauth-apps",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/oauth-apps-v0.1.0/librepieces-plugins-oauth-apps-0.1.0.tgz",
+            "sha256": "815bd38733ab9e45ad48b4e5d3a9d1293ed3464e23c9f803344ebeefd2dfd0bb"
         },
         {
             "id": "piece-sets",
