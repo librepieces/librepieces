@@ -24,11 +24,12 @@ import { pluginIdentity } from './identity'
 import { InstalledPlugin, installedPlugins } from './installed'
 import { pluginJobs } from './jobs'
 import { pluginMail } from './mail'
+import { pluginOAuth2 } from './oauth2'
 import { pluginOutbound } from './outbound'
 import { pluginPieces } from './pieces'
 import { pluginPlan } from './plan'
 import { pluginProjects } from './projects'
-import { sdkRange } from './sdk-range'
+import { OLDEST_COMPATIBLE_SDK, sdkRange } from './sdk-range'
 import { pluginTemplates } from './templates'
 import { pluginUsage } from './usage'
 
@@ -72,7 +73,7 @@ async function loadAll({ log }: { log: FastifyBaseLogger }): Promise<void> {
         if (plugin.serverEntry === null) {
             continue
         }
-        if (!sdkRange.satisfies({ version: SDK_VERSION, range: plugin.sdkRange })) {
+        if (!sdkRange.satisfies({ version: SDK_VERSION, range: plugin.sdkRange, oldestCompatible: OLDEST_COMPATIBLE_SDK })) {
             throw new Error(`[pluginHost] Plugin ${plugin.id} needs SDK ${plugin.sdkRange}, host provides ${SDK_VERSION}`)
         }
         loaded.push(await register({ plugin, log }))
@@ -124,6 +125,7 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
         projects: pluginProjects.forPlugin({ pluginId, log }),
         agents: pluginAgents.forPlugin({ pluginId, log }),
         connections: pluginConnections.forPlugin({ pluginId, log }),
+        oauth2: pluginOAuth2.forPlugin({ pluginId, log }),
         usage: pluginUsage.forPlugin({ pluginId, log }),
         localAuthn: pluginLocalAuthn.forPlugin({ log }),
         onReady: (handler) => readyHandlers.push(handler),

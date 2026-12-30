@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { PiecesOAuth2AppsMap } from '@/features/connections/utils/oauth2-utils';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
+import { oauthAppsServed } from '@/librepieces/oauth-apps-served';
 
 import { oauthAppsApi } from '../api/oauth-apps';
 
@@ -79,9 +80,7 @@ export const oauthAppsQueries = {
       queryFn: async () => {
         const apps =
           edition === ApEdition.COMMUNITY
-            ? {
-                data: [],
-              }
+            ? await oauthAppsServed.listPlatformApps()
             : await oauthAppsApi.listPlatformOAuth2Apps({
                 limit: 1000000,
                 cursor: undefined,

@@ -21,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { pieceCacheUtils, PieceIcon, piecesHooks } from '@/features/pieces';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
+import { useOAuthAppsServed } from '@/librepieces/oauth-apps-served';
 
 import { piecesV5Keys } from '../pieces-v5-api';
 
@@ -40,6 +41,7 @@ export function PiecePage() {
   const queryClient = useQueryClient();
   const { platform } = platformHooks.useCurrentPlatform();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+  const oauthAppsServed = useOAuthAppsServed();
   const { pieceModel, isLoading, isError, isNotFound, refetch } =
     piecesHooks.usePiece({
       name: pieceName,
@@ -126,7 +128,7 @@ export function PiecePage() {
       <SettingsPanel flush>
         <HowPeopleConnectRow
           piece={piece}
-          configurable={edition !== ApEdition.COMMUNITY}
+          configurable={edition !== ApEdition.COMMUNITY || oauthAppsServed}
           onOpen={() => setOauthOpen(true)}
         />
         <PiecePageFactRow
