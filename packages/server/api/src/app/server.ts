@@ -24,6 +24,7 @@ import { networkUtils } from './helper/network-utils'
 import { rejectedPromiseHandler } from './helper/promise-handler'
 import { system } from './helper/system/system'
 import { AppSystemProp } from './helper/system/system-props'
+import { malformedRequest } from './librepieces/facade/helper/malformed-request'
 import { mcpOAuthHttpController, mcpPlatformHttpController } from './mcp/oauth/mcp-oauth.controller'
 import { mcpOAuthRootModule } from './mcp/oauth/mcp-oauth.module'
 import { platformAdminApi } from './mcp/platform-admin/platform-admin-api'
@@ -199,6 +200,7 @@ async function setupBaseApp(): Promise<FastifyInstance> {
 
     await app.register(formBody, { parser: (str) => qs.parse(str) })
     app.setErrorHandler(errorHandler)
+    app.addHook('onRequest', malformedRequest.reject)
     app.addHook('onRequest', async (request) => {
         const frameAncestors = await embedSecurity(request.log).getFrameAncestorsHeader({
             hostname: networkUtils.getRequestHost(request),

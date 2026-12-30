@@ -4,6 +4,7 @@ import {
     ApIdSchema,
     BaseColumnSchemaPart,
 } from '../database/database-common'
+import { brandLogos } from '../librepieces/facade/helper/brand-logos'
 
 type PlatformSchema = Platform & {
     owner: User
@@ -32,14 +33,17 @@ export const PlatformEntity = new EntitySchema<PlatformSchema>({
         logoIconUrl: {
             type: String,
             nullable: false,
+            transformer: brandLogos.columnTransformer('logoIconUrl'),
         },
         fullLogoUrl: {
             type: String,
             nullable: false,
+            transformer: brandLogos.columnTransformer('fullLogoUrl'),
         },
         favIconUrl: {
             type: String,
             nullable: false,
+            transformer: brandLogos.columnTransformer('favIconUrl'),
         },
         cloudAuthEnabled: {
             type: Boolean,

@@ -1,9 +1,11 @@
+import { ApEdition, ApFlagId } from '@activepieces/shared';
 import React, { Suspense, useMemo } from 'react';
 import { matchRoutes, Navigate, useLocation } from 'react-router-dom';
 
 import { PageTitle } from '@/app/components/page-title';
 import { RouteLoadingBar } from '@/components/custom/route-loading-bar';
 import { Error, Success } from '@/features/billing';
+import { flagsHooks } from '@/hooks/flags-hooks';
 import { lazyWithRetry } from '@/lib/lazy-with-retry';
 import { shellHandles } from '@/lib/shell-handle';
 
@@ -402,7 +404,9 @@ export const platformRoutes = [
       <PlatformAdminGuard>
         <PageTitle title="Billing">
           <SuspenseWrapper>
-            <SettingsBilling />
+            <UsageInCommunity>
+              <SettingsBilling />
+            </UsageInCommunity>
           </SuspenseWrapper>
         </PageTitle>
       </PlatformAdminGuard>
@@ -437,7 +441,9 @@ export const platformRoutes = [
     element: (
       <PlatformAdminGuard>
         <PageTitle title="Billing">
-          <Success />
+          <UsageInCommunity>
+            <Success />
+          </UsageInCommunity>
         </PageTitle>
       </PlatformAdminGuard>
     ),
@@ -447,7 +453,9 @@ export const platformRoutes = [
     element: (
       <PlatformAdminGuard>
         <PageTitle title="Billing">
-          <Error />
+          <UsageInCommunity>
+            <Error />
+          </UsageInCommunity>
         </PageTitle>
       </PlatformAdminGuard>
     ),
@@ -703,6 +711,14 @@ function SuspenseWrapper({ children }: { children: React.ReactNode }) {
   useAdminPageViewed(page);
   useAdminControlClicks(page);
   return <Suspense fallback={<RouteLoadingBar />}>{children}</Suspense>;
+}
+
+function UsageInCommunity({ children }: { children: React.ReactNode }) {
+  const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+  if (edition === ApEdition.COMMUNITY) {
+    return <Navigate to="/platform/usage" replace />;
+  }
+  return <>{children}</>;
 }
 
 function useAdminPage(): string {

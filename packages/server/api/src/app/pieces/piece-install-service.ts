@@ -116,7 +116,7 @@ function assertSupportsCurrentRelease(piece: PieceMetadata): void {
     }
     throw new ActivepiecesError({
         code: ErrorCode.VALIDATION,
-        params: { message: `${piece.name}@${piece.version} does not support Activepieces ${currentRelease}. Enter a version that supports it.` },
+        params: { message: `${piece.name}@${piece.version} does not support LibrePieces ${currentRelease}. Enter a version that supports it.` },
     })
 }
 

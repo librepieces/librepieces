@@ -1,6 +1,7 @@
 import { ApEdition, ApFlagId } from '@activepieces/shared';
 import { t } from 'i18next';
 import { LayoutListIcon } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import { matchPath } from 'react-router-dom';
 
 import { McpSvg } from '@/assets/img/custom/mcp';
@@ -33,12 +34,15 @@ import { PLATFORM_FEATURES } from '@/features/billing';
 import { workerGroupsLock } from '@/features/platform-admin';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
+import { UsageServedProbe } from '@/librepieces/usage-served-probe';
 
 import { ApSidebarItem, SidebarItemType } from '../ap-sidebar-item';
 
 export function PlatformNav() {
   const { platform } = platformHooks.useCurrentPlatform();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+  const [usageServed, setUsageServed] = useState(false);
+  const markUsageServed = useCallback(() => setUsageServed(true), []);
 
   const groups: { label: string; items: PlatformNavItem[] }[] = [
     {
@@ -117,7 +121,7 @@ export function PlatformNav() {
           locked: !platform.plan.aiProvidersEnabled,
           featureKey: PLATFORM_FEATURES.aiProviders.featureKey,
           subItems:
-            edition === ApEdition.COMMUNITY
+            edition === ApEdition.COMMUNITY && !platform.plan.agentsEnabled
               ? undefined
               : [
                   { to: '/platform/ai', label: t('Providers'), end: true },
@@ -255,17 +259,20 @@ export function PlatformNav() {
           label: t('General'),
           icon: SettingsIcon,
         },
-        {
-          to: '/platform/billing',
-          label: t('Billing & subscription'),
-          icon: ReceiptIcon,
-          locked: edition === ApEdition.COMMUNITY,
-        },
+        ...(edition === ApEdition.COMMUNITY
+          ? []
+          : [
+              {
+                to: '/platform/billing',
+                label: t('Billing & subscription'),
+                icon: ReceiptIcon,
+              },
+            ]),
         {
           to: '/platform/usage',
           label: t('Usage'),
           icon: GaugeIcon,
-          locked: edition === ApEdition.COMMUNITY,
+          locked: edition === ApEdition.COMMUNITY && !usageServed,
         },
         ...(edition === ApEdition.CLOUD
           ? []
@@ -282,6 +289,9 @@ export function PlatformNav() {
 
   return (
     <>
+      {edition === ApEdition.COMMUNITY && (
+        <UsageServedProbe platformId={platform.id} onServed={markUsageServed} />
+      )}
       {groups.map((group) => (
         <SidebarGroup key={group.label} className="py-1">
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>

@@ -1,6 +1,7 @@
 import { ActivepiecesError, ErrorCode, isNil, Permission, ProjectRole, RoleType } from '@activepieces/core-utils'
 import { DefaultProjectRole, Principal, PrincipalType, Project, ProjectType, rolePermissions } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
+import { In } from 'typeorm'
 import { repoFactory } from '../../../core/db/repo-factory'
 import { projectService } from '../../../project/project-service'
 import { userService } from '../../../user/user-service'
@@ -54,6 +55,12 @@ export const communityAccess = (log: FastifyBaseLogger): AccessPort => ({
         if (principal.type === PrincipalType.WORKER) {
             return
         }
+        if (typeof projectId !== 'string' || projectId.length === 0) {
+            throw new ActivepiecesError({
+                code: ErrorCode.AUTHORIZATION,
+                params: { message: 'Invalid project id' },
+            })
+        }
         const platformId = platformIdOf(principal)
         if (isNil(platformId)) {
             deny('Principal has no platform', projectId)
@@ -98,7 +105,7 @@ export const communityAccess = (log: FastifyBaseLogger): AccessPort => ({
 
     getRoleByName: async ({ name }) => BUILT_IN_ROLES.find((role) => role.name === name) ?? null,
     getRoleById: async ({ id }) => findRoleById(id),
-    listRolesByIds: async ({ ids }) => BUILT_IN_ROLES.filter((role) => ids.includes(role.id)),
+    listRolesByIds: async ({ ids }) => listRolesByIds({ ids }),
 })
 
 async function listProjectIdsWithPermission({ userId, platformId, permission, log }: { userId: string, platformId: string, permission: Permission, log: FastifyBaseLogger }): Promise<string[]> {
@@ -138,6 +145,16 @@ async function findRoleById(id: string): Promise<ProjectRole | null> {
         return builtIn
     }
     return projectRoleRepo().findOneBy({ id })
+}
+
+async function listRolesByIds({ ids }: { ids: string[] }): Promise<ProjectRole[]> {
+    const builtIn = BUILT_IN_ROLES.filter((role) => ids.includes(role.id))
+    const customIds = ids.filter((id) => !builtIn.some((role) => role.id === id))
+    if (customIds.length === 0) {
+        return builtIn
+    }
+    const custom = await projectRoleRepo().findBy({ id: In(customIds) })
+    return [...builtIn, ...custom]
 }
 
 function platformIdOf(principal: Principal): string | null {

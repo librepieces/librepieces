@@ -10,6 +10,7 @@ import { transaction } from '../core/db/transaction'
 import { buildPaginator } from '../helper/pagination/build-paginator'
 import { paginationHelper } from '../helper/pagination/pagination-utils'
 import { system } from '../helper/system/system'
+import { editionRequiresRbac } from '../librepieces/facade/authentication/project-role/rbac-middleware'
 import { platformPlanService } from '../librepieces/facade/platform/platform-plan/platform-plan.service'
 import { platformProjectService } from '../librepieces/facade/projects/platform-project-service'
 import { projectMemberRepo } from '../librepieces/facade/projects/project-role/project-role.service'
@@ -386,7 +387,7 @@ async function deleteIdentityIfOrphaned({ identityId, entityManager }: { identit
 async function getUsersForProject(platformId: PlatformId, projectId: string): Promise<UserId[]> {
     const platformAdmins = await userRepo().find({ where: { platformId, platformRole: PlatformRole.ADMIN } }).then((users) => users.map((user) => user.id))
     const edition = system.getEdition()
-    if (edition === ApEdition.COMMUNITY) {
+    if (edition === ApEdition.COMMUNITY && !editionRequiresRbac()) {
         return platformAdmins
     }
     const projectMembers = await projectMemberRepo().find({ where: { projectId, platformId } }).then((members) => members.map((member) => member.userId))

@@ -8,6 +8,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
 
 import { flagsHooks } from '@/hooks/flags-hooks';
+import { platformHooks } from '@/hooks/platform-hooks';
 import { MutationSuccess } from '@/lib/success-toast';
 
 import { aiToolConfigApi } from '../api/ai-tool-config-api';
@@ -19,10 +20,15 @@ export const aiToolConfigKeys = {
 export const aiToolConfigQueries = {
   useAiToolConfigs: () => {
     const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+    const { platform } = platformHooks.useCurrentPlatform();
     return useQuery({
       queryKey: aiToolConfigKeys.all,
       queryFn: () => aiToolConfigApi.list(),
-      enabled: edition !== ApEdition.COMMUNITY,
+      enabled:
+        edition !== undefined &&
+        (edition !== ApEdition.COMMUNITY ||
+          platform.plan.agentsEnabled ||
+          platform.plan.chatEnabled),
     });
   },
 };

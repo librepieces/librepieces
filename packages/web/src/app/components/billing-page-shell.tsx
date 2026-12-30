@@ -17,14 +17,30 @@ import { LockedFeatureGuard } from './locked-feature-guard';
 
 export function BillingPageShell({
   lockTitle,
+  unlockWhenServed = false,
   children,
 }: BillingPageShellProps) {
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
+  const { platform } = platformHooks.useCurrentPlatform();
+  const probeCommunity = edition === ApEdition.COMMUNITY && unlockWhenServed;
+  const {
+    isSuccess: served,
+    isLoading,
+    failureCount,
+  } = billingQueries.usePlatformSubscription(platform.id, probeCommunity);
+
+  if (probeCommunity && isLoading && failureCount === 0) {
+    return (
+      <div className="h-full flex items-center justify-center w-full">
+        <LoadingSpinner />
+      </div>
+    );
+  }
 
   return (
     <LockedFeatureGuard
       featureKey="BILLING"
-      locked={edition === ApEdition.COMMUNITY}
+      locked={edition === ApEdition.COMMUNITY && !(unlockWhenServed && served)}
       lockTitle={lockTitle}
       lockDescription={t(
         'Switch to the Enterprise edition to access billing and usage management.',
@@ -81,4 +97,5 @@ type BillingPageContentProps = {
 
 type BillingPageShellProps = BillingPageContentProps & {
   lockTitle: string;
+  unlockWhenServed?: boolean;
 };

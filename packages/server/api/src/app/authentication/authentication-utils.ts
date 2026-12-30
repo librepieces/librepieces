@@ -4,6 +4,7 @@ import { FastifyBaseLogger, FastifyRequest } from 'fastify'
 import { system } from '../helper/system/system'
 import { AppSystemProp } from '../helper/system/system-props'
 import { telemetry } from '../helper/telemetry.utils'
+import { ssoAvailability } from '../librepieces/facade/authentication/sso-availability'
 import { platformService } from '../platform/platform.service'
 import { projectService } from '../project/project-service'
 import { userService } from '../user/user-service'
@@ -133,10 +134,6 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
         email,
         platformId,
     }: AssertDomainIsAllowedParams): Promise<void> {
-        const edition = system.getEdition()
-        if (edition === ApEdition.COMMUNITY) {
-            return
-        }
         const platform = await platformService(log).getOneWithPlanOrThrow(platformId)
         if (!platform.plan.ssoEnabled) {
             return
@@ -188,7 +185,7 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
         provider,
     }: AssertEmailAuthIsEnabledParams): Promise<void> {
         const edition = system.getEdition()
-        if (edition !== ApEdition.ENTERPRISE) {
+        if (edition === ApEdition.CLOUD) {
             return
         }
         const platform = await platformService(log).getOneWithPlanOrThrow(platformId)
@@ -271,7 +268,7 @@ export const authenticationUtils = (log: FastifyBaseLogger) => ({
     },
     getSignInMethods({ platform, hasVerifiedDomain }: GetSignInMethodsParams): SignInMethods {
         const edition = system.getEdition()
-        if (edition === ApEdition.COMMUNITY) {
+        if (edition === ApEdition.COMMUNITY && !ssoAvailability.isOffered()) {
             return { email: true, google: false, sso: false }
         }
         return {

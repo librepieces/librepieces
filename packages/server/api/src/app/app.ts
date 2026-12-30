@@ -180,8 +180,8 @@ export const setupApp = async (app: FastifyInstance): Promise<FastifyInstance> =
             openapi: '3.1.0',
             servers: [
                 {
-                    url: 'https://cloud.activepieces.com/api',
-                    description: 'Production Server',
+                    url: '/api',
+                    description: 'This server',
                 },
             ],
             components: {
@@ -197,11 +197,11 @@ export const setupApp = async (app: FastifyInstance): Promise<FastifyInstance> =
                 },
             },
             info: {
-                title: 'Activepieces Documentation',
+                title: 'LibrePieces Documentation',
                 version: '0.0.0',
             },
             externalDocs: {
-                url: 'https://www.activepieces.com/docs',
+                url: 'https://github.com/librepieces/librepieces',
                 description: 'Find more info here',
             },
         },
@@ -379,7 +379,7 @@ export const setupApp = async (app: FastifyInstance): Promise<FastifyInstance> =
     const edition = system.getEdition()
     app.log.info({
         edition,
-    }, 'Activepieces Edition')
+    }, 'LibrePieces Edition')
     switch (edition) {
         case ApEdition.CLOUD:
             await app.register(adminPlatformModule)
@@ -540,12 +540,12 @@ export async function getAdapter() {
 export async function appPostBoot(app: FastifyInstance): Promise<void> {
 
     app.log.info(`
-             _____   _______   _____  __      __  ______   _____    _____   ______    _____   ______    _____
-    /\\      / ____| |__   __| |_   _| \\ \\    / / |  ____| |  __ \\  |_   _| |  ____|  / ____| |  ____|  / ____|
-   /  \\    | |         | |      | |    \\ \\  / /  | |__    | |__) |   | |   | |__    | |      | |__    | (___
-  / /\\ \\   | |         | |      | |     \\ \\/ /   |  __|   |  ___/    | |   |  __|   | |      |  __|    \\___ \\
- / ____ \\  | |____     | |     _| |_     \\  /    | |____  | |       _| |_  | |____  | |____  | |____   ____) |
-/_/    \\_\\  \\_____|    |_|    |_____|     \\/     |______| |_|      |_____| |______|  \\_____| |______| |_____/
+ _        _____   ____    _____    ______   _____    _____   ______    _____   ______    _____
+| |      |_   _| |  _ \\  |  __ \\  |  ____| |  __ \\  |_   _| |  ____|  / ____| |  ____|  / ____|
+| |        | |   | |_) | | |__) | | |__    | |__) |   | |   | |__    | |      | |__    | (___
+| |        | |   |  _ <  |  _  /  |  __|   |  ___/    | |   |  __|   | |      |  __|    \\___ \\
+| |____   _| |_  | |_) | | | \\ \\  | |____  | |       _| |_  | |____  | |____  | |____   ____) |
+|______| |_____| |____/  |_|  \\_\\ |______| |_|      |_____| |______|  \\_____| |______| |_____/
 
 The application started on ${await domainHelper.getPublicApiUrl({ path: '' })}, as specified by the AP_FRONTEND_URL variables.`)
 

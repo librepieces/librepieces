@@ -68,7 +68,7 @@ export const handlerFlowBuilder = {
       tags: [],
       blogUrl: null,
       metadata: null,
-      author: 'Activepieces',
+      author: 'LibrePieces',
       categories: [],
       pieces: hasOfficialPieceEvents
         ? [WEBHOOK_PIECE_NAME, HTTP_PIECE_NAME]

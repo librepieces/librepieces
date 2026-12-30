@@ -22,10 +22,12 @@ export const embedPort = definePort<EmbedPort>('embed', () => ({
 /** Templates owned by a platform (TemplateType.CUSTOM). Default: not available. */
 export type PlatformTemplatesPort = {
     create(params: { platformId: string, template: CustomTemplateInput }): Promise<Template>
-    update(params: { id: string, template: Partial<CustomTemplateInput> }): Promise<Template>
+    update(params: { id: string, template: CustomTemplateUpdate }): Promise<Template>
 }
 
 export type CustomTemplateInput = Pick<Template, 'name' | 'summary' | 'description' | 'pieces' | 'tags' | 'blogUrl' | 'metadata' | 'author' | 'categories' | 'flows'>
+
+export type CustomTemplateUpdate = Partial<CustomTemplateInput & Pick<Template, 'status'>>
 
 export const platformTemplatesPort = definePort<PlatformTemplatesPort>('platform-templates', () => ({
     create: async () => {

@@ -1,3 +1,4 @@
+import { Permission } from '@activepieces/core-utils';
 import {
   AgentSummary,
   FolderDto,
@@ -55,6 +56,7 @@ import { FlowCreatedByBadge } from '@/features/flows/components/flow-created-by-
 import { FlowStatusToggle } from '@/features/flows/components/flow-status-toggle';
 import { ShareTemplateDialog } from '@/features/flows/components/share-template-dialog';
 import { PieceIconList } from '@/features/pieces/components/piece-icon-list';
+import { useAuthorization } from '@/hooks/authorization-hooks';
 import { cn } from '@/lib/utils';
 
 import { TreeItem } from '../lib/types';
@@ -121,6 +123,9 @@ export const AutomationsTableRow = ({
   const [moveFolderId, setMoveFolderId] = useState('');
   const [isCreateTooltipOpen, setIsCreateTooltipOpen] = useState(false);
   const [isDeleteAgentOpen, setIsDeleteAgentOpen] = useState(false);
+  const userCanEditItem = useAuthorization().checkAccess(
+    writePermissionOf(item),
+  );
 
   if (item.type === 'load-more-folder') {
     return (
@@ -309,7 +314,7 @@ export const AutomationsTableRow = ({
               </DropdownMenuItem>
             )}
 
-            <DropdownMenuItem onClick={onRename}>
+            <DropdownMenuItem onClick={onRename} disabled={!userCanEditItem}>
               <Pencil className="h-4 w-4 mr-2" />
               {t('Rename')}
             </DropdownMenuItem>
@@ -317,7 +322,7 @@ export const AutomationsTableRow = ({
             {isFlowItem(item) && !embedState.hideDuplicateFlow && (
               <DropdownMenuItem
                 onClick={() => onDuplicate(item.data)}
-                disabled={isDuplicating}
+                disabled={isDuplicating || !userCanEditItem}
               >
                 {isDuplicating ? (
                   <LoadingSpinner className="mr-2" />
@@ -330,6 +335,7 @@ export const AutomationsTableRow = ({
 
             {item.type !== 'folder' && !embedState.hideFolders && (
               <DropdownMenuItem
+                disabled={!userCanEditItem}
                 onClick={() => {
                   setMoveFolderId('');
                   setIsMoveOpen(true);
@@ -386,6 +392,7 @@ export const AutomationsTableRow = ({
                 buttonText={t('Delete')}
               >
                 <DropdownMenuItem
+                  disabled={!userCanEditItem}
                   onSelect={(e) => e.preventDefault()}
                   className="text-danger-11 focus:text-danger-11"
                 >
@@ -496,4 +503,17 @@ function isAgentItem(
   item: TreeItem,
 ): item is Omit<TreeItem, 'data'> & { data: AgentSummary } {
   return item.type === 'agent';
+}
+
+function writePermissionOf(item: TreeItem): Permission {
+  switch (item.type) {
+    case 'flow':
+      return Permission.WRITE_FLOW;
+    case 'table':
+      return Permission.WRITE_TABLE;
+    case 'agent':
+      return Permission.WRITE_AGENT;
+    default:
+      return Permission.WRITE_FOLDER;
+  }
 }

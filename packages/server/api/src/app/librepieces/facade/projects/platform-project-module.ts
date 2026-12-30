@@ -7,6 +7,9 @@ import { projectService } from '../../../project/project-service'
 import { projectWorkerController } from '../../../project/project-worker-controller'
 import { userService } from '../../../user/user-service'
 import { librePieces } from '../../plugin-host'
+import { communityModules } from '../community-modules'
+import { platformPieceUsageController } from '../pieces/platform-piece-module'
+import { eventDestinationsController } from '../platform-webhooks/event-destinations.controller'
 import { platformProjectController } from './platform-project-controller'
 import { platformProjectService } from './platform-project-service'
 
@@ -14,6 +17,9 @@ export const platformProjectModule: FastifyPluginAsyncZod = async (app) => {
     await app.register(platformProjectController, { prefix: '/v1/projects' })
     await app.register(platformListController, { prefix: '/v1/platforms' })
     await app.register(projectWorkerController, { prefix: '/v1/worker/project' })
+    await app.register(eventDestinationsController, { prefix: '/v1/event-destinations' })
+    await app.register(platformPieceUsageController, { prefix: '/v1/pieces' })
+    await app.register(communityModules)
     for (const routes of librePieces.routes()) {
         await app.register(routes)
     }

@@ -1,25 +1,4 @@
-import { WorkerToApiContract } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
-import { unavailable } from '../unavailable'
+import { AgentRpcHandlers, pluginAgents } from '../../plugin-host/agents'
 
-export const agentRpcHandlers = (_log: FastifyBaseLogger): AgentRpcHandlers => unavailable<AgentRpcHandlers>('agents')
-
-type AgentRpcHandlers = Pick<WorkerToApiContract,
-| 'getAgentConfig'
-| 'saveAgentMessages'
-| 'beginAgentTask'
-| 'finishAgentTask'
-| 'saveAgentFile'
-| 'readAgentFile'
-| 'updateAgentProgress'
-| 'heartbeatAgentConversation'
-| 'agentCreditsLeft'
-| 'updateProjectContext'
-| 'executeAgentTool'
-| 'executePieceTool'
-| 'executeKnowledgeBaseTool'
-| 'executeFlowTool'
-| 'updateFlowStepProgress'
-| 'resumeFlowStep'
-| 'sendAgentEmail'
->
+export const agentRpcHandlers = (log: FastifyBaseLogger): AgentRpcHandlers => pluginAgents.rpcHandlers({ log })

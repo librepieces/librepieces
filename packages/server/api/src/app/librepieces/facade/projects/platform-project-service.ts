@@ -1,13 +1,15 @@
-import { isNil } from '@activepieces/core-utils'
-import { FlowStatus, PiecesFilterType, Project, ProjectPlan, ProjectType, ProjectWithLimits } from '@activepieces/shared'
+import { apId, isNil } from '@activepieces/core-utils'
+import { FlowStatus, PiecesFilterType, Project, ProjectPlan, ProjectType, ProjectWithLimits, UpdateProjectPlatformRequest, UserStatus } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
+import { In } from 'typeorm'
 import { repoFactory } from '../../../core/db/repo-factory'
 import { flowRepo } from '../../../flows/flow/flow.repo'
 import { projectService } from '../../../project/project-service'
-import { userService } from '../../../user/user-service'
+import { userRepo } from '../../../user/user-service'
 import { projectsPort } from '../../ports'
 import { projectDeletion } from './project-deletion'
 import { ProjectPlanEntity } from './project-plan/project-plan.entity'
+import { projectMemberRepo } from './project-role/project-role.service'
 
 const projectPlanRepo = repoFactory(ProjectPlanEntity)
 
@@ -19,17 +21,43 @@ export const platformProjectService = (log: FastifyBaseLogger) => ({
 
     async getWithPlanAndUsageOrThrow(projectId: string): Promise<ProjectWithLimits> {
         const project = await projectService(log).getOneOrThrow(projectId)
-        return withLimits(project, log)
+        return withLimits(project)
+    },
+
+    async upsertPlan({ projectId, plan }: { projectId: string, plan: ProjectPlanChanges }): Promise<void> {
+        const changes = {
+            ...(isNil(plan.pieces) ? {} : { pieces: plan.pieces }),
+            ...(isNil(plan.piecesFilterType) ? {} : { piecesFilterType: plan.piecesFilterType }),
+            ...(plan.activeFlowsLimit !== undefined ? { activeFlowsLimit: plan.activeFlowsLimit } : {}),
+        }
+        const existing = await projectPlanRepo().findOneBy({ projectId })
+        if (!isNil(existing)) {
+            if (Object.keys(changes).length === 0) {
+                return
+            }
+            await projectPlanRepo().update({ id: existing.id, projectId }, changes)
+            return
+        }
+        await projectPlanRepo().insert({
+            id: apId(),
+            projectId,
+            name: DEFAULT_PLAN_NAME,
+            locked: false,
+            pieces: [],
+            piecesFilterType: PiecesFilterType.NONE,
+            activeFlowsLimit: null,
+            ...changes,
+        })
     },
 
     async listWithLimits(projects: Project[]): Promise<ProjectWithLimits[]> {
-        return Promise.all(projects.map((project) => withLimits(project, log)))
+        return Promise.all(projects.map((project) => withLimits(project)))
     },
 })
 
-async function withLimits(project: Project, log: FastifyBaseLogger): Promise<ProjectWithLimits> {
+async function withLimits(project: Project): Promise<ProjectWithLimits> {
     const { deleted: _deleted, ...rest } = project
-    const [plan, analytics] = await Promise.all([getPlan(project), getAnalytics(project, log)])
+    const [plan, analytics] = await Promise.all([getPlan(project), getAnalytics(project)])
     return { ...rest, plan, analytics }
 }
 
@@ -53,7 +81,7 @@ async function getPlan(project: Project): Promise<ProjectPlan> {
         created: project.created,
         updated: project.updated,
         projectId: project.id,
-        name: 'open-source',
+        name: DEFAULT_PLAN_NAME,
         locked: false,
         pieces: [],
         piecesFilterType: PiecesFilterType.NONE,
@@ -61,18 +89,31 @@ async function getPlan(project: Project): Promise<ProjectPlan> {
     }
 }
 
-async function getAnalytics(project: Project, log: FastifyBaseLogger): Promise<ProjectWithLimits['analytics']> {
+async function getAnalytics(project: Project): Promise<ProjectWithLimits['analytics']> {
     const [totalFlows, activeFlows, lastUpdated, users] = await Promise.all([
         flowRepo().countBy({ projectId: project.id }),
         flowRepo().countBy({ projectId: project.id, status: FlowStatus.ENABLED }),
         flowRepo().findOne({ where: { projectId: project.id }, order: { updated: 'DESC' }, select: ['updated'] }),
-        project.type === ProjectType.PERSONAL ? Promise.resolve(1) : userService(log).countByPlatformId(project.platformId),
+        project.type === ProjectType.PERSONAL ? Promise.resolve({ total: 1, active: 1 }) : countMembers(project),
     ])
     return {
-        totalUsers: users,
-        activeUsers: users,
+        totalUsers: users.total,
+        activeUsers: users.active,
         totalFlows,
         activeFlows,
         lastFlowUpdated: lastUpdated?.updated ?? null,
     }
 }
+
+async function countMembers(project: Project): Promise<{ total: number, active: number }> {
+    const members = await projectMemberRepo().find({ where: { projectId: project.id, platformId: project.platformId }, select: ['userId'] })
+    if (members.length === 0) {
+        return { total: 0, active: 0 }
+    }
+    const active = await userRepo().countBy({ id: In(members.map((member) => member.userId)), platformId: project.platformId, status: UserStatus.ACTIVE })
+    return { total: members.length, active }
+}
+
+const DEFAULT_PLAN_NAME = 'open-source'
+
+type ProjectPlanChanges = NonNullable<UpdateProjectPlatformRequest['plan']>

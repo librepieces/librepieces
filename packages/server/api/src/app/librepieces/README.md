@@ -87,14 +87,24 @@ MIT core, rewritten once, not a plugin).
 A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. It ships two self-contained bundles: `server.cjs` (CommonJS, its dependencies bundled) and `web.js` (ESM, with `react`, `react-dom` and `react/jsx-runtime` left external). Its `package.json` declares them:
 
 ```json
-"librepieces": { "id": "smtp", "sdk": "^0.1.0", "server": "dist/server.cjs", "web": "dist/web.js" }
+"librepieces": { "id": "smtp", "sdk": "^0.2.0", "server": "dist/server.cjs", "web": "dist/web.js" }
 ```
 
 - **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`. Run it before building the web app or the Docker image: the web bundles are part of the web build.
 - **Server:** `librePieces.withPlugins` (wrapped around the database init in `main.ts`) loads every installed plugin, checks its SDK range, calls `register`, runs the plugin's SQL migrations after the core ones under the same lock (table `librepieces_plugin_migration`), then its `onReady` handlers. `LP_PLUGINS_DIR` overrides the folder.
-- **What a plugin gets:** SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets.encrypt/decrypt` with the server key, routes under `/api/v1/plugins/<id>` with `platform-admin`, `platform-user` or `public` access, the `mailer` port, and the `flow-run.failed` and `platform.deletion-requested` events.
+- **What a plugin gets (SDK 0.2, `sdk/server.ts`, implemented in `plugin-host/`):**
+  - SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets`, a Redis `cache`, `outbound` HTTP through `safeHttp`, `ids`, `identity` (API key hashing).
+  - `http.route`: under `/api/v1/plugins/<id>`, or on the core path with `mount: 'api'`. Access is `public`, `platform-admin`, `platform-user`, `engine` or `{ project: { permission, from } }`, mapped to the core `securityAccess`; `principals` limits user, API key or engine. A thrown `pluginError` becomes the core error body.
+  - `jobs.every` (one server per tick, through a Redis lock), `events.on` (`flow-run.failed`, `platform.deletion-requested`, `application-event`, `project-resource.deleted`, `project.created`), `events.emitApplicationEvent` (an audit event, checked against the shared `ApplicationEvent` schema and sent through the same `applicationEvents` path the core uses, so audit log and event streaming both get it), `mailer` (branded messages).
+  - `plan.grant` (plan flags), `plan.setLimits` and `plan.checkLimit`, `flags.override`.
+  - `usage.onCredits` (one owner): every credit the core charges through `billingProvider.trackFeature` (production runs, AI, chat, MCP) is handed to the plugin; the CE no-op provider still runs first and nothing is ever blocked. `usage.platformPlan` returns the plan as `GET /v1/platforms/:id` shows it.
+  - Extension points, each with one owner: `access` (project roles), `auth` (federated sign-in, domains, SAML), `directory` (users, projects, members, sessions), `credentials` (secret references), `pieces` (visibility, required actions), `templates`, `files`, `projects` (export, apply, publish approval, `tryExclusive` fail-fast project lock over Redis, `pieces` availability and npm install over `pieceInstallService`), `agents`.
+  - `agents` also runs chat code through the core code-step sandbox (`runCode` → `executeCodeActionRun`, an `EXECUTE_ACTION` job on a worker, never in the API process), revalidates connections, and fills the run's `aiTools` from the AI capabilities (`aiToolConfigService.getEnabledTools`).
+  - `localAuthn` (`plugin-host/authn.ts`): redeem a core OTP (password reset, email verification), check the captcha and the core password rule, set a password with the core hasher (new `tokenVersion`, every OTP of the identity dropped) and mark an identity verified.
+  - `connections` (`plugin-host/connections.ts`): list, upsert, update and delete platform-scope (global) app connections through the core connection service; `pluginConnections.applyProjectSelection` adds a project to, or removes it from, global connections when a platform admin creates or edits it, only while `globalConnectionsEnabled` is granted.
 - **Web:** `packages/web/src/librepieces` finds the bundles with `import.meta.glob`, mounts each page at `/plugins/<id><path>` and adds menu items to the sidebar. A page gets a small UI kit from the host, an API client bound to its routes, and `t` over the plugin's own translations.
 - **Upstream edits** (in `strip-ee.mjs`): `main.ts` (import and wrap), `guards/index.tsx` and `app-nav.tsx` (import and one line each), `styles.css` (`@source` for the bundles) and `vite.config.mts` (`react`, `react-dom` in `dedupe`).
+- **Ports:** `PORTS_VERSION` is 0.2.0; SDK 0.2 changed the pieces port to return rules.
 - **SDK release:** pushing a tag `sdk-v<version>` runs `librepieces-sdk.yml`, which builds `packages/librepieces/plugin-sdk` and attaches the `.tgz` and its sha256 to a GitHub release. An incompatible change to `sdk/` is a MAJOR bump.
 
 ## Edition
@@ -104,16 +114,40 @@ The fork runs as `AP_EDITION=ce`. In that edition `app.ts` registers only
 plugin routes), `userModule` and the job handlers; this is the part of the facade
 with real logic. What the CLOUD/ENTERPRISE cases register only has to compile.
 
-Some parts of the core check `edition === COMMUNITY` and do not go through a port
-(for example `platformService.getPlan` returns the open source plan). If a plugin
-needs to change that, the change goes into `strip-ee.mjs`, never by hand.
+The fork stays on CE in every setup; EE is not an option, because PGlite refuses any edition but CE.
+So nothing in the CE case of `app.ts` sets the core hooks. `plugin-host` sets them
+(`flagHooks`, `projectHooks`, `resumePageHooks`, `flowPublishHooks`, `projectAccessHooks`,
+`eventDestinationHooks`, the domain and SSO provider hooks, `publishHooksFactory`), and only
+when a plugin asks for the feature. A feature whose code is MIT but unwired (event streaming,
+appearance, concurrency pools, project delete) is wired by the facade and gated on the plan flag
+a plugin grants. Without plugins the fork behaves as upstream CE.
 
-Agents are off: the `agent/*` facade returns empty results or
-`FeatureNotAvailableError`.
+Some parts of the core check `edition === COMMUNITY` and do not go through a port. Those
+checks are changed in `strip-ee.mjs`, never by hand, and each change keeps CE unchanged
+without the plugin:
+
+- `platform.service.ts`: `getPlan` merges the platform plan in CE, so plugin flags reach it.
+- `flow-run-hooks.ts`: failure alerts run in CE too.
+- `authorization-hooks.ts` (web): project roles follow the plan, not the edition.
+- `user-service.ts`, `app-connection-service.ts`: project users include members when roles are enforced.
+- `authentication-utils.ts`: allowed domains, the email sign-in switch and the sign-in methods follow the platform outside Cloud. Side effect without plugins: turning email sign-in off with no other method now returns 409.
+- `use-sign-in-methods.ts` (web): self-hosted means any edition but Cloud.
+- `platform-worker-group.service.ts`: worker groups follow `plan.workerGroupsEnabled`, not the edition.
+- `routes/platform/connections` (web): global connections follow `plan.globalConnectionsEnabled` only.
+- `flow-run-hooks.ts`, the platform sidebar and the billing shell (web): AI credits are counted in CE, and the Usage screen unlocks when a plugin serves the billing info. The Billing screen stays hidden in CE and its routes lead to `/platform/usage`.
+- `sign-in-form.tsx` (web): the forgot-password link shows when SMTP is configured.
+- `AICenter` and the AI sidebar items (web): capabilities and usage are reachable in CE; `community-modules.ts` serves `/v1/ai-tools`, `/v1/personal-projects` and AI usage in CE.
+- `authorization.ts`: the project ownership check tolerates a request whose authentication failed, so it returns the real error.
+- `server.ts`: a root `onRequest` hook (`facade/helper/malformed-request.ts`) answers 400 to a path with control characters or a query with NUL, before any route reads them.
+
+## Workers
+
+- The worker is a separate process (`packages/server/worker`), as upstream; the api does not run jobs itself. Give it its own `AP_SSRF_ALLOW_LIST`: the worker reads only its own environment for event destinations.
+- Set `AP_WORKER_CONCURRENCY` to 2 or more when agents are used. An agent run holds a slot while its tools run as nested jobs; with one slot the tool call waits 20 s and then fails with an error that names this setting.
 
 ## Branding
 
-The fork does not present itself with the Activepieces name or logo. `strip-ee.mjs` sets the default theme's name to LibrePieces, points the default logos at files the web app serves (`/logo.svg`, `/full-logo.svg`) instead of `cdn.activepieces.com`, sets the page title and favicon, and swaps the default wordmark for `LibrePiecesWordmark` (`packages/web/src/librepieces/brand.tsx`). The images in `packages/web/public` come from `tools/librepieces/overlay`. Product names inside UI texts and translations are still upstream's; they are a separate task. Code identifiers (`@activepieces/*`) and the Activepieces Inc. copyright notice stay.
+The fork does not present itself with the Activepieces name or logo. `strip-ee.mjs` sets the default theme's name to LibrePieces, points the default logos at files the web app serves (`/logo.svg`, `/full-logo.svg`) instead of `cdn.activepieces.com`, sets the page title and favicon, and swaps the default wordmark for `LibrePiecesWordmark` (`packages/web/src/librepieces/brand.tsx`). The images in `packages/web/public` come from `tools/librepieces/overlay`. `rebrand.mjs` (run by strip-ee) replaces the product name in UI texts, translation values and server messages; strings that name Activepieces' own services are kept (`KEEP_KEYS`). Code identifiers (`@activepieces/*`) and the Activepieces Inc. copyright notice stay. The facade flags hook turns `SHOW_COMMUNITY` off, which hides the links to the Activepieces community (support forum, translations, piece requests), and nulls the upstream privacy and terms URLs. The Health page reads the latest version from this repository's `main` `package.json`.
 
 ## Privacy
 
@@ -164,6 +198,8 @@ Tested end to end: sign-in, builder, a flow with a webhook and a code step run b
 - `GET /v1/platform-billing/info` returns 404 on CE, as upstream does (the module only exists in Cloud/EE).
 - **Pieces catalog:** `AP_PIECES_SYNC_MODE=OFFICIAL_AUTO` (the upstream default, kept) downloads the public metadata from `cloud.activepieces.com`; the first sync brings about 18 thousand versions in the background, and the catalog is usable within minutes. A piece's code comes from the npm registry when it runs. `NONE` turns it off (only the local pieces from `AP_DEV_PIECES` remain). `AP_DEV_PIECES` adds local pieces to the catalog; it does not restrict it.
 - On Windows, installing a piece from the registry to run it fails upstream too (`Invalid filter path pieces\\...`): run flows that use registry pieces on Linux or Docker.
+- **Dev pieces must be built.** A name in `AP_DEV_PIECES` only loads when its `dist` exists: `turbo run build --filter=@activepieces/piece-<name>`.
+- On Windows in `AP_ENVIRONMENT=dev`, a publish or a piece dropdown sometimes fails with `EPERM ... rename ... cache\v15\common\main.js`: each sandbox reinstalls the engine in dev mode and Windows refuses to rename over an open file. Retrying works; Linux and Docker are not affected.
 
 ## Tests
 

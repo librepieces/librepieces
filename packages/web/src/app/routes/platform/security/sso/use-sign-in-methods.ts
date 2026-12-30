@@ -16,7 +16,8 @@ export function useSignInMethods(
     flagsHooks.useFlag<ThirdPartyAuthnProvidersToShowMap>(
       ApFlagId.THIRD_PARTY_AUTH_PROVIDERS_TO_SHOW_MAP,
     );
-  const selfHosted = edition === ApEdition.ENTERPRISE;
+  const selfHosted =
+    edition === ApEdition.ENTERPRISE || edition === ApEdition.COMMUNITY;
   const cloud = edition === ApEdition.CLOUD;
   const { isSuccess: domainsLoaded } = emailDomainQueries.useEmailDomains();
   const verifiedDomains = emailDomainQueries.useVerifiedDomains();

@@ -1,5 +1,5 @@
 export const chatVisibilityHelper = {
-    resolveChatEnabledForUser(_params: { platform: unknown, isEmbedded: boolean }): boolean {
-        return false
+    resolveChatEnabledForUser({ platform, isEmbedded }: { platform: { plan: { chatEnabled: boolean } }, isEmbedded: boolean }): boolean {
+        return platform.plan.chatEnabled && !isEmbedded
     },
 }

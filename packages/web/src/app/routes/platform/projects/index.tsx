@@ -179,7 +179,7 @@ export default function ProjectsPage() {
 
         return (
           <Tooltip>
-            <TooltipTrigger>
+            <TooltipTrigger asChild>
               <div className={isDisabled ? 'cursor-not-allowed' : ''}>
                 <Checkbox
                   checked={isChecked}

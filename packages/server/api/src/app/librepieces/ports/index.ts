@@ -21,7 +21,7 @@ export * from './port'
 export * from './projects.port'
 
 /** Bump MAJOR when a port changes incompatibly, MINOR when a member is added. */
-export const PORTS_VERSION = '0.1.0'
+export const PORTS_VERSION = '0.2.0'
 
 /** Every single-provider port, by name. The lifecycle port (multi-listener) is separate. */
 export const ports = {

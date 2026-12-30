@@ -100,7 +100,7 @@ export function SystemHealthTab({ onSeeRuns }: SystemHealthTabProps) {
       status: isVersionUpToDate
         ? HealthCheckStatus.PASSED
         : HealthCheckStatus.FAILED,
-      link: 'https://github.com/activepieces/activepieces/releases',
+      link: 'https://github.com/librepieces/librepieces/releases',
       message: (
         <span className="flex flex-wrap items-center gap-x-2">
           <span>

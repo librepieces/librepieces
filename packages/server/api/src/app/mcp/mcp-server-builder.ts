@@ -54,18 +54,18 @@ export async function buildMcpServer({ mcp, userId, platformId, platformDisabled
     const projectId = mcp.projectId
 
     const server = new McpServer({
-        name: 'Activepieces',
-        title: 'Activepieces',
+        name: 'LibrePieces',
+        title: 'LibrePieces',
         version: '1.0.0',
-        websiteUrl: 'https://activepieces.com',
-        description: 'Automation and workflow MCP server by Activepieces',
+        websiteUrl: 'https://github.com/librepieces/librepieces',
+        description: 'Automation and workflow MCP server by LibrePieces',
         icons: [
             {
-                src: 'https://cdn.activepieces.com/brand/logo.svg',
+                src: 'https://raw.githubusercontent.com/librepieces/librepieces/main/packages/web/public/logo.svg',
                 mimeType: 'image/svg+xml',
             },
             {
-                src: 'https://cdn.activepieces.com/brand/logo-192.png',
+                src: 'https://raw.githubusercontent.com/librepieces/librepieces/main/packages/web/public/logo-192.png',
                 mimeType: 'image/png',
                 sizes: ['192x192'],
             },

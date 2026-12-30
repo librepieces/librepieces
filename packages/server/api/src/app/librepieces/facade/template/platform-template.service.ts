@@ -1,7 +1,7 @@
 import { ActivepiecesError, ErrorCode, isNil } from '@activepieces/core-utils'
 import { Template } from '@activepieces/shared'
 import { system } from '../../../helper/system/system'
-import { CustomTemplateInput, platformTemplatesPort } from '../../ports'
+import { CustomTemplateInput, CustomTemplateUpdate, platformTemplatesPort } from '../../ports'
 
 export const platformTemplateService = () => ({
     create: ({ platformId, ...template }: { platformId: string | undefined } & CustomTemplateInput): Promise<Template> => {
@@ -20,7 +20,7 @@ export const platformTemplateService = () => ({
 
 type UpdateParams = {
     id: string
-    params: Partial<CustomTemplateInput>
+    params: CustomTemplateUpdate
     flows: CustomTemplateInput['flows'] | undefined
     pieces: CustomTemplateInput['pieces'] | undefined
 }

@@ -567,6 +567,7 @@ async function getPlan(log: FastifyBaseLogger, platform: PlatformWithoutFederate
     if (edition === ApEdition.COMMUNITY) {
         return {
             ...OPEN_SOURCE_PLAN,
+            ...(await platformPlanService(log).getOrCreateForPlatform(platform.id)),
         }
     }
     return platformPlanService(log).getOrCreateForPlatform(platform.id)

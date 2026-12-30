@@ -36,7 +36,18 @@ export const pluginDatabase = {
 
 async function runQuery({ manager, query }: { manager: EntityManager, query: SqlQuery }): Promise<Row[]> {
     const result: unknown = await manager.query(query.sql, query.params ?? [])
-    return Array.isArray(result) ? result.filter(isRow) : []
+    return rowsOf({ result })
+}
+
+function rowsOf({ result }: { result: unknown }): Row[] {
+    if (!Array.isArray(result)) {
+        return []
+    }
+    const [first, second] = result
+    if (result.length === 2 && Array.isArray(first) && typeof second === 'number') {
+        return first.filter(isRow)
+    }
+    return result.filter(isRow)
 }
 
 function isRow(value: unknown): value is Row {

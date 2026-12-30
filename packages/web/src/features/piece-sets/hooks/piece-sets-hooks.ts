@@ -196,8 +196,15 @@ export const pieceSetMutations = {
     const queryClient = useQueryClient();
     return useMutation({
       mutationFn: ({ id }: PieceSetRef) => pieceSetsApi.delete(id),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: pieceSetKeys.all });
+      onSuccess: (_data, { id }) => {
+        queryClient.removeQueries({
+          queryKey: pieceSetKeys.one(id),
+          exact: true,
+        });
+        queryClient.invalidateQueries({
+          queryKey: pieceSetKeys.all,
+          predicate: (query) => query.queryKey[1] !== id,
+        });
         queryClient.invalidateQueries({ queryKey: ['projects-for-platforms'] });
         pieceCacheUtils.invalidatePieceCaches(queryClient);
         projectCollectionUtils.refetchProjects();

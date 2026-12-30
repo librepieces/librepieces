@@ -159,6 +159,7 @@ export const STATIC_PAGES: StaticPage[] = [
     href: '/platform/billing',
     icon: ReceiptIcon,
     requiresPlatformAdmin: true,
+    hiddenOnEdition: ApEdition.COMMUNITY,
   },
   {
     id: 'page-platform-embedding',

@@ -14,7 +14,7 @@ export const apCreateFlowTool = ({ mcp, userId }: McpToolContext, log: FastifyBa
     return {
         title: 'ap_create_flow',
         permission: Permission.WRITE_FLOW,
-        description: 'Create a new flow in Activepieces',
+        description: 'Create a new flow in LibrePieces',
         inputSchema: createFlowInput.shape,
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
         execute: async (args) => {

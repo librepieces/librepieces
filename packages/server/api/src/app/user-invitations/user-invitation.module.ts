@@ -18,6 +18,7 @@ import { telemetry } from '../helper/telemetry.utils'
 import { platformMustBeOwnedByCurrentUser, platformMustHaveFeatureEnabled, projectMustBeTeamType } from '../librepieces/facade/authentication/ee-authorization'
 import { assertRoleHasPermission } from '../librepieces/facade/authentication/project-role/rbac-middleware'
 import { rbacService } from '../librepieces/facade/authentication/project-role/rbac-service'
+import { invitationActor } from '../librepieces/facade/helper/invitation-actor'
 import { platformPlanService } from '../librepieces/facade/platform/platform-plan/platform-plan.service'
 import { projectRoleRepo, projectRoleService } from '../librepieces/facade/projects/project-role/project-role.service'
 import { projectService } from '../project/project-service'
@@ -132,7 +133,7 @@ const invitationController: FastifyPluginAsyncZod = async (app) => {
             platformId: invitation.platformId,
         })
         if (firstAcceptance) {
-            applicationEvents(request.log).sendUserEvent(invitationEventSource({ request, invitation, userId: null }), {
+            applicationEvents(request.log).sendUserEvent(invitationEventSource({ request, invitation, userId: await invitationActor.acceptingUserId({ invitation, log: request.log }) }), {
                 action: ApplicationEventName.USER_INVITATION_ACCEPTED,
                 data: await auditedInvitationData(invitation),
             })

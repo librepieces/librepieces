@@ -1,4 +1,4 @@
-import { isNil } from '@activepieces/core-utils'
+import { ActivepiecesError, ErrorCode, isNil, tryCatch } from '@activepieces/core-utils'
 import { apDayjs, apDayjsDuration } from '@activepieces/server-utils'
 import { Project, ProjectType } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
@@ -9,6 +9,7 @@ import { SystemJobData, SystemJobName } from '../../../helper/system-jobs/common
 import { systemJobsSchedule } from '../../../helper/system-jobs/system-job'
 import { platformService } from '../../../platform/platform.service'
 import { projectRepo } from '../../../project/project-repo'
+import { concurrencyPools } from '../platform/concurrency-pool/concurrency-pools'
 
 export const projectDeletion = (log: FastifyBaseLogger) => ({
     async deletePersonalProjectsOf({ userId, platformId }: { userId: string, platformId: string }): Promise<void> {
@@ -22,26 +23,31 @@ export const projectDeletion = (log: FastifyBaseLogger) => ({
         }
     },
 
+    async scheduleProjectDeletion({ project }: { project: Project }): Promise<void> {
+        await scheduleDeletion({ project, newOwnerId: project.ownerId, log })
+    },
+
     async hardDelete({ projectId, platformId }: SystemJobData<SystemJobName.HARD_DELETE_PROJECT>): Promise<void> {
         const remainingFlows = await flowRepo().countBy({ projectId })
         if (remainingFlows > 0) {
             throw new Error(`Project ${projectId} still has ${remainingFlows} flow(s) being deleted`)
         }
-        const project = await projectRepo().findOneBy({ id: projectId, platformId })
+        const project = await projectRepo().findOne({ where: { id: projectId, platformId }, withDeleted: true })
         if (isNil(project)) {
             return
         }
         await projectRepo().delete({ id: projectId, platformId })
+        await concurrencyPools.deleteProjectPool({ platformId, projectId })
         log.info({ project: { id: projectId } }, '[projectDeletion#hardDelete] project deleted')
     },
 })
 
 async function scheduleDeletion({ project, newOwnerId, log }: { project: Project, newOwnerId: string, log: FastifyBaseLogger }): Promise<void> {
-    await projectRepo().update({ id: project.id }, { ownerId: newOwnerId, deleted: apDayjs().toISOString() })
     const flows = await flowRepo().findBy({ projectId: project.id })
     for (const flow of flows) {
-        await flowService(log).delete({ id: flow.id, projectId: project.id, emitEvents: false })
+        await deleteFlowIfPresent({ flowId: flow.id, projectId: project.id, log })
     }
+    await projectRepo().update({ id: project.id }, { ownerId: newOwnerId, deleted: apDayjs().toISOString() })
     await systemJobsSchedule(log).upsertJob({
         job: {
             name: SystemJobName.HARD_DELETE_PROJECT,
@@ -60,6 +66,18 @@ async function scheduleDeletion({ project, newOwnerId, log }: { project: Project
             },
         },
     })
+}
+
+async function deleteFlowIfPresent({ flowId, projectId, log }: { flowId: string, projectId: string, log: FastifyBaseLogger }): Promise<void> {
+    const { error } = await tryCatch(() => flowService(log).delete({ id: flowId, projectId, emitEvents: false }))
+    if (error === null) {
+        return
+    }
+    if (error instanceof ActivepiecesError && error.error.code === ErrorCode.ENTITY_NOT_FOUND) {
+        log.info({ flow: { id: flowId }, project: { id: projectId } }, '[projectDeletion] flow already gone')
+        return
+    }
+    throw error
 }
 
 const HARD_DELETE_DELAY_SECONDS = 5
