@@ -34,7 +34,7 @@ upstream core ──► facade/ (unstable) ──► ports/ (stable) ──► p
 
 | Port | Responsibility | CE default |
 |---|---|---|
-| `access` | Roles, members, permission checks | Every platform user is Admin in the projects they can see |
+| `access` | Roles, members, permission checks | Platform admins are Admin and operators Editor everywhere; owners are Admin of their personal project; team projects go through `project_member` |
 | `plan` | Feature flags and limits | `OPEN_SOURCE_PLAN`, no limits |
 | `credentials` | Secret-vault references in connections | Value unchanged |
 | `mailer` | Transactional email (`send` with a typed message) | Not configured |
@@ -92,7 +92,7 @@ A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. 
 
 - **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`, checks each sha256, and skips a plugin already installed at the pinned version. Run it before building the web app: the web bundles are part of the web build. The `Dockerfile` runs it after `COPY . .`, so the image carries every plugin `plugins.json` pins (all 20 today); remove an entry to leave a feature off.
 - **Server:** `librePieces.withPlugins` (wrapped around the database init in `main.ts`) loads every installed plugin, checks its SDK range, calls `register`, runs the plugin's SQL migrations after the core ones under the same lock (table `librepieces_plugin_migration`), then its `onReady` handlers. `LP_PLUGINS_DIR` overrides the folder.
-- **What a plugin gets (SDK 0.2, `sdk/server.ts`, implemented in `plugin-host/`):**
+- **What a plugin gets (SDK 0.3, `sdk/server.ts`, implemented in `plugin-host/`):**
   - SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets`, a Redis `cache`, `outbound` HTTP through `safeHttp`, `ids`, `identity` (API key hashing).
   - `http.route`: under `/api/v1/plugins/<id>`, or on the core path with `mount: 'api'`. Access is `public`, `platform-admin`, `platform-user`, `engine` or `{ project: { permission, from } }`, mapped to the core `securityAccess`; `principals` limits user, API key or engine. A thrown `pluginError` becomes the core error body.
   - `jobs.every` (one server per tick, through a Redis lock), `events.on` (`flow-run.failed`, `platform.deletion-requested`, `application-event`, `project-resource.deleted`, `project.created`), `events.emitApplicationEvent` (an audit event, checked against the shared `ApplicationEvent` schema and sent through the same `applicationEvents` path the core uses, so audit log and event streaming both get it), `mailer` (branded messages).
@@ -102,9 +102,11 @@ A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. 
   - `agents` also runs chat code through the core code-step sandbox (`runCode` → `executeCodeActionRun`, an `EXECUTE_ACTION` job on a worker, never in the API process), revalidates connections, and fills the run's `aiTools` from the AI capabilities (`aiToolConfigService.getEnabledTools`).
   - `localAuthn` (`plugin-host/authn.ts`): redeem a core OTP (password reset, email verification), check the captcha and the core password rule, set a password with the core hasher (new `tokenVersion`, every OTP of the identity dropped) and mark an identity verified.
   - `connections` (`plugin-host/connections.ts`): list, upsert, update and delete platform-scope (global) app connections through the core connection service; `pluginConnections.applyProjectSelection` adds a project to, or removes it from, global connections when a platform admin creates or edits it, only while `globalConnectionsEnabled` is granted.
+  - `oauth2` (`plugin-host/oauth2.ts`, SDK 0.3, one owner): `providePlatformApps` sets the core `setPlatformOAuthService`, so `PLATFORM_OAUTH2` connections claim and refresh through the plugin. The plugin only makes the token request (with the app's secret, through `outbound`); the host builds the connection value, raises `INVALID_CLAIM` on a failed claim and an `invalid_grant` refresh error that marks the connection as failed. Without the plugin the core keeps its unimplemented service.
 - **Web:** `packages/web/src/librepieces` finds the bundles with `import.meta.glob`, mounts each page at `/plugins/<id><path>` and adds menu items to the sidebar. A page gets a small UI kit from the host, an API client bound to its routes, and `t` over the plugin's own translations.
 - **Upstream edits** (in `strip-ee.mjs`): `main.ts` (import and wrap), `guards/index.tsx` and `app-nav.tsx` (import and one line each), `styles.css` (`@source` for the bundles) and `vite.config.mts` (`react`, `react-dom` in `dedupe`).
 - **Ports:** `PORTS_VERSION` is 0.2.0; SDK 0.2 changed the pieces port to return rules.
+- **SDK compatibility:** the host accepts a plugin whose `sdk` range starts anywhere from `OLDEST_COMPATIBLE_SDK` (0.2.0, `plugin-host/sdk-range.ts`) up to `SDK_VERSION`, because 0.3 only added to 0.2. Raise it on an incompatible change.
 - **SDK release:** pushing a tag `sdk-v<version>` runs `librepieces-sdk.yml`, which builds `packages/librepieces/plugin-sdk` and attaches the `.tgz` and its sha256 to a GitHub release. An incompatible change to `sdk/` is a MAJOR bump.
 
 ## Edition
@@ -140,6 +142,14 @@ without the plugin:
 - `public-routes.tsx` (web): `/templates` sends a visitor who is not signed in to the sign-in page first (`SignedInOnly`, `packages/web/src/librepieces/signed-in-only.tsx`), because the catalog needs a platform. The redirect wraps the route, not the page, so the page renders as upstream in tests.
 - `authorization.ts`: the project ownership check tolerates a request whose authentication failed, so it returns the real error.
 - `server.ts`: a root `onRequest` hook (`facade/helper/malformed-request.ts`) answers 400 to a path with control characters or a query with NUL, before any route reads them.
+
+## Upstream docs that differ
+
+The upstream `docs/` are kept as they are. Where they do not match the fork:
+
+- SCIM with Entra ID names `SCIM_DEFAULT_PROJECT_ROLE`; the variable is `AP_SCIM_DEFAULT_PROJECT_ROLE`.
+- `endpoints/overview.mdx`, `ai-capabilities.mdx`, `ai-usage.mdx` and `event-streaming.mdx` say Enterprise or Cloud only: here that means "with the plugin". Event streaming of the official piece events works in CE.
+- The embed SDK is served by the instance at `<AP_FRONTEND_URL>/api/v1/plugins/embedding/sdk.js`, not from `cdn.activepieces.com`.
 
 ## Workers
 
@@ -209,7 +219,7 @@ The strip removes the tests of the removed EE/Cloud code (`test/integration/{ee,
 Community defaults the MIT tests required (upstream CE had this behaviour through the EE code present in the build):
 
 - **API keys:** `sk-` keys in the `api_key` table authenticate (sha256 of the secret). There is no screen to create them; a plugin can replace the `identityPort`. Keys created upstream use another hash and do not work here.
-- **Project access:** the core model (`applyProjectsAccessFilters`): a platform admin or operator is Admin everywhere, a personal project belongs to its owner only, a team project goes through `project_member` and the role's permissions (`project_role`). `isEnforced()` stays `false`, as on CE.
+- **Project access:** the core model (`applyProjectsAccessFilters`): a platform admin is Admin and a platform operator is Editor in every project, personal ones included (as the upstream "Structure projects" guide says), a personal project belongs to its owner otherwise, a team project goes through `project_member` and the role's permissions (`project_role`). `isEnforced()` stays `false`, as on CE.
 - **Team projects:** creating one respects `plan.billedTeamProjectsLimit` (402 `FEATURE_DISABLED`) and returns 201.
 - **Removing a user:** their personal project passes to the platform owner and is marked deleted, its flows are deleted, and the `HARD_DELETE_PROJECT` job removes the row once no flow is left.
 - **Concurrency pools:** read from the Redis cache and, when missing, from `project.poolId` / `concurrency_pool`.

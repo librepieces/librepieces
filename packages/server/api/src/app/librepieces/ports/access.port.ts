@@ -6,7 +6,7 @@ import { definePort } from './port'
 /**
  * Who can do what inside a project: roles, members and permission checks.
  *
- * Community default: the core's membership model. Platform admins act as Admin,
+ * Community default: the core's membership model. Platform admins act as Admin, operators as Editor,
  * personal projects belong to their owner, team projects go through project_member
  * and its role. No member management, isEnforced() stays false (as upstream CE).
  */

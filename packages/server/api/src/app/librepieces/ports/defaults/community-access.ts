@@ -1,5 +1,5 @@
 import { ActivepiecesError, ErrorCode, isNil, Permission, ProjectRole, RoleType } from '@activepieces/core-utils'
-import { DefaultProjectRole, Principal, PrincipalType, Project, ProjectType, rolePermissions } from '@activepieces/shared'
+import { DefaultProjectRole, PlatformRole, Principal, PrincipalType, Project, ProjectType, rolePermissions } from '@activepieces/shared'
 import { FastifyBaseLogger } from 'fastify'
 import { In } from 'typeorm'
 import { repoFactory } from '../../../core/db/repo-factory'
@@ -17,6 +17,11 @@ const BUILT_IN_ROLE_IDS: Record<DefaultProjectRole, string> = {
 }
 
 const EPOCH = new Date(0).toISOString()
+
+const PLATFORM_ROLE_GRANTS: Partial<Record<PlatformRole, DefaultProjectRole>> = {
+    [PlatformRole.ADMIN]: DefaultProjectRole.ADMIN,
+    [PlatformRole.OPERATOR]: DefaultProjectRole.EDITOR,
+}
 
 function builtInRole(name: DefaultProjectRole): ProjectRole {
     return {
@@ -45,7 +50,7 @@ function deny(message: string, projectId: string): never {
 
 /**
  * Community behaviour, as the core's project list (applyProjectsAccessFilters):
- * platform admins and operators act as Admin everywhere, a personal project belongs
+ * platform admins act as Admin and operators as Editor everywhere, a personal project belongs
  * to its owner, a team project is reachable through its project_member row and role.
  */
 export const communityAccess = (log: FastifyBaseLogger): AccessPort => ({
@@ -126,11 +131,15 @@ async function resolveRole({ userId, project, log }: { userId: string, project: 
     if (project.platformId !== user.platformId) {
         return null
     }
-    if (userService(log).isUserPrivileged(user)) {
+    if (project.type === ProjectType.PERSONAL && project.ownerId === userId) {
         return builtInRole(DefaultProjectRole.ADMIN)
     }
+    const platformRoleGrant = PLATFORM_ROLE_GRANTS[user.platformRole]
+    if (!isNil(platformRoleGrant)) {
+        return builtInRole(platformRoleGrant)
+    }
     if (project.type === ProjectType.PERSONAL) {
-        return project.ownerId === userId ? builtInRole(DefaultProjectRole.ADMIN) : null
+        return null
     }
     const member = await projectMemberRepo().findOneBy({ userId, projectId: project.id })
     if (isNil(member)) {

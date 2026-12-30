@@ -16,7 +16,7 @@ export function isPluginError(value: unknown): value is PluginError {
     return value instanceof Error && value.name === PLUGIN_ERROR_NAME && 'status' in value && 'code' in value
 }
 
-export const SDK_VERSION = '0.2.0'
+export const SDK_VERSION = '0.3.0'
 
 export const PLUGIN_ERROR_NAME = 'LibrePiecesPluginError'
 
@@ -52,6 +52,7 @@ export type ServerContext = {
     readonly projects: PluginProjects
     readonly agents: AgentsExtensionPoint
     readonly connections: PluginConnections
+    readonly oauth2: OAuth2ExtensionPoint
     readonly usage: UsageExtensionPoint
     readonly localAuthn: LocalAuthnExtensionPoint
     onReady(handler: () => Promise<void>): void
@@ -806,6 +807,34 @@ export type GlobalConnectionRecord = {
     preSelectForNewProjects: boolean
     usingSecretManager: boolean
 }
+
+export type OAuth2ExtensionPoint = {
+    providePlatformApps(provider: PlatformOAuth2Provider): void
+}
+
+export type PlatformOAuth2Provider = {
+    requestToken(params: PlatformOAuth2TokenRequest): Promise<PlatformOAuth2TokenResult>
+}
+
+export type PlatformOAuth2TokenRequest = {
+    platformId: string
+    pieceName: string
+    clientId: string
+    tokenUrl: string
+    authorizationMethod: OAuth2AuthorizationMethodName
+    resource: string | null
+    grant: PlatformOAuth2Grant
+}
+
+export type OAuth2AuthorizationMethodName = 'BODY' | 'HEADER'
+
+export type PlatformOAuth2Grant =
+    | { type: 'authorization_code', code: string, redirectUrl: string, codeVerifier: string | null }
+    | { type: 'refresh_token', refreshToken: string }
+
+export type PlatformOAuth2TokenResult =
+    | { ok: true, token: Record<string, unknown> }
+    | { ok: false, status: number, error: string, description: string | null }
 
 export type UsageExtensionPoint = {
     onCredits(handler: (event: CreditUsageEvent) => Promise<void>): void
