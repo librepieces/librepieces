@@ -7,6 +7,7 @@
         ".github/workflows/librepieces-sync.yml",
         "packages/web/src/librepieces",
         ".github/workflows/librepieces-sdk.yml",
+        ".github/workflows/librepieces-image.yml",
         "UPSTREAM"
     ],
     "forbidden": [

@@ -510,6 +510,36 @@ for (const [rel, desc, find, replace, applied] of EDITS) {
     }
 }
 
+// Deployment files point at the LibrePieces image, tagged with the version of this tree.
+{
+    const version = JSON.parse(fs.readFileSync(p('package.json'), 'utf8')).version
+    const IMAGE = 'ghcr.io/librepieces/librepieces'
+    const rewrites = [
+        ['docker-compose.yml', /ghcr\.io\/(?:activepieces\/activepieces|librepieces\/librepieces):[\w.-]+/g, `${IMAGE}:${version}`],
+        ['deploy/activepieces-helm/values.yaml', /repository: ghcr\.io\/(?:activepieces\/activepieces|librepieces\/librepieces)\b/g, `repository: ${IMAGE}`],
+        ['deploy/activepieces-helm/Chart.yaml', /^appVersion: ".*"$/m, `appVersion: "${version}"`],
+    ]
+    for (const [rel, pattern, replacement] of rewrites) {
+        const label = `${rel}: LibrePieces image ${version}`
+        if (!fs.existsSync(p(rel))) {
+            results.push(['MISSING', `${label} (file absent)`])
+            continue
+        }
+        const before = fs.readFileSync(p(rel), 'utf8')
+        if (!pattern.test(before)) {
+            results.push(['MISSING', label])
+            continue
+        }
+        const after = before.replace(pattern, replacement)
+        if (after === before) {
+            results.push(['ok', label])
+            continue
+        }
+        fs.writeFileSync(p(rel), after)
+        results.push(['changed', label])
+    }
+}
+
 // The fork's own repository files (README, SECURITY, brand assets) live in tools/librepieces/overlay
 // and are written over the upstream ones on every run.
 {
