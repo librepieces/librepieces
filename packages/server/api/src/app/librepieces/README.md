@@ -45,8 +45,8 @@ upstream core ──► facade/ (unstable) ──► ports/ (stable) ──► p
 | `projects` | Project limit, cleanup when a user is removed | No limit, does nothing |
 | `embed`, `platformTemplates`, `concurrency` | Small features | Off |
 
-No port, on purpose: **agents** (upstream changes them too often; the facade throws
-`FeatureNotAvailableError`) and **schema** (entities and the 20 old migrations are
+No port, on purpose: **agents** (upstream changes them too often; without a plugin the facade throws
+`FeatureNotAvailableError`, and the `agents` plugin uses an extension point of the plugin host instead) and **schema** (entities and the 20 old migrations are
 MIT core, rewritten once, not a plugin).
 
 ## Map: what the core imported → port
@@ -84,13 +84,13 @@ MIT core, rewritten once, not a plugin).
 
 ## Plugins
 
-A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. It ships two self-contained bundles: `server.cjs` (CommonJS, its dependencies bundled) and `web.js` (ESM, with `react`, `react-dom` and `react/jsx-runtime` left external). Its `package.json` declares them:
+A plugin is a package built against `@librepieces/plugin-sdk` and nothing else. It ships `server.cjs` (CommonJS, its dependencies bundled) and, only when it adds pages, `web.js` (ESM, with `react`, `react-dom` and `react/jsx-runtime` left external). Its `package.json` declares them:
 
 ```json
 "librepieces": { "id": "smtp", "sdk": "^0.2.0", "server": "dist/server.cjs", "web": "dist/web.js" }
 ```
 
-- **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`. Run it before building the web app or the Docker image: the web bundles are part of the web build.
+- **Install:** `node packages/librepieces/plugins/install.mjs` reads `plugins.json` (committed: id, version, release url, sha256) and `plugins.local.json` (ignored: id → local plugin folder, for development; `--watch` copies again on every build). It writes `packages/librepieces/plugins/installed/<id>/{package.json, server.cjs, web.js}`, checks each sha256, and skips a plugin already installed at the pinned version. Run it before building the web app: the web bundles are part of the web build. The `Dockerfile` runs it after `COPY . .`, so the image carries every plugin `plugins.json` pins (all 20 today); remove an entry to leave a feature off.
 - **Server:** `librePieces.withPlugins` (wrapped around the database init in `main.ts`) loads every installed plugin, checks its SDK range, calls `register`, runs the plugin's SQL migrations after the core ones under the same lock (table `librepieces_plugin_migration`), then its `onReady` handlers. `LP_PLUGINS_DIR` overrides the folder.
 - **What a plugin gets (SDK 0.2, `sdk/server.ts`, implemented in `plugin-host/`):**
   - SQL on the same database (`query`, `transaction`, `migrations`; no TypeORM), `secrets`, a Redis `cache`, `outbound` HTTP through `safeHttp`, `ids`, `identity` (API key hashing).
@@ -131,12 +131,13 @@ without the plugin:
 - `authorization-hooks.ts` (web): project roles follow the plan, not the edition.
 - `user-service.ts`, `app-connection-service.ts`: project users include members when roles are enforced.
 - `authentication-utils.ts`: allowed domains, the email sign-in switch and the sign-in methods follow the platform outside Cloud. Side effect without plugins: turning email sign-in off with no other method now returns 409.
-- `use-sign-in-methods.ts` (web): self-hosted means any edition but Cloud.
+- `use-sign-in-methods.ts` (web): self-hosted means the Enterprise or Community edition.
 - `platform-worker-group.service.ts`: worker groups follow `plan.workerGroupsEnabled`, not the edition.
 - `routes/platform/connections` (web): global connections follow `plan.globalConnectionsEnabled` only.
 - `flow-run-hooks.ts`, the platform sidebar and the billing shell (web): AI credits are counted in CE, and the Usage screen unlocks when a plugin serves the billing info. The Billing screen stays hidden in CE and its routes lead to `/platform/usage`.
 - `sign-in-form.tsx` (web): the forgot-password link shows when SMTP is configured.
-- `AICenter` and the AI sidebar items (web): capabilities and usage are reachable in CE; `community-modules.ts` serves `/v1/ai-tools`, `/v1/personal-projects` and AI usage in CE.
+- `AICenter` and the AI sidebar items (web): the Capabilities and Usage tabs open in CE, and the AI sub-items (Providers, Tiers, Capabilities, Usage) show in CE once a plugin grants `agentsEnabled`; `community-modules.ts` serves `/v1/ai-tools`, `/v1/personal-projects` and AI usage in CE. Global search keeps tiers and AI usage hidden in CE, as upstream.
+- `public-routes.tsx` (web): `/templates` sends a visitor who is not signed in to the sign-in page first (`SignedInOnly`, `packages/web/src/librepieces/signed-in-only.tsx`), because the catalog needs a platform. The redirect wraps the route, not the page, so the page renders as upstream in tests.
 - `authorization.ts`: the project ownership check tolerates a request whose authentication failed, so it returns the real error.
 - `server.ts`: a root `onRequest` hook (`facade/helper/malformed-request.ts`) answers 400 to a path with control characters or a query with NUL, before any route reads them.
 
@@ -195,7 +196,7 @@ Tested end to end: sign-in, builder, a flow with a webhook and a code step run b
 - **api:** `AP_EDITION=ce AP_ENVIRONMENT=dev AP_DB_TYPE=PGLITE AP_REDIS_URL=redis://127.0.0.1:6379 AP_ENCRYPTION_KEY=<openssl rand -hex 16> AP_JWT_SECRET=<secret> AP_FRONTEND_URL=http://localhost:4200 AP_PIECES_SYNC_MODE=NONE AP_DEV_PIECES=webhook,http,delay,data-mapper` and `tsx packages/server/api/src/bootstrap.ts`.
 - **worker:** needs `packages/server/sandbox` and `packages/server/utils` built (`tsc -p tsconfig.lib.json` in each), the engine (`node packages/server/engine/esbuild.config.mjs`), `AP_WORKER_TOKEN` (a `{type: 'WORKER'}` JWT signed with `AP_JWT_SECRET`, see the `token` command in `packages/cli`), `AP_DENO_PATH` (the `deno.exe` of the `deno` package in `node_modules`) and `bun` on the PATH for the code step.
 - **web:** `vite` in `packages/web`, port 4200, proxying the api on 3000. Seed user: `dev@ap.com`.
-- `GET /v1/platform-billing/info` returns 404 on CE, as upstream does (the module only exists in Cloud/EE).
+- `GET /v1/platform-billing/info` returns 404 on CE, as upstream does (the module only exists in Cloud/EE), unless the `usage` plugin serves it.
 - **Pieces catalog:** `AP_PIECES_SYNC_MODE=OFFICIAL_AUTO` (the upstream default, kept) downloads the public metadata from `cloud.activepieces.com`; the first sync brings about 18 thousand versions in the background, and the catalog is usable within minutes. A piece's code comes from the npm registry when it runs. `NONE` turns it off (only the local pieces from `AP_DEV_PIECES` remain). `AP_DEV_PIECES` adds local pieces to the catalog; it does not restrict it.
 - On Windows, installing a piece from the registry to run it fails upstream too (`Invalid filter path pieces\\...`): run flows that use registry pieces on Linux or Docker.
 - **Dev pieces must be built.** A name in `AP_DEV_PIECES` only loads when its `dist` exists: `turbo run build --filter=@activepieces/piece-<name>`.
@@ -222,7 +223,7 @@ The base is always `transform(upstream snapshot) + our own paths`. There is neve
 - `tools/librepieces/sync-upstream.mjs --upstream <upstream clone> --ref <branch|tag|sha>` deletes everything that is not ours, writes the upstream files through a temporary index of the upstream clone (no upstream git object enters this repository), runs `strip-ee`, `bun install` and `rewrite-imports`, and checks: no EE path, the scripts are idempotent, every import of the LibrePieces layer resolves. It records the source version in `UPSTREAM`. It does not commit.
 - `tools/librepieces/owned-paths.json` lists our own paths (kept as they are) and the forbidden ones. If upstream ever ships files under one of our paths, the sync stops.
 - Entities: `entities.lock.json` holds the hash of the MIT migrations and of the generators. If it changes, the sync requires `--regen-entities`, which runs `schema-tool` (PGlite, `AP_DB_TYPE=PGLITE`) and `generate-entities`. On Windows, `--install-ignore-scripts` skips the failing postinstall, but then the `sqlite3` binary has to be copied in by hand to regenerate.
-- `.github/workflows/librepieces-sync.yml` runs every Monday (or by hand), in two modes. **release**: takes the newest upstream release (highest `X.Y.Z`; a hotfix counts, an `rc` does not) and, if it is new, opens or updates a single PR on the `librepieces/upstream-sync` branch, with one consolidated commit and the upstream changelog between the two versions. **canary**: runs the transform on upstream `main` without opening a PR; if it fails it opens the `upstream-canary-failed` issue, which closes itself once it passes again. A failed release opens `upstream-sync-failed`. A PR opened with the default Actions token does not trigger CI: set the `LIBREPIECES_SYNC_TOKEN` secret (an app token or a fine-grained token with contents and pull requests) so CI runs on the PR.
+- `.github/workflows/librepieces-sync.yml` runs every Monday (or by hand), in two modes. **release**: takes the newest upstream release (highest `X.Y.Z`; a hotfix counts, an `rc` does not) and, if it is new, opens or updates a single PR on the `librepieces/upstream-sync` branch, with one consolidated commit whose message carries every upstream commit message between the two versions, and the changelog in the PR body. A release that lacks more upstream commits than it adds is older than the base: it opens no PR, and the next release moves the base forward. **canary**: runs the transform on upstream `main` without opening a PR; if it fails it opens the `upstream-canary-failed` issue, which closes itself once it passes again. A failed release opens `upstream-sync-failed`. A PR opened with the default Actions token does not trigger CI: set the `LIBREPIECES_SYNC_TOKEN` secret (an app token or a fine-grained token with contents and pull requests) so CI runs on the PR.
 - Validated: on the first snapshot (upstream `21950f9`), the result is identical to the committed base (only `UPSTREAM` is new), including `bun.lock` and the 24 regenerated entities.
 - Workflows: of the upstream ones only `ci.yml` stays; the others deploy, release, or close PRs from people outside their team. `CODEOWNERS` and their bounty-program issue template are removed too.
 - Repository files: `README.md`, `SECURITY.md` and the icon (`.github/librepieces/`) come from `tools/librepieces/overlay`, which `strip-ee` copies over the upstream ones on every run. To change them, edit the overlay.
