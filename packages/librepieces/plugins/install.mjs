@@ -73,7 +73,7 @@ async function installRemote({ id, version, url, sha256 }) {
         fail(`${id}: sha256 mismatch, expected ${sha256}, got ${actual}`)
     }
     const unpacked = fs.mkdtempSync(path.join(os.tmpdir(), `lp-plugin-${id}-`))
-    const tar = spawnSync('tar', ['-xzf', archive, '-C', unpacked], { stdio: 'inherit' })
+    const tar = spawnSync('tar', ['-xzf', '-'], { cwd: unpacked, input: fs.readFileSync(archive), stdio: ['pipe', 'inherit', 'inherit'] })
     if (tar.status !== 0) {
         fail(`${id}: could not extract ${archive}`)
     }
