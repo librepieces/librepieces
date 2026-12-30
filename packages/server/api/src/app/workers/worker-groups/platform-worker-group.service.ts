@@ -18,8 +18,12 @@ export const platformWorkerGroupService = (log: FastifyBaseLogger) => ({
         if (!isNil(cached)) {
             return cached === 'true'
         }
+        const stored = await platformPlanRepo().findOne({
+            select: ['workerGroupsEnabled'],
+            where: { platformId },
+        })
         const plan = await platformPlanService(log).getOrCreateForPlatform(platformId)
-        const enabled = plan.workerGroupsEnabled
+        const enabled = (stored?.workerGroupsEnabled ?? false) || plan.workerGroupsEnabled
         await distributedStore.put(getWorkerGroupsEnabledCacheKey(platformId), enabled ? 'true' : 'false', CACHE_TTL_SECONDS)
         return enabled
     },
