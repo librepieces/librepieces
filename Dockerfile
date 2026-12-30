@@ -87,6 +87,9 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 # Copy remaining source code (turbo config, etc.)
 COPY . .
 
+# Install the LibrePieces plugins pinned in plugins.json; the web build bundles their pages
+RUN node packages/librepieces/plugins/install.mjs
+
 # Build frontend, engine, server API, and worker
 RUN NODE_OPTIONS=--max-old-space-size=4096 npx turbo run build --filter=web --filter=@activepieces/engine --filter=api --filter=worker
 

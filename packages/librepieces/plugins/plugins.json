@@ -1,3 +1,124 @@
 {
-    "plugins": []
+    "plugins": [
+        {
+            "id": "agents",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/agents-v0.1.0/librepieces-plugins-agents-0.1.0.tgz",
+            "sha256": "73d41352b9c9e8475fe8f563eea265996a9e06f22bcbb3a79b37c8515b72de99"
+        },
+        {
+            "id": "alerts",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/alerts-v0.1.0/librepieces-plugins-alerts-0.1.0.tgz",
+            "sha256": "6ca2a61adca4d9d0ba0612740049b6ee18b620c3503507b793073c349dea635b"
+        },
+        {
+            "id": "api-keys",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/api-keys-v0.1.0/librepieces-plugins-api-keys-0.1.0.tgz",
+            "sha256": "c898280bb8eee7262999cb719a03954f645e5358375e7d088836b8100fde03a3"
+        },
+        {
+            "id": "audit-log",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/audit-log-v0.1.0/librepieces-plugins-audit-log-0.1.0.tgz",
+            "sha256": "8a5bfbd1ec27833c6965b5922dadf966cff073d83a6a32749663c12388b03d29"
+        },
+        {
+            "id": "branding",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/branding-v0.1.0/librepieces-plugins-branding-0.1.0.tgz",
+            "sha256": "f91791f3f7b8a2128e8b29b122f08df32d1a4f0892979cff2f78a8a7d77fe434"
+        },
+        {
+            "id": "embedding",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/embedding-v0.1.0/librepieces-plugins-embedding-0.1.0.tgz",
+            "sha256": "300683481945c32a5d60fc08dd5696ea66cae5253f7a8e9bcb3ee453c0ff9a45"
+        },
+        {
+            "id": "environments",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/environments-v0.1.0/librepieces-plugins-environments-0.1.0.tgz",
+            "sha256": "1b87229f1c2aae5e56a884463b9e575eeeedad8f5f3fdf667a699b41ae697cf1"
+        },
+        {
+            "id": "event-streaming",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/event-streaming-v0.1.0/librepieces-plugins-event-streaming-0.1.0.tgz",
+            "sha256": "48a68eb76de1c619ed740b7e29733b59453736d7d4fadb8562fcce8fab0f6298"
+        },
+        {
+            "id": "global-connections",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/global-connections-v0.1.0/librepieces-plugins-global-connections-0.1.0.tgz",
+            "sha256": "5443b5a0aeea41aaa27b7d1273e15e5e865c01ca5ced47b47a722e89541e0187"
+        },
+        {
+            "id": "local-authn",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/local-authn-v0.1.0/librepieces-plugins-local-authn-0.1.0.tgz",
+            "sha256": "b006abb77916e61bf5d9ef924b9b958524628de58115337ffac299cc46e6c928"
+        },
+        {
+            "id": "piece-sets",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/piece-sets-v0.1.0/librepieces-plugins-piece-sets-0.1.0.tgz",
+            "sha256": "82ab7461f180a26c11105a59cba28de74f7a3cb408586c406648247bf888b1cd"
+        },
+        {
+            "id": "rbac",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/rbac-v0.1.0/librepieces-plugins-rbac-0.1.0.tgz",
+            "sha256": "d85a2e0c00c51440c85fb4c289becfa4fdcc5291bdffaa2fd13548431f8dcf5d"
+        },
+        {
+            "id": "scim",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/scim-v0.1.0/librepieces-plugins-scim-0.1.0.tgz",
+            "sha256": "239f8bea0073661a2f8691056d410613a60cfed064b61455d10be9724a5dc4f9"
+        },
+        {
+            "id": "secret-managers",
+            "version": "0.2.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/secret-managers-v0.2.0/librepieces-plugins-secret-managers-0.2.0.tgz",
+            "sha256": "ffdbdf706356bae897b12d2daaa0695fa8850c3bb93c613f1f9fa6cbc0400f35"
+        },
+        {
+            "id": "smtp",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/smtp-v0.1.0/librepieces-plugins-smtp-0.1.0.tgz",
+            "sha256": "40a0c62b72ecf8633c3daae2412952e5d8f95a691551a2faebb3b504bea76289"
+        },
+        {
+            "id": "sso",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/sso-v0.1.0/librepieces-plugins-sso-0.1.0.tgz",
+            "sha256": "1f3b42b20e7137212279b0bfc717840d4d5ac8a9acc260ebcc39c1bbcc7de8d1"
+        },
+        {
+            "id": "team-projects",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/team-projects-v0.1.0/librepieces-plugins-team-projects-0.1.0.tgz",
+            "sha256": "3698fb555441dd27bfeea2b3faa48856a13eafaffebf2a6f500527bc5852c61a"
+        },
+        {
+            "id": "templates",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/templates-v0.1.0/librepieces-plugins-templates-0.1.0.tgz",
+            "sha256": "534e8a621a47f56ae86ad7b6226adb0ef1834b4cf81422f9ef6e69086982a742"
+        },
+        {
+            "id": "usage",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/usage-v0.1.0/librepieces-plugins-usage-0.1.0.tgz",
+            "sha256": "213d8a45d6d85b4ad8c5400aa5f8a1273f0e4dc38042de812bf55e713dd8b7c4"
+        },
+        {
+            "id": "workers",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/workers-v0.1.0/librepieces-plugins-workers-0.1.0.tgz",
+            "sha256": "ccc129c86c64c9d98d72d0c7af388610a5f035bb57ed3b7c1e979d4fcd6f3c3c"
+        }
+    ]
 }
