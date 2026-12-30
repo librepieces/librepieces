@@ -70,7 +70,11 @@ Development setup is the same as upstream, see [CONTRIBUTING.md](CONTRIBUTING.md
 [Activepieces docs](https://www.activepieces.com/docs). Notes that differ for this fork, including running
 on Windows, are in the [layer README](packages/server/api/src/app/librepieces/README.md).
 
-The [`Dockerfile`](Dockerfile) builds an image with the pinned plugins. Prebuilt images are not published yet.
+Every merge to `main` publishes an image with the pinned plugins to `ghcr.io/librepieces/librepieces`
+(tags `latest`, the version in `package.json`, and the commit). [`docker-compose.yml`](docker-compose.yml) and the
+Helm chart in [`deploy/activepieces-helm`](deploy/activepieces-helm) point at it; otherwise follow the upstream
+[Docker guide](https://www.activepieces.com/docs/install/options/docker) with this image name. The image runs
+as the Community Edition, so leave `AP_EDITION` unset or `ce`.
 
 ## Contributing
 

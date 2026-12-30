@@ -1,0 +1,97 @@
+name: LibrePieces image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-entrypoint.sh
+      - packages/librepieces/plugins/**
+      - .github/workflows/librepieces-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: librepieces-image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ env.VERSION }}
+            type=raw,value=latest
+            type=sha,format=short
+          labels: |
+            org.opencontainers.image.title=LibrePieces
+            org.opencontainers.image.description=Unofficial community fork of Activepieces with MIT code only
+            org.opencontainers.image.licenses=MIT
+            org.opencontainers.image.version=${{ env.VERSION }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: |
+          docker network create lp
+          docker run -d --name redis --network lp redis:7.0.7
+          docker run -d --name lp --network lp -p 8080:80 \
+            -e AP_DB_TYPE=PGLITE \
+            -e AP_REDIS_URL=redis://redis:6379 \
+            -e AP_ENCRYPTION_KEY="$(openssl rand -hex 16)" \
+            -e AP_JWT_SECRET="$(openssl rand -hex 32)" \
+            -e AP_FRONTEND_URL=http://localhost:8080 \
+            -e AP_PIECES_SYNC_MODE=NONE \
+            -e AP_TELEMETRY_ENABLED=false \
+            "${{ env.IMAGE }}:${{ env.VERSION }}"
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/api/v1/flags > /dev/null; then
+              echo "The image serves the api"
+              docker logs lp 2>&1 | grep -i 'plugin' | head -30 || true
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs lp 2>&1 | tail -200
+          exit 1
+
+      - name: Push
+        if: github.event_name != 'pull_request'
+        run: docker push --all-tags "${{ env.IMAGE }}"
