@@ -9,7 +9,7 @@ vi.mock('../../../../src/app/helper/system/system', () => ({
     system: { getDecimalOrThrow: () => 0.0005 },
 }))
 
-vi.mock('../../../../src/app/mit/facade/platform/platform-plan/platform-plan.service', () => ({
+vi.mock('../../../../src/app/librepieces/facade/platform/platform-plan/platform-plan.service', () => ({
     platformPlanService: () => ({
         getOrCreateForPlatform: async () => ({ plan: 'free', licenseKey: null }),
     }),

@@ -10,8 +10,8 @@ export default defineConfig(({ command, mode }) => {
   const isDev = command === 'serve' || mode === 'development';
   const emitSourcemap = process.env.AP_BUILD_SOURCEMAP === 'true';
 
-  const AP_TITLE = 'Activepieces';
-  const AP_FAVICON = 'https://activepieces.com/favicon.ico';
+  const AP_TITLE = 'LibrePieces';
+  const AP_FAVICON = '/favicon.ico';
 
   return {
     server: {
@@ -92,6 +92,8 @@ export default defineConfig(({ command, mode }) => {
     },
     resolve: {
       dedupe: [
+        'react',
+        'react-dom',
         '@codemirror/state',
         '@codemirror/view',
         '@codemirror/language',
@@ -105,7 +107,7 @@ export default defineConfig(({ command, mode }) => {
         ),
         'ee-embed-sdk': path.resolve(
           __dirname,
-          '../../packages/mit/embed-sdk/src',
+          '../../packages/librepieces/embed-sdk/src',
         ),
         '@activepieces/pieces-framework': path.resolve(
           __dirname,

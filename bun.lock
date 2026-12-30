@@ -198,7 +198,7 @@
         "vitest": "5.0.5",
       },
     },
-    "packages/mit/embed-sdk": {
+    "packages/librepieces/embed-sdk": {
       "name": "ee-embed-sdk",
       "version": "0.0.1",
     },
@@ -16051,7 +16051,7 @@
 
     "ed2curve": ["ed2curve@0.3.0", "", { "dependencies": { "tweetnacl": "1.x.x" } }, "sha512-8w2fmmq3hv9rCrcI7g9hms2pMunQr1JINfcjwR9tAyZqhtyaMN991lF/ZfHfr5tzZQ8c7y7aBgZbjfbd0fjFwQ=="],
 
-    "ee-embed-sdk": ["ee-embed-sdk@workspace:packages/mit/embed-sdk"],
+    "ee-embed-sdk": ["ee-embed-sdk@workspace:packages/librepieces/embed-sdk"],
 
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 

@@ -4,7 +4,7 @@ import { t } from 'i18next';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { cn } from '@/lib/utils';
 
-import { ActivepiecesWordmark } from './activepieces-wordmark';
+import { LibrePiecesWordmark as ActivepiecesWordmark } from '../../librepieces/brand';
 
 const FullLogo = ({ className }: { className?: string }) => {
   const branding = flagsHooks.useWebsiteBranding();

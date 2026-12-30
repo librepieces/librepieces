@@ -3,9 +3,9 @@ import { FindOptionsWhere, ObjectLiteral } from 'typeorm'
 import { appConnectionService } from '../../../app-connection/app-connection-service/app-connection-service'
 import { repoFactory } from '../../../core/db/repo-factory'
 import { EventDestinationEntity } from '../../../event-destinations/event-destinations.entity'
-import { ApiKeyEntity } from '../../../mit/facade/api-keys/api-key-entity'
-import { OAuthAppEntity } from '../../../mit/facade/oauth-apps/oauth-app.entity'
-import { SigningKeyEntity } from '../../../mit/facade/signing-key/signing-key-entity'
+import { ApiKeyEntity } from '../../../librepieces/facade/api-keys/api-key-entity'
+import { OAuthAppEntity } from '../../../librepieces/facade/oauth-apps/oauth-app.entity'
+import { SigningKeyEntity } from '../../../librepieces/facade/signing-key/signing-key-entity'
 import { AdminChangeTemplate, DescribeInput, kit } from './admin-change-kit'
 
 const { k, text, row, group, summary, value } = kit

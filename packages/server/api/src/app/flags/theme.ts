@@ -75,6 +75,6 @@ export function generateTheme({
 
 export const defaultTheme = generateTheme({
     primaryColor: '#6e41e2',
-    websiteName: 'Activepieces',
+    websiteName: 'LibrePieces',
     ...DEFAULT_BRAND_LOGOS,
 })

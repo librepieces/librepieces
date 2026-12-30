@@ -12,8 +12,8 @@ import { buildPaginator } from '../../helper/pagination/build-paginator'
 import { paginationHelper } from '../../helper/pagination/pagination-utils'
 import { system } from '../../helper/system/system'
 import { AppSystemProp } from '../../helper/system/system-props'
-import { projectMemberService } from '../../mit/facade/projects/project-members/project-member.service'
-import { containsSecretManagerReference, secretManagersService } from '../../mit/facade/secret-managers/secret-managers.service'
+import { projectMemberService } from '../../librepieces/facade/projects/project-members/project-member.service'
+import { containsSecretManagerReference, secretManagersService } from '../../librepieces/facade/secret-managers/secret-managers.service'
 import {
     getPiecePackageWithoutArchive,
     pieceMetadataService,

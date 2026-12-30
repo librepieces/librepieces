@@ -7,6 +7,7 @@ import { initializeDatabase } from './app/database'
 import { distributedLock } from './app/database/redis-connections'
 import { system } from './app/helper/system/system'
 import { AppSystemProp } from './app/helper/system/system-props'
+import { librePieces } from './app/librepieces/plugin-host'
 import { setupServer } from './app/server'
 
 const start = async (app: FastifyInstance): Promise<void> => {
@@ -61,7 +62,7 @@ const main = async (): Promise<void> => {
         await distributedLock(system.globalLogger()).runExclusive({
             key: 'database-migration-lock',
             timeoutInSeconds: dayjs.duration(10, 'minutes').asSeconds(),
-            fn: async () => initializeDatabase({ runMigrations: true }),
+            fn: async () => librePieces.withPlugins(() => initializeDatabase({ runMigrations: true })),
         })
     }
     const app = await setupServer()

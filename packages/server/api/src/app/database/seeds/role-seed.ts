@@ -2,7 +2,7 @@ import { RoleType } from '@activepieces/core-utils'
 import { DefaultProjectRole, rolePermissions } from '@activepieces/shared'
 import { repoFactory } from '../../core/db/repo-factory'
 import { system } from '../../helper/system/system'
-import { ProjectRoleEntity } from '../../mit/facade/projects/project-role/project-role.entity'
+import { ProjectRoleEntity } from '../../librepieces/facade/projects/project-role/project-role.entity'
 import { DataSeed } from './data-seed'
 
 const projectMemberRoleRepo = repoFactory(ProjectRoleEntity)

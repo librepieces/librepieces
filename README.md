@@ -43,7 +43,7 @@ Billing and payments are out of scope.
 
 A weekly workflow ([`librepieces-sync.yml`](.github/workflows/librepieces-sync.yml)) checks for a new
 Activepieces release. When there is one it rebuilds the tree from that release with the scripts in
-[`tools/mit-fork`](tools/mit-fork) and opens a pull request with the upstream changelog.
+[`tools/librepieces`](tools/librepieces) and opens a pull request with the upstream changelog.
 
 - [`UPSTREAM`](UPSTREAM) records the upstream commit this tree was built from.
 - The sync stops if the upstream `LICENSE` changes, and flags new license files, license fields
@@ -54,7 +54,7 @@ Activepieces release. When there is one it rebuilds the tree from that release w
 
 Development setup is the same as upstream, see [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Activepieces docs](https://www.activepieces.com/docs). Notes that differ for this fork, including running
-on Windows, are in [`packages/server/api/src/app/mit/README.md`](packages/server/api/src/app/mit/README.md).
+on Windows, are in [`packages/server/api/src/app/librepieces/README.md`](packages/server/api/src/app/librepieces/README.md).
 
 Prebuilt images are not published yet.
 

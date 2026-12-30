@@ -9,7 +9,7 @@ vi.mock('../../../../src/app/pieces/metadata/piece-metadata-service', () => ({
 }))
 
 const mockResolveString = vi.fn()
-vi.mock('../../../../src/app/mit/facade/secret-managers/secret-managers.service', () => ({
+vi.mock('../../../../src/app/librepieces/facade/secret-managers/secret-managers.service', () => ({
     secretManagersService: () => ({ resolveString: mockResolveString }),
 }))
 

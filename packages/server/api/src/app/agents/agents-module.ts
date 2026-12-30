@@ -1,5 +1,5 @@
 import { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
-import { agentRunController } from '../mit/facade/agent/agent-run-controller'
+import { agentRunController } from '../librepieces/facade/agent/agent-run-controller'
 import { agentToolsController } from './agent-tools-controller'
 
 export const agentsModule: FastifyPluginAsyncZod = async (app) => {
