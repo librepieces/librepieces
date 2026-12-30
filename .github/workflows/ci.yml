@@ -138,7 +138,9 @@ jobs:
             npx turbo run build --filter='api^...'
             exit 0
           fi
-          npx turbo run typecheck build test $FILTERS --concurrency=100% --log-order=stream
+          (while sleep 60; do free -m | awk 'NR==2 { print "runner memory: " $3 " of " $2 " MB used" }'; done) &
+          trap 'kill $!' EXIT
+          npx turbo run typecheck build test $FILTERS --concurrency=2 --log-order=stream
 
       - name: Check new migrations are rollback-safe
         run: npx tsx tools/scripts/check-migration-rollback.ts
