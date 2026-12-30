@@ -4,6 +4,7 @@ import { PageTitle } from '@/app/components/page-title';
 import { RouteLoadingBar } from '@/components/custom/route-loading-bar';
 import { lazyWithRetry } from '@/lib/lazy-with-retry';
 import { shellHandles } from '@/lib/shell-handle';
+import { SignedInOnly } from '@/librepieces/signed-in-only';
 
 import { TemplateDetailsWrapper } from '../guards/template-details-wrapper';
 
@@ -102,9 +103,11 @@ export const templateRoutes = [
     handle: shellHandles.publicProject,
     element: (
       <PageTitle title="Templates">
-        <SuspenseWrapper>
-          <TemplatesPage />
-        </SuspenseWrapper>
+        <SignedInOnly>
+          <SuspenseWrapper>
+            <TemplatesPage />
+          </SuspenseWrapper>
+        </SignedInOnly>
       </PageTitle>
     ),
   },

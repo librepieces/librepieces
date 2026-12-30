@@ -29,7 +29,7 @@ export function BillingPageShell({
     failureCount,
   } = billingQueries.usePlatformSubscription(platform.id, probeCommunity);
 
-  if (isLoading && failureCount === 0) {
+  if (probeCommunity && isLoading && failureCount === 0) {
     return (
       <div className="h-full flex items-center justify-center w-full">
         <LoadingSpinner />

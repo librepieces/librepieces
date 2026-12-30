@@ -1,6 +1,7 @@
 import { ApEdition, ApFlagId } from '@activepieces/shared';
 import { t } from 'i18next';
 import { LayoutListIcon } from 'lucide-react';
+import { useCallback, useState } from 'react';
 import { matchPath } from 'react-router-dom';
 
 import { McpSvg } from '@/assets/img/custom/mcp';
@@ -29,20 +30,19 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
 } from '@/components/ui/sidebar-shadcn';
-import { billingQueries, PLATFORM_FEATURES } from '@/features/billing';
+import { PLATFORM_FEATURES } from '@/features/billing';
 import { workerGroupsLock } from '@/features/platform-admin';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
+import { UsageServedProbe } from '@/librepieces/usage-served-probe';
 
 import { ApSidebarItem, SidebarItemType } from '../ap-sidebar-item';
 
 export function PlatformNav() {
   const { platform } = platformHooks.useCurrentPlatform();
   const { data: edition } = flagsHooks.useFlag<ApEdition>(ApFlagId.EDITION);
-  const { isSuccess: usageServed } = billingQueries.usePlatformSubscription(
-    platform.id,
-    edition === ApEdition.COMMUNITY,
-  );
+  const [usageServed, setUsageServed] = useState(false);
+  const markUsageServed = useCallback(() => setUsageServed(true), []);
 
   const groups: { label: string; items: PlatformNavItem[] }[] = [
     {
@@ -120,15 +120,18 @@ export function PlatformNav() {
           icon: SparklesIcon,
           locked: !platform.plan.aiProvidersEnabled,
           featureKey: PLATFORM_FEATURES.aiProviders.featureKey,
-          subItems: [
-            { to: '/platform/ai', label: t('Providers'), end: true },
-            { to: '/platform/ai/tiers', label: t('Tiers') },
-            {
-              to: '/platform/ai/capabilities',
-              label: t('Capabilities'),
-            },
-            { to: '/platform/ai/usage', label: t('Usage') },
-          ],
+          subItems:
+            edition === ApEdition.COMMUNITY && !platform.plan.agentsEnabled
+              ? undefined
+              : [
+                  { to: '/platform/ai', label: t('Providers'), end: true },
+                  { to: '/platform/ai/tiers', label: t('Tiers') },
+                  {
+                    to: '/platform/ai/capabilities',
+                    label: t('Capabilities'),
+                  },
+                  { to: '/platform/ai/usage', label: t('Usage') },
+                ],
         },
       ],
     },
@@ -286,6 +289,9 @@ export function PlatformNav() {
 
   return (
     <>
+      {edition === ApEdition.COMMUNITY && (
+        <UsageServedProbe platformId={platform.id} onServed={markUsageServed} />
+      )}
       {groups.map((group) => (
         <SidebarGroup key={group.label} className="py-1">
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
