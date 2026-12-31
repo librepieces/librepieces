@@ -16,7 +16,7 @@ export function isPluginError(value: unknown): value is PluginError {
     return value instanceof Error && value.name === PLUGIN_ERROR_NAME && 'status' in value && 'code' in value
 }
 
-export const SDK_VERSION = '0.3.0'
+export const SDK_VERSION = '0.4.0'
 
 export const PLUGIN_ERROR_NAME = 'LibrePiecesPluginError'
 
@@ -141,7 +141,50 @@ export type OutboundResponse = {
 
 export type PluginHttp = {
     route(route: PluginRoute): void
+    websocket(route: PluginSocketRoute): void
 }
+
+export type PluginSocketRoute = {
+    path: string
+    access: SocketAccess
+    principals?: SocketPrincipalKind[]
+    maxMessageBytes?: number
+    handler(params: { socket: PluginSocket, request: PluginSocketRequest }): void | Promise<void>
+}
+
+export type SocketAccess = 'platform-admin' | 'platform-user' | SocketProjectAccess
+
+export type SocketProjectAccess = {
+    project: {
+        permission?: string
+        from: { query: string } | { param: string }
+    }
+}
+
+export type SocketPrincipalKind = 'user' | 'api-key'
+
+export type PluginSocketRequest = {
+    params: Record<string, string>
+    query: Record<string, string>
+    headers: Record<string, string | undefined>
+    ip: string
+    principal: PluginPrincipal
+}
+
+export type PluginSocket = {
+    send(data: string | Uint8Array): Promise<void>
+    close(params?: { code?: number, reason?: string }): void
+    onMessage(handler: (message: PluginSocketMessage) => void): void
+    onClose(handler: (event: { code: number, reason: string }) => void): void
+    pause(): void
+    resume(): void
+    bufferedAmount(): number
+    isOpen(): boolean
+}
+
+export type PluginSocketMessage =
+    | { kind: 'text', text: string }
+    | { kind: 'binary', data: Uint8Array }
 
 export type PluginRoute = {
     method: HttpMethod

@@ -30,6 +30,7 @@ import { pluginPieces } from './pieces'
 import { pluginPlan } from './plan'
 import { pluginProjects } from './projects'
 import { OLDEST_COMPATIBLE_SDK, sdkRange } from './sdk-range'
+import { MountedSocketRoute, pluginSockets } from './sockets'
 import { pluginTemplates } from './templates'
 import { pluginUsage } from './usage'
 
@@ -57,7 +58,12 @@ export const librePieces = {
     },
 
     routes(): FastifyPluginAsync[] {
-        return loaded.filter((plugin) => plugin.routes.length > 0).map((plugin) => pluginHttp.module({ pluginId: plugin.id, routes: plugin.routes }))
+        const http = loaded.filter((plugin) => plugin.routes.length > 0).map((plugin) => pluginHttp.module({ pluginId: plugin.id, routes: plugin.routes }))
+        const sockets = loaded.flatMap((plugin) => plugin.sockets)
+        if (sockets.length === 0) {
+            return http
+        }
+        return [...http, pluginSockets.module({ routes: sockets, log: system.globalLogger() })]
     },
 
     list(): { id: string, version: string }[] {
@@ -85,6 +91,7 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
     const server = installedPlugins.loadServer({ plugin })
     const migrations: SqlMigration[] = []
     const routes: PluginRoute[] = []
+    const sockets: MountedSocketRoute[] = []
     const readyHandlers: (() => Promise<void>)[] = []
     const pluginId = plugin.id
     const ctx: ServerContext = {
@@ -108,6 +115,10 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
         outbound: pluginOutbound.forPlugin(),
         http: {
             route: (route) => routes.push(route),
+            websocket: (route) => {
+                pluginSockets.validate({ pluginId, route })
+                sockets.push(pluginSockets.mount({ pluginId, route }))
+            },
         },
         jobs: pluginJobs.forPlugin({ pluginId }),
         events: pluginEvents.forPlugin({ pluginId }),
@@ -131,7 +142,7 @@ async function register({ plugin, log }: { plugin: InstalledPlugin, log: Fastify
         onReady: (handler) => readyHandlers.push(handler),
     }
     await server.register(ctx)
-    return { id: plugin.id, version: plugin.version, migrations, routes, readyHandlers }
+    return { id: plugin.id, version: plugin.version, migrations, routes, sockets, readyHandlers }
 }
 
 function pluginLogger({ pluginId, log }: { pluginId: string, log: FastifyBaseLogger }): PluginLogger {
@@ -149,5 +160,6 @@ type LoadedPlugin = {
     version: string
     migrations: SqlMigration[]
     routes: PluginRoute[]
+    sockets: MountedSocketRoute[]
     readyHandlers: (() => Promise<void>)[]
 }

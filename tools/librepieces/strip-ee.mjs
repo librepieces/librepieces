@@ -82,6 +82,8 @@ results.push([prunedTests > 0 ? 'changed' : 'ok', `${EE_TEST_TREE}: removed ${pr
 // appliedCheck(text) returns true when the edit is already in place.
 const EDITS = [
     ['package.json', 'api tests: CE only', 'test-ce test-ee test-cloud --filter=api', 'test-ce --filter=api', t => !t.includes('test-ce test-ee test-cloud')],
+    ['packages/server/api/package.json', 'ws for plugin websockets', '"unpdf": "1.4.0",\n', '"unpdf": "1.4.0",\n    "ws": "8.18.3",\n', t => t.includes('"ws": "8.18.3",')],
+    ['packages/server/api/package.json', '@types/ws for plugin websockets', '"@types/tinycolor2": "1.4.5",\n', '"@types/tinycolor2": "1.4.5",\n    "@types/ws": "8.18.1",\n', t => t.includes('"@types/ws": "8.18.1",')],
     ['packages/server/api/package.json', 'test script: CE only', '"test": "npm run test-ce && npm run test-ee && npm run test-cloud",', '"test": "npm run test-ce",', t => t.includes('"test": "npm run test-ce",')],
     ['.github/workflows/ci.yml', 'CI matrix: CE + unit', "          - name: cloud\n            tasks: test-cloud\n          - name: ee, unit, migrations\n            tasks: test-ee test-unit check-migrations\n", "          - name: unit, migrations\n            tasks: test-unit check-migrations\n", t => !t.includes('tasks: test-cloud')],
     ['.github/workflows/ci.yml', 'CI runs in the fork repository', "if: github.repository == 'activepieces/activepieces'", "if: github.repository == 'librepieces/librepieces'", t => t.includes("if: github.repository == 'librepieces/librepieces'")],

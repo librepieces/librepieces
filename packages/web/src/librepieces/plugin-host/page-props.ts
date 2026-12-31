@@ -18,6 +18,7 @@ import { api } from '@/lib/api';
 
 import { PageProps, PluginApi, Translate, UiKit } from '../sdk/web';
 
+import { pluginSocket } from './plugin-socket';
 import { pluginRegistry } from './registry';
 
 export const pagePropsFactory = {
@@ -41,6 +42,8 @@ function pluginApi({ pluginId }: { pluginId: string }): PluginApi {
     post: (path, body) => api.post(`${base}${path}`, body),
     delete: (path) => api.delete(`${base}${path}`),
     errorMessage: (error) => pluginErrorMessage({ error }),
+    websocket: (path, options) =>
+      pluginSocket.open({ pluginId, path, options }),
   };
 }
 
