@@ -21,6 +21,18 @@ export const pluginHttp = {
         return toPluginPrincipal({ principal: request.principal, projectId: request.projectId ?? null })
     },
 
+    toPrincipal({ principal, projectId }: { principal: Principal, projectId: string | null }): PluginPrincipal | null {
+        return toPluginPrincipal({ principal, projectId })
+    },
+
+    isSafeParam({ value }: { value: string }): boolean {
+        return isSafeIdentifier({ value })
+    },
+
+    permissionOf({ pluginId, value }: { pluginId: string, value: string | undefined }): Permission | undefined {
+        return permissionOf({ pluginId, value })
+    },
+
     toPluginRequest({ request }: { request: FastifyRequest }): PluginRequest {
         return {
             params: stringRecord({ value: request.params }),

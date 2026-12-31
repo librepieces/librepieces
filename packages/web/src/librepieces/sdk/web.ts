@@ -11,7 +11,7 @@ export function defineWebPlugin(plugin: WebPlugin): WebPlugin {
   return plugin;
 }
 
-export const WEB_SDK_VERSION = '0.3.0';
+export const WEB_SDK_VERSION = '0.4.0';
 
 export type WebPlugin = {
   id: string;
@@ -53,6 +53,17 @@ export type PluginApi = {
   post<T>(path: string, body?: unknown): Promise<T>;
   delete<T>(path: string): Promise<T>;
   errorMessage(error: unknown): string | null;
+  websocket(path: string, options?: PluginSocketOptions): Promise<WebSocket>;
+};
+
+export type PluginSocketOptions = {
+  query?: Record<string, string>;
+  binaryType?: BinaryType;
+  timeoutMs?: number;
+};
+
+export type PluginSocketError = Error & {
+  closeCode: number;
 };
 
 export type ButtonVariant =
