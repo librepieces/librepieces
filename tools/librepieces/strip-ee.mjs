@@ -290,6 +290,9 @@ const EDITS = [
         "        {\n          to: '/platform/billing',\n          label: t('Billing & subscription'),\n          icon: ReceiptIcon,\n          locked: edition === ApEdition.COMMUNITY,\n        },\n",
         "        ...(edition === ApEdition.COMMUNITY\n          ? []\n          : [\n              {\n                to: '/platform/billing',\n                label: t('Billing & subscription'),\n                icon: ReceiptIcon,\n              },\n            ]),\n",
         t => !t.includes("          icon: ReceiptIcon,\n          locked: edition === ApEdition.COMMUNITY,")],
+    // Plugin menu items placed in Platform Admin join the group they name.
+    ['packages/web/src/app/components/sidebar/platform/index.tsx', 'plugin items in the platform menu (import)', "import { platformHooks } from '@/hooks/platform-hooks';\n", "import { platformHooks } from '@/hooks/platform-hooks';\nimport { pluginPlatformNav } from '@/librepieces';\n", t => t.includes("import { pluginPlatformNav } from '@/librepieces';")],
+    ['packages/web/src/app/components/sidebar/platform/index.tsx', 'plugin items in the platform menu', '      {groups.map((group) => (\n', '      {pluginPlatformNav.withPluginItems({ groups }).map((group) => (\n', t => t.includes('pluginPlatformNav.withPluginItems({ groups })')],
     ['packages/web/src/app/components/global-search/static-pages.ts', 'billing not searchable in the Community edition',
         "    href: '/platform/billing',\n    icon: ReceiptIcon,\n    requiresPlatformAdmin: true,\n",
         "    href: '/platform/billing',\n    icon: ReceiptIcon,\n    requiresPlatformAdmin: true,\n    hiddenOnEdition: ApEdition.COMMUNITY,\n",
