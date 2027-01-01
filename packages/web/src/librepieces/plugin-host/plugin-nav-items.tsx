@@ -13,7 +13,10 @@ export function PluginNavItems() {
     .list()
     .flatMap((plugin) =>
       (plugin.menu ?? [])
-        .filter((item) => hasAccess(item.access))
+        .filter(
+          (item) =>
+            item.placement !== 'platform-admin' && hasAccess(item.access),
+        )
         .map((item) => ({ pluginId: plugin.id, item })),
     );
   return (
@@ -22,7 +25,7 @@ export function PluginNavItems() {
         <ApSidebarItem
           key={`${pluginId}${item.path}`}
           type="link"
-          to={`${pluginRegistry.basePath({ pluginId })}${item.path}`}
+          to={pluginRegistry.pagePath({ pluginId, path: item.path })}
           icon={item.icon}
           label={pagePropsFactory.translate({ pluginId, key: item.label })}
         />

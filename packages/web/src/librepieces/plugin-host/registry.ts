@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 
-import { WebPlugin } from '../sdk/web';
+import { PagePlacement, WebPlugin } from '../sdk/web';
 
 const modules = import.meta.glob<unknown>(
   '../../../../librepieces/plugins/installed/*/web.js',
@@ -30,6 +30,18 @@ export const pluginRegistry = {
   translationKey,
   basePath({ pluginId }: { pluginId: string }): string {
     return `/plugins/${pluginId}`;
+  },
+  pagePath({
+    pluginId,
+    path,
+    placement,
+  }: {
+    pluginId: string;
+    path: string;
+    placement?: PagePlacement;
+  }): string {
+    const base = `/plugins/${pluginId}${path}`;
+    return placement === 'platform-admin' ? `/platform${base}` : base;
   },
 };
 

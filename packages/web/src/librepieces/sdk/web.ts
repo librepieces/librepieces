@@ -11,7 +11,7 @@ export function defineWebPlugin(plugin: WebPlugin): WebPlugin {
   return plugin;
 }
 
-export const WEB_SDK_VERSION = '0.4.0';
+export const WEB_SDK_VERSION = '0.5.0';
 
 export type WebPlugin = {
   id: string;
@@ -22,11 +22,23 @@ export type WebPlugin = {
 
 export type PageAccess = 'platform-admin' | 'platform-user';
 
+export type PagePlacement = 'app' | 'platform-admin';
+
+export type PlatformAdminGroup =
+  | 'platform'
+  | 'integrations'
+  | 'resources'
+  | 'security'
+  | 'developers'
+  | 'operations'
+  | 'account';
+
 export type PluginPage = {
   path: string;
   access: PageAccess;
   title: string;
   component: ComponentType<PageProps>;
+  placement?: PagePlacement;
 };
 
 export type PluginMenuItem = {
@@ -34,6 +46,8 @@ export type PluginMenuItem = {
   path: string;
   access: PageAccess;
   icon?: ComponentType<{ className?: string }>;
+  placement?: PagePlacement;
+  group?: PlatformAdminGroup;
 };
 
 export type PageProps = {

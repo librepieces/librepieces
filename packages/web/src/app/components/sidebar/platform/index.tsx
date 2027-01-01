@@ -34,6 +34,7 @@ import { PLATFORM_FEATURES } from '@/features/billing';
 import { workerGroupsLock } from '@/features/platform-admin';
 import { flagsHooks } from '@/hooks/flags-hooks';
 import { platformHooks } from '@/hooks/platform-hooks';
+import { pluginPlatformNav } from '@/librepieces';
 import { UsageServedProbe } from '@/librepieces/usage-served-probe';
 
 import { ApSidebarItem, SidebarItemType } from '../ap-sidebar-item';
@@ -292,7 +293,7 @@ export function PlatformNav() {
       {edition === ApEdition.COMMUNITY && (
         <UsageServedProbe platformId={platform.id} onServed={markUsageServed} />
       )}
-      {groups.map((group) => (
+      {pluginPlatformNav.withPluginItems({ groups }).map((group) => (
         <SidebarGroup key={group.label} className="py-1">
           <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
           <SidebarGroupContent>
