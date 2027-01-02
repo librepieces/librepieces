@@ -11,7 +11,7 @@ export function defineWebPlugin(plugin: WebPlugin): WebPlugin {
   return plugin;
 }
 
-export const WEB_SDK_VERSION = '0.6.0';
+export const WEB_SDK_VERSION = '0.7.0';
 
 export type WebPlugin = {
   id: string;
