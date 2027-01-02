@@ -61,6 +61,12 @@
             "sha256": "b006abb77916e61bf5d9ef924b9b958524628de58115337ffac299cc46e6c928"
         },
         {
+            "id": "mcp-connections",
+            "version": "0.1.0",
+            "url": "https://github.com/librepieces/librepieces-plugins/releases/download/mcp-connections-v0.1.0/librepieces-plugins-mcp-connections-0.1.0.tgz",
+            "sha256": "c1ce8d044b8e59374c2c8c95a28ee30142cbffb3af2a47bf9153cd30cf3563a7"
+        },
+        {
             "id": "oauth-apps",
             "version": "0.1.0",
             "url": "https://github.com/librepieces/librepieces-plugins/releases/download/oauth-apps-v0.1.0/librepieces-plugins-oauth-apps-0.1.0.tgz",
