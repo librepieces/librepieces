@@ -10,6 +10,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const INSTALLED = path.join(HERE, 'installed')
 const CACHE = path.join(HERE, '.cache')
 const watch = process.argv.includes('--watch')
+const RESERVED_FILES = ['server.cjs', 'web.js', 'package.json', '.sha256']
 
 const remote = readJson(path.join(HERE, 'plugins.json'), { plugins: [] }).plugins
 const local = readJson(path.join(HERE, 'plugins.local.json'), { plugins: {} }).plugins
@@ -91,7 +92,7 @@ function installLocal({ id, dir }) {
 function watchLocal(entry) {
     let timer = null
     const manifest = readManifest({ id: entry.id, source: entry.dir })
-    const files = [manifest.server, manifest.web].filter(Boolean).map((rel) => path.join(entry.dir, rel))
+    const files = [manifest.server, manifest.web, ...manifest.assets].filter(Boolean).map((rel) => path.join(entry.dir, rel))
     for (const dir of new Set(files.map((file) => path.dirname(file)))) {
         fs.mkdirSync(dir, { recursive: true })
         fs.watch(dir, () => {
@@ -126,6 +127,12 @@ function place({ id, source, expectedVersion }) {
         fs.copyFileSync(path.join(source, manifest.web), path.join(staging, 'web.js'))
         librepieces.web = 'web.js'
     }
+    if (manifest.assets.length > 0) {
+        for (const rel of manifest.assets) {
+            fs.copyFileSync(path.join(source, rel), path.join(staging, path.basename(rel)))
+        }
+        librepieces.assets = manifest.assets.map((rel) => path.basename(rel))
+    }
     fs.writeFileSync(path.join(staging, 'package.json'), `${JSON.stringify({ name: manifest.name, version: manifest.version, private: true, librepieces }, null, 2)}\n`)
     fs.rmSync(target, { recursive: true, force: true })
     fs.renameSync(staging, target)
@@ -136,7 +143,7 @@ function readManifest({ id, source }) {
     if (pkg === null || typeof pkg.librepieces !== 'object' || pkg.librepieces === null) {
         fail(`${id}: ${source}/package.json has no "librepieces" field`)
     }
-    const { id: declared, sdk, server, web } = pkg.librepieces
+    const { id: declared, sdk, server, web, assets = [] } = pkg.librepieces
     if (declared !== id) {
         fail(`${id}: package declares id "${declared}"`)
     }
@@ -146,12 +153,19 @@ function readManifest({ id, source }) {
     if (!server && !web) {
         fail(`${id}: "librepieces" declares neither "server" nor "web"`)
     }
-    for (const rel of [server, web].filter(Boolean)) {
+    if (!Array.isArray(assets) || assets.some((rel) => typeof rel !== 'string' || !/^[A-Za-z0-9._/-]+$/.test(rel) || rel.split('/').includes('..'))) {
+        fail(`${id}: "librepieces.assets" must list relative file paths inside the package`)
+    }
+    const names = assets.map((rel) => path.basename(rel))
+    if (new Set(names).size !== names.length || names.some((name) => RESERVED_FILES.includes(name))) {
+        fail(`${id}: "librepieces.assets" file names must be unique and not ${RESERVED_FILES.join(', ')}`)
+    }
+    for (const rel of [server, web, ...assets].filter(Boolean)) {
         if (!fs.existsSync(path.join(source, rel))) {
             fail(`${id}: ${rel} not found in ${source}, build the plugin first`)
         }
     }
-    return { name: pkg.name, version: pkg.version, sdk, server, web }
+    return { name: pkg.name, version: pkg.version, sdk, server, web, assets }
 }
 
 function hash(file) {
