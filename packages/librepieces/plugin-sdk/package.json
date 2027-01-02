@@ -1,6 +1,6 @@
 {
   "name": "@librepieces/plugin-sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Contract between LibrePieces and its plugins",
   "license": "MIT",
   "repository": {

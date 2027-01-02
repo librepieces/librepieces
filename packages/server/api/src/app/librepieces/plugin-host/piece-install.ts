@@ -13,6 +13,7 @@ export const pluginPieceInstall = {
             currentRelease: () => apVersionUtil.getCurrentRelease(),
             availability: async ({ platformId, pieces }) => availability({ platformId, pieces, log }),
             install: async ({ platformId, name, version }) => install({ platformId, name, version, log }),
+            installArchive: async ({ platformId, name, version, archive }) => installArchive({ platformId, name, version, archive, log }),
         }
     },
 }
@@ -47,6 +48,24 @@ async function install({ platformId, name, version, log }: { platformId: string,
         return { ok: false, message: messageOf({ error: result.error }) }
     }
     log.info({ piece: { name: result.data.name, version: result.data.version }, platform: { id: platformId } }, '[pluginHost] Plugin installed a piece version')
+    return { ok: true, name: result.data.name, version: result.data.version }
+}
+
+async function installArchive({ platformId, name, version, archive, log }: { platformId: string, name: string, version: string, archive: Uint8Array, log: FastifyBaseLogger }): Promise<PieceInstallResult> {
+    if (!EXACT_VERSION_REGEX.test(version)) {
+        return { ok: false, message: `${name}@${version} is not an exact version` }
+    }
+    const result = await tryCatch(async () => pieceInstallService(log).installPiece(platformId, {
+        packageType: PackageType.ARCHIVE,
+        scope: PieceScope.PLATFORM,
+        pieceName: name,
+        pieceVersion: version,
+        pieceArchive: { type: 'file', filename: `${name.replace(/[^A-Za-z0-9.-]/g, '_')}-${version}.tgz`, mimetype: 'application/gzip', data: Buffer.from(archive) },
+    }))
+    if (result.error !== null) {
+        return { ok: false, message: messageOf({ error: result.error }) }
+    }
+    log.info({ piece: { name: result.data.name, version: result.data.version }, platform: { id: platformId } }, '[pluginHost] Plugin installed a bundled piece')
     return { ok: true, name: result.data.name, version: result.data.version }
 }
 

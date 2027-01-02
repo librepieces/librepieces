@@ -16,7 +16,7 @@ export function isPluginError(value: unknown): value is PluginError {
     return value instanceof Error && value.name === PLUGIN_ERROR_NAME && 'status' in value && 'code' in value
 }
 
-export const SDK_VERSION = '0.6.0'
+export const SDK_VERSION = '0.7.0'
 
 export const PLUGIN_ERROR_NAME = 'LibrePiecesPluginError'
 
@@ -683,6 +683,7 @@ export type ProjectPieces = {
     currentRelease(): string
     availability(params: { platformId: string, pieces: PieceRef[] }): Promise<PieceAvailability[]>
     install(params: { platformId: string, name: string, version: string }): Promise<PieceInstallResult>
+    installArchive(params: { platformId: string, name: string, version: string, archive: Uint8Array }): Promise<PieceInstallResult>
 }
 
 export type PieceRef = {
