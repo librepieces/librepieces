@@ -16,7 +16,7 @@ export function isPluginError(value: unknown): value is PluginError {
     return value instanceof Error && value.name === PLUGIN_ERROR_NAME && 'status' in value && 'code' in value
 }
 
-export const SDK_VERSION = '0.5.0'
+export const SDK_VERSION = '0.6.0'
 
 export const PLUGIN_ERROR_NAME = 'LibrePiecesPluginError'
 
@@ -585,6 +585,7 @@ export type UpsertDirectoryProject = {
 
 export type CredentialsExtensionPoint = {
     provide(resolver: SecretResolver): void
+    resolve<T>(params: { value: T, platformId: string, projectIds?: string[] }): Promise<T>
 }
 
 export type SecretResolver = {

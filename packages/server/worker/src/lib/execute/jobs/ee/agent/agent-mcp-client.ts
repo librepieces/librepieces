@@ -5,6 +5,7 @@ import { createMCPClient } from '@ai-sdk/mcp'
 import { asSchema, jsonSchema, Tool, ToolExecutionOptions, ToolSet } from 'ai'
 import { FastifyBaseLogger } from 'fastify'
 import { z } from 'zod'
+import { pluginMcp } from '../../../../librepieces/plugin-mcp'
 import { agentWorkerTools } from './agent-worker-tools'
 import { cardTitleFields, plainJsonSchema, TaintState } from './tools/tool-primitives'
 
@@ -119,7 +120,7 @@ async function connectAgentMcpTool({ tool, log }: {
     log: FastifyBaseLogger
 }): Promise<{ client: Awaited<ReturnType<typeof createMCPClient>>, toolSet: ToolSet } | null> {
     const secrets = mcpAuthSecrets(tool.auth)
-    const transport = mcpTransport.createTransport({ protocol: tool.protocol, serverUrl: tool.serverUrl, auth: tool.auth })
+    const transport = pluginMcp.transport({ tool }) ?? mcpTransport.createTransport({ protocol: tool.protocol, serverUrl: tool.serverUrl, auth: tool.auth })
     const { data: client, error: connectError } = await tryCatch(() => createMCPClient({ transport }))
     if (!client) {
         log.warn({ tool: { name: tool.toolName }, error: redactMcpAuthSecrets({ text: mcpErrorMessage(connectError), secrets }) }, 'Failed to connect to a step-configured MCP server — its tools will be unavailable this turn')
