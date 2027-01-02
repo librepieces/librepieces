@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PluginAgentMcpDialog } from '@/librepieces';
 
 import { useMcpToolDialogStore } from '../stores/mcp-tools';
 
@@ -137,7 +138,7 @@ export function AgentMcpDialog({
     closeMcpDialog();
   };
 
-  return (
+  const manual = (
     <Dialog open={showAddMcpDialog} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
         {step === 'form' && (
@@ -238,5 +239,16 @@ export function AgentMcpDialog({
         )}
       </DialogContent>
     </Dialog>
+  );
+
+  return (
+    <PluginAgentMcpDialog
+      open={showAddMcpDialog}
+      tools={tools}
+      editing={editingMcpTool}
+      onToolsUpdate={onToolsUpdate}
+      onClose={handleClose}
+      manual={manual}
+    />
   );
 }

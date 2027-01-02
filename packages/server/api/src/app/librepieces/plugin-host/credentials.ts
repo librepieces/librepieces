@@ -11,6 +11,7 @@ export const pluginCredentials = {
                 credentialsPort.provide((portLog) => hostCredentials({ resolver, log: portLog }), pluginId)
                 log.info({ plugin: { id: pluginId } }, '[pluginHost] Plugin provides secret manager resolution')
             },
+            resolve: ({ value, platformId, projectIds }) => credentialsPort.get(log).resolveObject({ value, platformId, projectIds, throwOnFailure: true }),
         }
     },
 }

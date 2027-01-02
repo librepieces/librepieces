@@ -11,12 +11,13 @@ export function defineWebPlugin(plugin: WebPlugin): WebPlugin {
   return plugin;
 }
 
-export const WEB_SDK_VERSION = '0.5.0';
+export const WEB_SDK_VERSION = '0.6.0';
 
 export type WebPlugin = {
   id: string;
   pages?: PluginPage[];
   menu?: PluginMenuItem[];
+  agentMcpTools?: AgentMcpToolSource[];
   translations?: Record<string, Record<string, string>>;
 };
 
@@ -49,6 +50,32 @@ export type PluginMenuItem = {
   placement?: PagePlacement;
   group?: PlatformAdminGroup;
 };
+
+export type AgentMcpToolSource = {
+  id: string;
+  label: string;
+  description?: string;
+  owns(tool: PluginMcpTool): boolean;
+  component: ComponentType<AgentMcpToolEditorProps>;
+};
+
+export type AgentMcpToolEditorProps = PageProps & {
+  projectId: string | null;
+  tool: PluginMcpTool | null;
+  takenToolNames: string[];
+  save(tool: PluginMcpTool): void;
+  cancel(): void;
+};
+
+export type PluginMcpTool = {
+  toolName: string;
+  serverUrl: string;
+  auth: PluginMcpToolAuth;
+};
+
+export type PluginMcpToolAuth =
+  | { type: 'none' }
+  | { type: 'access_token'; accessToken: string };
 
 export type PageProps = {
   plugin: { id: string };
